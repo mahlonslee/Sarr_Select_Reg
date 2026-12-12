@@ -316,15 +316,16 @@ final class SelfCrossTest extends ControllerTestCase
     {
         $this->selfOf('Big Red');
 
-        $this->assertTrue(str_contains($this->send('GET', '/crosses')->body(), '<td>Big Red × Self</td>'));
+        // The parents are drawn with their thumbnails (D176): compared as the text a reader sees.
+        $this->assertTrue(str_contains(self::shownText($this->send('GET', '/crosses')->body()), 'Big Red × Self'));
 
         // Searched the way it is shown; an ordinary cross does not match "self".
-        $search = $this->send('GET', '/crosses', null, [], ['q' => 'big red x self'])->body();
+        $search = self::shownText($this->send('GET', '/crosses', null, [], ['q' => 'big red x self'])->body());
         $this->assertTrue(str_contains($search, 'Big Red × Self'));
-        $all = $this->send('GET', '/crosses', null, [], ['q' => 'self'])->body();
+        $all = self::shownText($this->send('GET', '/crosses', null, [], ['q' => 'self'])->body());
         $this->assertTrue(str_contains($all, 'Big Red × Self') && !str_contains($all, 'S. purpurea'));
         // Its pod parent's name, repeated in the pollen column, is not a pollen parent to find.
-        $this->assertFalse(str_contains($this->send('GET', '/crosses', null, [], ['q' => 'big red x big red'])->body(), 'Big Red × Self'));
+        $this->assertFalse(str_contains(self::shownText($this->send('GET', '/crosses', null, [], ['q' => 'big red x big red'])->body()), 'Big Red × Self'));
     }
 
     public function testSeedCrossGrowoutAndPlantPagesShowSelf(): void
@@ -353,7 +354,7 @@ final class SelfCrossTest extends ControllerTestCase
         $this->assertSame(1, substr_count($plantPage, 'href="' . $one->path() . '"'), 'The pod parent\'s record is linked once.');
 
         // The plant list shows it and finds it by "self".
-        $this->assertTrue(str_contains($this->send('GET', '/plants')->body(), 'Big Red × Self'));
+        $this->assertTrue(str_contains(self::shownText($this->send('GET', '/plants')->body()), 'Big Red × Self'));
         $found = $this->send('GET', '/plants', null, [], ['q' => 'big red x self'])->body();
         $this->assertTrue(str_contains($found, $seedling->code()));
 
@@ -402,5 +403,11 @@ final class SelfCrossTest extends ControllerTestCase
             "SELECT COUNT(*) FROM change_log WHERE entity_type = 'directional_cross' AND entity_id = ? AND action = ?",
             [$crossId, $action]
         );
+    }
+
+    /** A page as the text a reader sees: no tags, each run of spaces and line breaks one space. */
+    private static function shownText(string $html): string
+    {
+        return (string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($html)));
     }
 }

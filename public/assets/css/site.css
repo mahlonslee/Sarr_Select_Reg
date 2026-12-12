@@ -1200,7 +1200,7 @@ textarea {
     display: inline-block;
     width: 24px;
     height: 24px;
-    margin-right: 6px;
+    margin-right: 2px; /* with the space after it, about 6px */
     vertical-align: middle;
     border-radius: 3px;
 }
