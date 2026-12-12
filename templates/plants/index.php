@@ -5,6 +5,12 @@
  * (D159, answer i). The filters work together and stay in the address, so a
  * filtered list can be linked to and paged.
  *
+ * Clicking a column heading sorts the whole list by it, and clicking it again
+ * reverses it; the columns clicked before break ties (D175). The order is the
+ * address's sort= value, kept by the filter form and the page links. At phone
+ * width, where each plant is a block, the sortable headings show as one line
+ * of links above the list.
+ *
  * Under each name stand the plant's class pill and trait pills, as in the
  * header of its page; the Makeup column gives its shares in short. At phone
  * width the three lesser columns (From, Added by, Added: .table__lesser) are
@@ -12,8 +18,8 @@
  * (D160, item 1).
  *
  * The search box, stage and class stand on one line; the species and trait
- * filters are folded under "More filters" (a <details>, no JavaScript), which
- * opens by itself when one of them is in use (D160, item 3).
+ * filters stand on a second line under them, always in view (D175, changing
+ * D160 item 3, which folded them under "More filters").
  *
  * @var \SarrSelectReg\Core\View                         $this
  * @var list<\SarrSelectReg\Plants\Plant>                $plants       this page's plants
@@ -31,9 +37,10 @@ use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Plants\TraitMatch;
 
-// What the list is narrowed by, kept in the page links, and in words for the line above the list.
-$filters = $filter->toQuery();
+// What the list is narrowed by, kept in the column headings' links, and in words for the line above the list.
+$filters = $filter->withoutSort();
 $narrowedBy = implode('; ', $filter->describe());
+$sort = $filter->sort;
 $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : '';
 
 ?>
@@ -48,59 +55,62 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
     Growout (from that Growout's page), or added here directly when it has no recorded Growout.
 </p>
 
-<form method="get" action="<?= $this->e($this->url('/plants')) ?>" class="inline-form plant-filters" role="search">
-    <label class="visually-hidden" for="plants-search">Search plants</label>
-    <?php // data-suggest: search-suggest.js offers matching plants as the visitor types (D171). ?>
-    <input type="search" name="q" id="plants-search" value="<?= $this->e($filter->query) ?>" maxlength="150"
-           placeholder="ID (SARR-4 or 4), name or parent" autocomplete="off" data-suggest="plants">
-    <label class="visually-hidden" for="plants-stage">Stage</label>
-    <select name="stage" id="plants-stage">
-        <option value="">Any stage</option>
-        <?php foreach (Stage::cases() as $option): ?>
-            <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->stage) ?>><?= $this->e($option->label()) ?></option>
+<form method="get" action="<?= $this->e($this->url('/plants')) ?>" class="plant-filters" role="search">
+    <div class="inline-form plant-filters__row">
+        <label class="visually-hidden" for="plants-search">Search plants</label>
+        <?php // data-suggest: search-suggest.js offers matching plants as the visitor types (D171). ?>
+        <input type="search" name="q" id="plants-search" value="<?= $this->e($filter->query) ?>" maxlength="150"
+               placeholder="ID (SARR-4 or 4), name or parent" autocomplete="off" data-suggest="plants">
+        <label class="visually-hidden" for="plants-stage">Stage</label>
+        <select name="stage" id="plants-stage">
+            <option value="">Any stage</option>
+            <?php foreach (Stage::cases() as $option): ?>
+                <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->stage) ?>><?= $this->e($option->label()) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <label class="visually-hidden" for="plants-class">Hybrid class</label>
+        <select name="class" id="plants-class">
+            <option value="">Any class</option>
+            <?php foreach (HybridClass::cases() as $option): ?>
+                <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->class) ?>><?= $this->e($option->label()) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="inline-form plant-filters__row">
+        <label class="visually-hidden" for="plants-species">Has this species in its makeup</label>
+        <select name="species" id="plants-species">
+            <option value="">Any species</option>
+            <?php foreach ($speciesList as $option): ?>
+                <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->species?->id) ?>>
+                    With <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
+        <label class="visually-hidden" for="plants-trait">Trait</label>
+        <select name="trait" id="plants-trait">
+            <option value="">Any trait</option>
+            <?php foreach ($traitList as $option): ?>
+                <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->trait?->id) ?>>
+                    <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <label class="visually-hidden" for="plants-trait-is">Shows, carries or lacks the trait</label>
+        <select name="trait_is" id="plants-trait-is">
+            <?php foreach (TraitMatch::cases() as $option): ?>
+                <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->traitMatch) ?>><?= $this->e($option->label()) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <?php // A new search keeps the order the list is sorted in. ?>
+        <?php foreach ($filter->sortQuery() as $name => $value): ?>
+            <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
         <?php endforeach; ?>
-    </select>
-    <label class="visually-hidden" for="plants-class">Hybrid class</label>
-    <select name="class" id="plants-class">
-        <option value="">Any class</option>
-        <?php foreach (HybridClass::cases() as $option): ?>
-            <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->class) ?>><?= $this->e($option->label()) ?></option>
-        <?php endforeach; ?>
-    </select>
-    <button type="submit" class="btn">Search</button>
-    <?php if ($filters !== []): ?>
-        <a href="<?= $this->e($this->url('/plants')) ?>">Show all</a>
-    <?php endif; ?>
-    <details class="plant-filters__more"<?= $filter->usesMoreFilters() ? ' open' : '' ?>>
-        <summary>More filters</summary>
-        <div class="plant-filters__more-fields">
-            <label class="visually-hidden" for="plants-species">Has this species in its makeup</label>
-            <select name="species" id="plants-species">
-                <option value="">Any species</option>
-                <?php foreach ($speciesList as $option): ?>
-                    <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->species?->id) ?>>
-                        With <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-            <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
-            <label class="visually-hidden" for="plants-trait">Trait</label>
-            <select name="trait" id="plants-trait">
-                <option value="">Any trait</option>
-                <?php foreach ($traitList as $option): ?>
-                    <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->trait?->id) ?>>
-                        <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-            <label class="visually-hidden" for="plants-trait-is">Shows, carries or lacks the trait</label>
-            <select name="trait_is" id="plants-trait-is">
-                <?php foreach (TraitMatch::cases() as $option): ?>
-                    <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->traitMatch) ?>><?= $this->e($option->label()) ?></option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-    </details>
+        <button type="submit" class="btn">Search</button>
+        <?php if ($filters !== []): ?>
+            <a href="<?= $this->e($this->url('/plants', $filter->sortQuery())) ?>">Show all</a>
+        <?php endif; ?>
+    </div>
 </form>
 
 <section class="card">
@@ -116,6 +126,14 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
         <?php if ($filters !== []): ?>
             <p class="muted"><?= $this->e((string) $pagination->total) ?> <?= $pagination->total === 1 ? 'plant matches' : 'plants match' ?>: <?= $this->e($narrowedBy) ?>.</p>
         <?php endif; ?>
+        <p class="muted plant-list__sorting">
+            <?php if ($sort->isDefault()): ?>
+                Newest first. Click a column heading to sort by it, and again to reverse it.
+            <?php else: ?>
+                Sorted by <?= $this->e(implode(', then ', $sort->describe())) ?>.
+                <a href="<?= $this->e($this->url('/plants', $filters)) ?>">Newest first</a>
+            <?php endif; ?>
+        </p>
         <?php
         // .plant-list: at phone width each plant is a block (photo beside ID, name, makeup,
         // parents and stage) instead of a row of columns, so the list never scrolls sideways.
@@ -125,15 +143,23 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
             <table class="table plant-list">
                 <thead>
                     <tr>
+                        <?php
+                        // Each sortable heading is a link that sorts by its column (D175). Photo and
+                        // Makeup have no order to sort by.
+                        $heading = fn (string $column, array $more = []): string => $this->partial(
+                            'partials/sort-heading',
+                            ['sort' => $sort, 'column' => $column, 'path' => '/plants', 'query' => $filters] + $more
+                        );
+                        ?>
                         <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
-                        <th>ID</th>
-                        <th>Name</th>
+                        <?= $heading('id') ?>
+                        <?= $heading('name') ?>
                         <th>Makeup</th>
-                        <th>Pod parent × pollen parent</th>
-                        <th class="table__lesser">From</th>
-                        <th>Stage</th>
-                        <th class="table__lesser">Added by</th>
-                        <th class="table__lesser">Added</th>
+                        <?= $heading('parents', ['label' => 'Pod parent × pollen parent']) ?>
+                        <?= $heading('from', ['class' => 'table__lesser']) ?>
+                        <?= $heading('stage') ?>
+                        <?= $heading('added_by', ['class' => 'table__lesser']) ?>
+                        <?= $heading('added', ['class' => 'table__lesser']) ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -192,7 +218,7 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
             </table>
         </div>
         <?= $this->partial('partials/pagination', [
-            'pagination' => $pagination, 'path' => '/plants', 'query' => $filters,
+            'pagination' => $pagination, 'path' => '/plants', 'query' => $filter->toQuery(),
         ]) ?>
     <?php endif; ?>
 </section>
