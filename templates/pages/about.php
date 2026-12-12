@@ -1,7 +1,7 @@
 <?php
 /**
- * About page: what the registry is for, how its records fit together, how a
- * plant moves up, how to join, what is public, and who runs the site.
+ * About page: what the registry is for, its stages, how its records fit
+ * together, how a plant moves up, how to join, what is public, and who runs the site.
  *
  * The wording follows the owner's project text (CLAUDE.md) and the owner
  * decisions in docs/DECISIONS.md; the decision behind each part is named in
@@ -36,28 +36,10 @@ $count = static fn (int $number, string $one, string $many): string => $number .
     </p>
 </section>
 
-<section class="card">
-    <h2>How records fit together</h2>
-    <dl class="facts">
-        <dt>Directional Cross</dt>
-        <dd>The same pod parent clone crossed with the same pollen parent clone, in that direction,
-            made by anyone. A × B and B × A are separate Directional Crosses, linked as reciprocals.</dd>
-
-        <dt>Seed Cross</dt>
-        <dd>One person's specific cross. If someone makes the same cross in 2025 and again in 2026,
-            those are two Seed Crosses under the same Directional Cross.</dd>
-
-        <dt>Growout</dt>
-        <dd>One grower's stratification and germination of seed from a Seed Cross. Many growouts can
-            come from one Seed Cross.</dd>
-
-        <dt>Individual Plant Record</dt>
-        <dd>A single, unique plant with its own permanent ID (SARR-…).</dd>
-    </dl>
-</section>
-
+<?php /* D174: the stages come first, then how the records fit together. */ ?>
 <section class="card">
     <h2>Stages</h2>
+    <p>Every plant with its own record is at one of five stages, and moves up one stage at a time.</p>
     <ol class="stage-list">
         <li><span class="stage-pill stage-pill--1">Individual Plant Record</span>
             a uniquely identified plant.</li>
@@ -71,6 +53,40 @@ $count = static fn (int $number, string $one, string $many): string => $number .
             exemplary, popular, in demand and present in many collections, with strong documentation.
             ICPS Registered Cultivars are labelled as such and are included here.</li>
     </ol>
+</section>
+
+<section class="card">
+    <h2>How records fit together</h2>
+    <?php /* D174: the group levels have pills of their own colours, never stage colours. */ ?>
+    <ol class="group-levels">
+        <li><span class="group-pill group-pill--1">Directional Cross</span></li>
+        <li><span class="group-pill group-pill--2">Seed Cross</span></li>
+        <li><span class="group-pill group-pill--3">Growout</span></li>
+        <li><span class="stage-pill stage-pill--1">Individual Plant Record</span></li>
+    </ol>
+    <p>
+        Before a plant has a record of its own, it belongs to three group levels. A group holds many
+        seeds, seedlings and plants that have no record each. When a grower picks one plant out of a
+        Growout and gives it its own ID, it becomes an Individual Plant Record, the first of the
+        stages above, and stays linked to the Growout, Seed Cross and Directional Cross it came from.
+        A plant can also be entered directly, with its parents named or without them.
+    </p>
+    <dl class="facts">
+        <dt><span class="group-pill group-pill--1">Directional Cross</span></dt>
+        <dd>The same pod parent clone crossed with the same pollen parent clone, in that direction,
+            made by anyone. A × B and B × A are separate Directional Crosses, linked as reciprocals.</dd>
+
+        <dt><span class="group-pill group-pill--2">Seed Cross</span></dt>
+        <dd>One person's specific cross. If someone makes the same cross in 2025 and again in 2026,
+            those are two Seed Crosses under the same Directional Cross.</dd>
+
+        <dt><span class="group-pill group-pill--3">Growout</span></dt>
+        <dd>One grower's stratification and germination of seed from a Seed Cross. Many growouts can
+            come from one Seed Cross.</dd>
+
+        <dt><span class="stage-pill stage-pill--1">Individual Plant Record</span></dt>
+        <dd>A single, unique plant with its own permanent ID (SARR-…). This is where the stages begin.</dd>
+    </dl>
 </section>
 
 <section class="card">

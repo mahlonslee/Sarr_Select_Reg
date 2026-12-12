@@ -61,6 +61,13 @@
     --trait-pill: #e4e0f7;
     --trait-pill-text: #3b2f80;
 
+    /* Group-level pills (About): Directional Cross, Seed Cross, Growout. Blues, so they are never
+       taken for a stage; lightest for the widest group. */
+    --group-1: #dbe8f6;
+    --group-2: #b9d2ee;
+    --group-3: #93b8e3;
+    --group-text: #12304f;
+
     /* The makeup bar: a fixed colour for each species, by its key (Plants\PlantMakeup::SPECIES_COLOURS);
        the forms of Purpurea are purples, those of Rubra reds and oranges. "other" is for a species with no colour of its own. */
     --species-alata: #1f8a70;
@@ -114,6 +121,12 @@
     --class-pill-text: #d6f0e2;
     --trait-pill: #3a3470;
     --trait-pill-text: #e2defa;
+
+    /* Group-level pills (About): Directional Cross, Seed Cross, Growout. */
+    --group-1: #1c2f45;
+    --group-2: #24405f;
+    --group-3: #2e5279;
+    --group-text: #e3edf9;
 
     /* The makeup bar: a fixed colour for each species, by its key (Plants\PlantMakeup::SPECIES_COLOURS);
        the forms of Purpurea are purples, those of Rubra reds and oranges. "other" is for a species with no colour of its own. */
@@ -517,6 +530,40 @@ p:last-child { margin-bottom: 0; }
     color: var(--trait-pill-text);
     background: var(--trait-pill);
     white-space: nowrap;
+}
+
+/* Group-level pills: the three levels above a plant's own record (Directional Cross, Seed Cross,
+   Growout), widest group first. Their own colours, not stage colours: a group is not a stage. */
+.group-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--group-text);
+    white-space: nowrap;
+}
+
+.group-pill--1 { background: var(--group-1); }
+.group-pill--2 { background: var(--group-2); }
+.group-pill--3 { background: var(--group-3); }
+
+/* The levels in order, one pill after another, ending at the first stage pill. */
+.group-levels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 4px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+}
+
+.group-levels li + li::before {
+    content: "\2192";
+    content: "\2192" / "";       /* drawn only: the list itself says the order */
+    margin-right: 4px;
+    color: var(--color-muted);
 }
 
 /* Two cards of a plant's page side by side (Makeup and Traits) where there
