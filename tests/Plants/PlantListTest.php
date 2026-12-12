@@ -232,32 +232,31 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<option value="carries" selected>'));
     }
 
-    public function testTheSpeciesAndTraitFiltersAreFoldedAndTheFoldOpensWhenOneIsUsed(): void
+    public function testTheSpeciesAndTraitFiltersStandOnASecondLineAlwaysInView(): void
     {
-        $closed = '<details class="plant-filters__more">';
-        $open = '<details class="plant-filters__more" open>';
-
         $body = $this->list([]);
-        $this->assertTrue(str_contains($body, $closed . "\n        <summary>More filters</summary>"));
-        // Everything folded sits inside the fold.
-        $fold = substr($body, strpos($body, $closed), strpos($body, '</details>') - strpos($body, $closed));
-        foreach (['plants-species', 'plants-trait', 'plants-trait-is'] as $id) {
-            $this->assertTrue(str_contains($fold, 'id="' . $id . '"'), $id);
-        }
-        $this->assertFalse(str_contains($fold, 'id="plants-stage"'));
+        $this->assertFalse(str_contains($body, '<details'), 'Nothing is folded away any more (D175).');
+        $this->assertFalse(str_contains($body, 'More filters'));
 
-        $this->assertTrue(str_contains($this->list(['stage' => 'individual', 'class' => 'pure_species']), $closed));
-        $this->assertTrue(str_contains($this->list(['species' => $this->species('Flava')]), $open));
-        $this->assertTrue(str_contains($this->list(['trait' => $this->trait('Lidless')]), $open));
-        // "Shows" with no trait narrows nothing, so the fold stays shut.
-        $this->assertTrue(str_contains($this->list(['trait_is' => 'shows']), $closed));
+        // The first line holds the search box, stage and class; the second the species, trait and button.
+        $rows = explode('<div class="inline-form plant-filters__row">', $body);
+        $this->assertSame(3, count($rows), 'Two lines of filters.');
+        foreach (['plants-search', 'plants-stage', 'plants-class'] as $id) {
+            $this->assertTrue(str_contains($rows[1], 'id="' . $id . '"'), $id);
+        }
+        $second = substr($rows[2], 0, (int) strpos($rows[2], '</form>'));
+        foreach (['plants-species', 'plants-trait', 'plants-trait-is'] as $id) {
+            $this->assertTrue(str_contains($second, 'id="' . $id . '"'), $id);
+        }
+        $this->assertTrue(str_contains($second, '<button type="submit" class="btn">Search</button>'));
     }
 
     public function testFromIsALesserColumnAndTheParentsAreNot(): void
     {
         $body = $this->list([]);
-        $this->assertTrue(str_contains($body, '<th class="table__lesser">From</th>'));
-        $this->assertTrue(str_contains($body, '<th>Pod parent × pollen parent</th>'));
+        $this->assertTrue(str_contains($body, '<th class="table__sortable table__lesser">'));
+        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__lesser">\s*<a class="sort-link" href="[^"]*">From</a>#', $body));
+        $this->assertTrue((bool) preg_match('#<th class="table__sortable">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
     }
 
     public function testARetiredSpeciesStaysAChoiceMarkedRetired(): void
@@ -280,9 +279,11 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless Het.</span>'));
         $this->assertFalse(str_contains($body, 'Dwarf Het.'), 'A possible carrier earns no pill.');
-        // Every column of before is still there; the two lesser ones hide at phone width.
-        foreach (['<th>ID</th>', '<th>Name</th>', '<th>Pod parent × pollen parent</th>', '<th class="table__lesser">From</th>', '<th>Stage</th>', '<th class="table__lesser">Added by</th>', '<th class="table__lesser">Added</th>'] as $heading) {
-            $this->assertTrue(str_contains($body, $heading), $heading);
+        // Every column of before is still there, now a sortable heading (D175); the lesser ones hide at phone width.
+        $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => '', 'From' => ' table__lesser', 'Stage' => '', 'Added by' => ' table__lesser', 'Added' => ' table__lesser'];
+        foreach ($headings as $heading => $lesser) {
+            $pattern = '#<th class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
+            $this->assertTrue((bool) preg_match($pattern, $body), $heading);
         }
     }
 

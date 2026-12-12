@@ -6,6 +6,7 @@ namespace SarrSelectReg\Plants;
 
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\RecordIdSearch;
+use SarrSelectReg\Core\SortDirection;
 use SarrSelectReg\Crosses\DirectionalCrossRepository;
 
 /**
@@ -18,14 +19,24 @@ use SarrSelectReg\Crosses\DirectionalCrossRepository;
  */
 final class PlantListRepository
 {
+    /**
+     * A plant's parents in compared form: its own, or its cross's. Both are
+     * NULL for a plant not from a recorded cross. The pollen side of a self
+     * reads "self", as on /crosses.
+     */
+    private const POD_KEY = 'COALESCE(p.pod_parent_key, dc.pod_parent_key)';
+    private const POLLEN_KEY = 'COALESCE(p.pollen_parent_key, ' . DirectionalCrossRepository::POLLEN_SEARCH_KEY . ')';
+
+    /** The sort columns some plants have no value for (no name, no recorded cross, no Growout). */
+    private const SORTS_WITH_GAPS = ['name', 'parents', 'from'];
+
     public function __construct(private readonly Database $db)
     {
     }
 
     /**
-     * One page of the plant list, newest first, narrowed as the filter says
-     * (see filter() for how each part is read). After an ID search the plant
-     * whose number it names comes first (D171).
+     * One page of the plant list, narrowed as the filter says (see filter()
+     * for how each part is read) and sorted as it says (orderBy()).
      *
      * @param int $limit  how many plants to return
      * @param int $offset how many to skip first (see Core\Pagination::offset())
@@ -34,11 +45,10 @@ final class PlantListRepository
     public function page(PlantListFilter $filter, int $limit, int $offset): array
     {
         [$where, $params] = self::filter($filter);
-        $exactId = $filter->idSearch()?->exactId();
-        $exactFirst = $exactId === null ? '' : 'p.id = ? DESC, ';
+        [$orderBy, $orderParams] = self::orderBy($filter);
         $rows = $this->db->fetchAll(
-            PlantRepository::SELECT . $where . ' ORDER BY ' . $exactFirst . 'p.id DESC LIMIT ? OFFSET ?',
-            [...$params, ...($exactId === null ? [] : [$exactId]), $limit, $offset]
+            PlantRepository::SELECT . $where . $orderBy . ' LIMIT ? OFFSET ?',
+            [...$params, ...$orderParams, $limit, $offset]
         );
 
         return array_map([Plant::class, 'fromRow'], $rows);
@@ -52,6 +62,81 @@ final class PlantListRepository
         [$where, $params] = self::filter($filter);
 
         return (int) $this->db->fetchValue('SELECT COUNT(*)' . PlantRepository::FROM . $where, $params);
+    }
+
+    /**
+     * The ORDER BY part of page(), built from the filter's sort order (D175).
+     * Each column the list can be sorted by (PlantListFilter::sortFrom()) has
+     * its expression here, so only these fixed texts reach the SQL, never a
+     * value from the address. The plant's ID always comes last, so plants
+     * that tie keep one order from page to page.
+     *
+     *   id        the plant's number.
+     *   name      the name in compared form (case does not matter); plants
+     *             with no name come last, whichever way.
+     *   parents   pod parent, then pollen parent, compared form, the plant's
+     *             own or its cross's; plants not from a recorded cross last.
+     *   from      the Growout's number; direct entries last.
+     *   stage     the stage's place on the ladder (Stage::rank()).
+     *   added_by  the name of who added it, case not mattering.
+     *   added     when it was added.
+     *
+     * In the default order (newest first), after an ID search the plant whose
+     * number it names comes first (D171). A sort the visitor chose is kept as
+     * chosen.
+     *
+     * @return array{0: string, 1: list<string|int>} SQL and its values
+     */
+    private static function orderBy(PlantListFilter $filter): array
+    {
+        $terms = [];
+        $params = [];
+
+        $exactId = $filter->sort->isDefault() ? $filter->idSearch()?->exactId() : null;
+        if ($exactId !== null) {
+            $terms[] = 'p.id = ? DESC';
+            $params[] = $exactId;
+        }
+
+        foreach ($filter->sort->columns() as $name => $direction) {
+            foreach (self::sortExpressions($name) as $expression) {
+                if (in_array($name, self::SORTS_WITH_GAPS, true)) {
+                    // A missing value goes last either way; SQLite would put it first when ascending.
+                    $terms[] = "$expression IS NULL";
+                }
+                $terms[] = $expression . ' ' . $direction->sql();
+            }
+            if ($name === 'stage') {
+                array_push($params, ...array_map(static fn (Stage $stage): string => $stage->value, Stage::cases()));
+            }
+        }
+        if ($filter->sort->directionOf('id') === null) {
+            $terms[] = 'p.id ' . SortDirection::Descending->sql();
+        }
+
+        return [' ORDER BY ' . implode(', ', $terms), $params];
+    }
+
+    /**
+     * The SQL a sort column sorts by (see orderBy()). The stage's expression
+     * takes the stage values, in the order of Stage::cases(), as its values.
+     *
+     * @return list<string>
+     */
+    private static function sortExpressions(string $name): array
+    {
+        return match ($name) {
+            'id'       => ['p.id'],
+            'name'     => ['p.name_key'],
+            'parents'  => [self::POD_KEY, self::POLLEN_KEY],
+            'from'     => ['p.growout_id'],
+            'stage'    => ['CASE p.stage ' . implode(' ', array_map(
+                static fn (Stage $stage): string => 'WHEN ? THEN ' . $stage->rank(),
+                Stage::cases()
+            )) . ' END'],
+            'added_by' => ['cu.display_name COLLATE NOCASE'],
+            'added'    => ['p.created_at'],
+        };
     }
 
     /**
@@ -83,11 +168,9 @@ final class PlantListRepository
     {
         $keyContains = $filter->searchKey();
         $podAndPollen = $filter->podAndPollen();
-        // A plant's parents in compared form: its own, or its cross's. Both are NULL for
-        // a plant not from a recorded cross, which then matches no parent search.
-        $pod = 'COALESCE(p.pod_parent_key, dc.pod_parent_key)';
-        // The pollen side of a self is searched as "self", as on /crosses.
-        $pollen = 'COALESCE(p.pollen_parent_key, ' . DirectionalCrossRepository::POLLEN_SEARCH_KEY . ')';
+        // A plant not from a recorded cross has no parents here, so it matches no parent search.
+        $pod = self::POD_KEY;
+        $pollen = self::POLLEN_KEY;
 
         $conditions = ['p.deleted_at IS NULL'];
         $params = [];
