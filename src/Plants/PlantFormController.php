@@ -14,6 +14,7 @@ use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Corrections\AppliesCorrections;
 use SarrSelectReg\Corrections\CorrectionSuggestion;
 use SarrSelectReg\Corrections\CorrectionTarget;
+use SarrSelectReg\Crosses\DirectionalCross;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
@@ -22,7 +23,9 @@ use SarrSelectReg\Fields\RecordType;
  * The plant form: entering a plant, picking one out of a Growout, and
  * changing a plant's record. One form serves all three (templates/plants/form.php).
  *
- *   /plants/new                    enter a plant directly, with no Growout (signed-in members)
+ *   /plants/new                    enter a plant directly, with no Growout (signed-in members);
+ *                                  with ?parent_of=DC-…&side=pod, the record of that cross's parent,
+ *                                  linked to the cross on saving (D173)
  *   /growouts/{code}/plants/new    pick a plant out of a Growout (the person who added the Growout)
  *   /plants/{code}/edit            change it (whoever added it, Moderators, Admins);
  *                                  with ?suggestion=<id>, make a suggested correction (AppliesCorrections)
@@ -40,9 +43,23 @@ final class PlantFormController extends Controller
     /** @param array<string, string> $params */
     public function newForm(Request $request, array $params): Response
     {
-        $this->requireUser($request);
+        $user = $this->requireUser($request);
+        $parentOf = $this->parentOfFrom($request->query('parent_of'), $request->query('side'));
+        if ($parentOf === null) {
+            return $this->formPage(null, null, self::emptyInput(), [], []);
+        }
 
-        return $this->formPage(null, null, self::emptyInput(), [], []);
+        ['cross' => $cross, 'side' => $side] = $parentOf;
+        if (!ParentLinkService::mayCreateRecordFor($user, $cross, $side)) {
+            $this->flash()->warning("The {$side} parent of {$cross->code()} already has a plant record, or is not one plant.");
+
+            return $this->redirect($cross->path());
+        }
+
+        // The parent's name as typed on the cross; the member can change it before saving.
+        $input = ['name' => $side === 'pod' ? $cross->podParent : $cross->pollenParent] + self::emptyInput();
+
+        return $this->formPage(null, null, $input, [], [], [], null, $parentOf);
     }
 
     /** @param array<string, string> $params */
@@ -51,14 +68,18 @@ final class PlantFormController extends Controller
         $user = $this->requireUser($request);
         $input = self::plantInput($request);
         $customRaw = self::customInput($request);
+        $parentOf = $this->parentOfFrom($request->post('parent_of'), $request->post('side'));
 
         try {
-            $plant = $this->app->plantService()->createDirect($user, $input, $customRaw);
+            $plant = $parentOf === null
+                ? $this->app->plantService()->createDirect($user, $input, $customRaw)
+                : $this->app->parentLinkService()->createParentRecord($user, $parentOf['cross']->id, $parentOf['side'], $input, $customRaw);
         } catch (ValidationException $error) {
-            return $this->formPage(null, null, $input, $customRaw, $error->errors());
+            return $this->formPage(null, null, $input, $customRaw, $error->errors(), [], null, $parentOf);
         }
 
-        $this->flash()->success("Added {$plant->code()}." . (!empty($input['grows_it']) ? ' It is in your collection.' : ''));
+        $linked = $parentOf === null ? '' : " It is linked to {$parentOf['cross']->code()} as its {$parentOf['side']} parent.";
+        $this->flash()->success("Added {$plant->code()}.{$linked}" . (!empty($input['grows_it']) ? ' It is in your collection.' : ''));
         $this->noteMarksLeftOut($input);
         $this->warnAboutSameName($plant);
 
@@ -206,17 +227,27 @@ final class PlantFormController extends Controller
      * @param array<string, string> $errors
      * @param array<string, mixed>  $current the record's saved custom values (keeps retired choices on offer)
      * @param CorrectionSuggestion|null $correction the suggested correction being made (partials/correction-banner)
+     * @param array{cross: DirectionalCross, side: string}|null $parentOf the cross parent a new plant is the record of (D173)
      */
-    private function formPage(?Plant $plant, ?Growout $growout, array $old, array $custom, array $errors, array $current = [], ?CorrectionSuggestion $correction = null): Response
-    {
+    private function formPage(
+        ?Plant $plant,
+        ?Growout $growout,
+        array $old,
+        array $custom,
+        array $errors,
+        array $current = [],
+        ?CorrectionSuggestion $correction = null,
+        ?array $parentOf = null
+    ): Response {
         $fieldValues = $this->app->fieldValueService();
         $fields = $fieldValues->formFields(self::TYPE);
 
         $seedCross = $growout === null ? null : $this->app->seedCrossRepository()->find($growout->seedCrossId);
         $title = match (true) {
-            $plant !== null   => 'Edit ' . $plant->code(),
-            $growout !== null => 'Pick out a plant',
-            default           => 'Add a plant',
+            $plant !== null    => 'Edit ' . $plant->code(),
+            $growout !== null  => 'Pick out a plant',
+            $parentOf !== null => 'Add the ' . $parentOf['side'] . ' parent of ' . $parentOf['cross']->code(),
+            default            => 'Add a plant',
         };
 
         return $this->render('plants/form', [
@@ -239,6 +270,7 @@ final class PlantFormController extends Controller
             // A Moderator or Admin editing someone else's plant gives a reason (D61).
             'needsReason'      => ModeratorReason::isNeeded($this->currentUser(), $plant?->createdBy),
             'correction'       => $correction,
+            'parentOf'         => $parentOf,
         ], $title, $errors === [] ? 200 : 422);
     }
 
@@ -305,6 +337,33 @@ final class PlantFormController extends Controller
         $traits = $this->app->plantTraitService();
 
         return ($plant === null ? $traits->none() : $traits->of($plant->id))->traits;
+    }
+
+    /**
+     * The cross parent a new plant is to be the record of ("Create this
+     * parent's record", D173): from ?parent_of=DC-…&side=pod on the form's
+     * address, and from the same two hidden fields when it is sent. Null for
+     * an ordinary direct entry. Who may use it is checked by the caller and
+     * again by ParentLinkService::createParentRecord().
+     *
+     * @return array{cross: DirectionalCross, side: string}|null
+     * @throws HttpException 404 for a cross that does not exist, 400 for a side that is not a parent
+     */
+    private function parentOfFrom(string $code, string $side): ?array
+    {
+        if ($code === '' && $side === '') {
+            return null;
+        }
+        $id = RecordCode::parse(DirectionalCross::CODE_PREFIX, $code);
+        $cross = $id === null ? null : $this->app->directionalCrossRepository()->find($id);
+        if ($cross === null) {
+            throw HttpException::notFound('There is no cross with that ID.');
+        }
+        if (!in_array($side, ['pod', 'pollen'], true)) {
+            throw HttpException::badRequest('Choose the pod parent or the pollen parent.');
+        }
+
+        return ['cross' => $cross, 'side' => $side];
     }
 
     private function growoutOf(Plant $plant): ?Growout

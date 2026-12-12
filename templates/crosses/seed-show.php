@@ -1,12 +1,16 @@
 <?php
 /**
- * One Seed Cross: who made it, when, the harvest, and its custom fields.
+ * One Seed Cross: its parents, who made it, when, the harvest, and its
+ * custom fields; then its photos, its Growouts and the plants from it, in
+ * that order (D173: the three cross pages read alike).
  *
  * @var \SarrSelectReg\Core\View                  $this
  * @var \SarrSelectReg\Crosses\SeedCross          $seedCross
  * @var \SarrSelectReg\Crosses\DirectionalCross   $directionalCross
  * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $customRows
  * @var list<\SarrSelectReg\Crosses\Growout>      $growouts    its first Growouts, earliest sown first
+ * @var array<int, \SarrSelectReg\Photos\Photo>  $growoutThumbs Growout id => the photo that stands for it (PhotoReader::topOfGrowouts())
+ * @var array{0: \SarrSelectReg\Crosses\CrossParent, 1: \SarrSelectReg\Crosses\CrossParent} $parents its Directional Cross's parents (CrossParentReader::of())
  * @var \SarrSelectReg\Core\ShowMore              $moreGrowouts how many of them are shown, and how many there are
  * @var list<\SarrSelectReg\Plants\Plant>          $plants      the first plant records from this seed cross, oldest first
  * @var \SarrSelectReg\Core\ShowMore              $morePlants
@@ -34,6 +38,7 @@
     <dl class="facts">
         <dt>Directional Cross</dt>
         <dd><a href="<?= $this->e($this->url($directionalCross->path())) ?>"><?= $this->e($directionalCross->code()) ?></a></dd>
+        <?= $this->partial('partials/cross-parents', ['cross' => $directionalCross, 'parents' => $parents]) ?>
         <dt>Made by</dt>
         <dd><?= $this->partial('partials/grower-name', ['id' => $seedCross->madeByUserId, 'name' => $seedCross->madeBy()]) ?></dd>
         <dt>Cross date</dt>
@@ -55,6 +60,11 @@
     <?php endif; ?>
 </section>
 
+<?= $this->partial('partials/photo-strip', [
+    'items' => $photos, 'heading' => 'Photos', 'linkSubject' => true, 'more' => $morePhotos, 'moreLink' => $moreLink,
+    'intro' => 'Of this Seed Cross’s Growouts and the plants picked out of them, the most voted first. Photos are added on those records.',
+]) ?>
+
 <section class="card" id="<?= $this->e($moreGrowouts->name) ?>">
     <div class="card__header">
         <h2>Growouts</h2>
@@ -69,11 +79,15 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>ID</th><th>Grower</th><th>Sown</th><th>Germinated</th></tr>
+                    <tr>
+                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th>ID</th><th>Grower</th><th>Sown</th><th>Germinated</th>
+                    </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($growouts as $growout): ?>
                     <tr>
+                        <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $growoutThumbs[$growout->id] ?? null]) ?></td>
                         <td class="nowrap"><a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a></td>
                         <td><?= $this->partial('partials/grower-name', ['id' => $growout->growerUserId, 'name' => $growout->grower()]) ?></td>
                         <td class="nowrap"><?= $this->e($growout->sownDate->format()) ?></td>
@@ -88,11 +102,6 @@
 </section>
 
 <?= $this->partial('partials/plants-from-cross', ['plants' => $plants, 'more' => $morePlants, 'moreLink' => $moreLink]) ?>
-
-<?= $this->partial('partials/photo-strip', [
-    'items' => $photos, 'heading' => 'Photos', 'linkSubject' => true, 'more' => $morePhotos, 'moreLink' => $moreLink,
-    'intro' => 'Of this Seed Cross’s Growouts and the plants picked out of them, the most voted first. Photos are added on those records.',
-]) ?>
 
 <?= $this->partial('partials/correction-link', ['target' => \SarrSelectReg\Corrections\CorrectionTarget::SeedCross, 'id' => $seedCross->id, 'link' => $correctionLink]) ?>
 

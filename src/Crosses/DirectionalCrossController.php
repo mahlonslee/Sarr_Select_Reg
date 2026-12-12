@@ -103,6 +103,7 @@ final class DirectionalCrossController extends Controller
         $morePlants = new ShowMore('plants', self::PLANTS_SHOWN, $batches('plants'), $plants->countForDirectionalCross($cross->id));
         // A cross has no photos of its own: these are of its Growouts and their plants (D47).
         $photos = $this->app->photoSectionReader()->topOfDirectionalCross($user, $cross->id, $batches('photos'));
+        $seedCrossRows = $seedCrosses->forDirectionalCross($cross->id, $moreSeedCrosses->limit());
 
         return $this->render('crosses/directional-show', [
             'cross'       => $cross,
@@ -110,8 +111,10 @@ final class DirectionalCrossController extends Controller
             'correctionLink' => $this->app->correctionReader()->linkFor($user, CorrectionTarget::DirectionalCross, $cross->id),
             'reciprocal'  => $cross->reciprocalId === null ? null : $this->app->directionalCrossRepository()->find($cross->reciprocalId),
             'customRows'  => $fieldValues->displayRows(self::TYPE, $values, $canEdit),
-            'seedCrosses' => $seedCrosses->forDirectionalCross($cross->id, $moreSeedCrosses->limit()),
+            'seedCrosses' => $seedCrossRows,
             'moreSeedCrosses' => $moreSeedCrosses,
+            // The photo that stands for each listed Seed Cross, read for the whole table at once (D173).
+            'seedCrossThumbs' => $this->app->photoReader()->topOfSeedCrosses(array_map(static fn (SeedCross $seedCross): int => $seedCross->id, $seedCrossRows)),
             // The plant records that come from this cross through its Growouts (D47).
             'plants'      => $plants->forDirectionalCross($cross->id, $morePlants->limit()),
             'morePlants'  => $morePlants,
@@ -127,9 +130,8 @@ final class DirectionalCrossController extends Controller
             'canModerate' => $user !== null && $user->canModerate(),
             // A Moderator or Admin linking a parent of someone else's cross gives a reason (D61).
             'needsReason' => ModeratorReason::isNeeded($user, $cross->createdBy),
-            // The plant records the parents are linked to, if any (a removed one is shown as removed, D35).
-            'podParentPlant'    => $cross->podParentPlantId === null ? null : $this->app->plantRepository()->find($cross->podParentPlantId),
-            'pollenParentPlant' => $cross->pollenParentPlantId === null ? null : $this->app->plantRepository()->find($cross->pollenParentPlantId),
+            // The parents with their plant records and thumbnails (a removed record is shown as removed, D35; D173).
+            'parents'     => $this->app->crossParentReader()->of($user, $cross),
         ], $cross->code() . ' ' . $cross->title(), 200, PageMeta::open(
             "{$cross->code()}, the Directional Cross {$cross->title()}:"
             . ' its Seed Crosses, its Growouts and the plants picked out of them.'

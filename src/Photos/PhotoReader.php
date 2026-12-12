@@ -30,8 +30,8 @@ use SarrSelectReg\Users\User;
  *   of each record page's photo section are PhotoSectionReader's, which
  *   gives its lists to visibleTo().
  * - The photo that stands for a plant or a cross in a list (D48):
- *   mainOfPlant(), mainOfPlants(), topOfDirectionalCrosses(); the rule is
- *   mainAmong().
+ *   mainOfPlant(), mainOfPlants(), topOfDirectionalCrosses(),
+ *   topOfSeedCrosses(), topOfGrowouts(); the rule is mainAmong().
  *
  * The actions that change something (upload, update, remove, frame, vote,
  * pin, count a view) are in PhotoService, PhotoUploadService and
@@ -263,6 +263,30 @@ final class PhotoReader
     public function topOfDirectionalCrosses(array $crossIds): array
     {
         return $this->lists->mainOfDirectionalCrosses($crossIds);
+    }
+
+    /**
+     * The same for Seed Crosses, as in the Seed Crosses table of a
+     * Directional Cross's page.
+     *
+     * @param list<int> $seedCrossIds
+     * @return array<int, Photo> Seed Cross id => photo
+     */
+    public function topOfSeedCrosses(array $seedCrossIds): array
+    {
+        return $this->lists->mainOfSeedCrosses($seedCrossIds);
+    }
+
+    /**
+     * The same for Growouts (their own photos and their plants'), as in the
+     * Growouts table of a Seed Cross's page.
+     *
+     * @param list<int> $growoutIds
+     * @return array<int, Photo> Growout id => photo
+     */
+    public function topOfGrowouts(array $growoutIds): array
+    {
+        return $this->lists->mainOfGrowouts($growoutIds);
     }
 
     /**

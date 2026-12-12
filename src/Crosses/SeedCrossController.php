@@ -59,13 +59,18 @@ final class SeedCrossController extends Controller
         $morePlants = new ShowMore('plants', self::PLANTS_SHOWN, $batches('plants'), $plants->countForSeedCross($seedCross->id));
         // A cross has no photos of its own: these are of its Growouts and their plants (D47).
         $photos = $this->app->photoSectionReader()->topOfSeedCross($this->currentUser(), $seedCross->id, $batches('photos'));
+        $growoutRows = $growouts->forSeedCross($seedCross->id, $moreGrowouts->limit());
 
         return $this->render('crosses/seed-show', [
             'seedCross'        => $seedCross,
             'directionalCross' => $directionalCross,
             'customRows'       => $fieldValues->displayRows(self::TYPE, $fieldValues->load(self::TYPE, $seedCross->id), $canEdit),
-            'growouts'         => $growouts->forSeedCross($seedCross->id, $moreGrowouts->limit()),
+            // Its parents, shown as on the Directional Cross's page (D173).
+            'parents'          => $this->app->crossParentReader()->of($this->currentUser(), $directionalCross),
+            'growouts'         => $growoutRows,
             'moreGrowouts'     => $moreGrowouts,
+            // The photo that stands for each listed Growout, read for the whole table at once (D173).
+            'growoutThumbs'    => $this->app->photoReader()->topOfGrowouts(array_map(static fn (Growout $growout): int => $growout->id, $growoutRows)),
             // The plant records that come from this seed cross through its Growouts (D47).
             'plants'           => $plants->forSeedCross($seedCross->id, $morePlants->limit()),
             'morePlants'       => $morePlants,

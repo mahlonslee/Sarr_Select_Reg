@@ -243,6 +243,41 @@ final class PhotoListRepository
     }
 
     /**
+     * The photo that stands for each of these Seed Crosses: of the photos
+     * that descend from it (as for a Directional Cross) and that every
+     * visitor may see, the one MAIN_FIRST puts first.
+     *
+     * @param list<int> $seedCrossIds
+     * @return array<int, Photo> Seed Cross id => photo; one with no such photo is left out
+     */
+    public function mainOfSeedCrosses(array $seedCrossIds): array
+    {
+        if ($seedCrossIds === []) {
+            return [];
+        }
+        [$subject, $params] = PhotoSql::ofSeedCrosses($seedCrossIds);
+
+        return $this->firstOfEach('g.seed_cross_id', '', $subject, $params, 'from_seed_cross_id');
+    }
+
+    /**
+     * The same for each of these Growouts: of its own photos, those of its
+     * reports and those of the plants picked out of it.
+     *
+     * @param list<int> $growoutIds
+     * @return array<int, Photo> Growout id => photo
+     */
+    public function mainOfGrowouts(array $growoutIds): array
+    {
+        if ($growoutIds === []) {
+            return [];
+        }
+        [$subject, $params] = PhotoSql::ofGrowoutIds($growoutIds);
+
+        return $this->firstOfEach('g.id', '', $subject, $params, 'from_growout_id');
+    }
+
+    /**
      * One photo for each plant or cross: the first, by $pinnedFirst and then
      * MAIN_FIRST, of those every visitor may see. The choice is made in the
      * database (ROW_NUMBER numbers each group's photos in that order), so only

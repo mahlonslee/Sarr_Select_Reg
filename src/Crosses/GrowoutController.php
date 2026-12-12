@@ -74,6 +74,8 @@ final class GrowoutController extends Controller
             'growout'          => $growout,
             'seedCross'        => $seedCross,
             'directionalCross' => $directionalCross,
+            // Its parents, shown as on the Directional Cross's page (D173).
+            'parents'          => $this->app->crossParentReader()->of($user, $directionalCross),
             'losses'           => $growouts->firstLosses($growout->id, $moreLosses->limit()),
             'moreLosses'       => $moreLosses,
             'customRows'       => $fieldValues->displayRows(self::TYPE, $fieldValues->load(self::TYPE, $growout->id), $canEdit),

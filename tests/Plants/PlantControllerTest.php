@@ -90,12 +90,12 @@ final class PlantControllerTest extends ControllerTestCase
 
     public function testAnotherGrowerCannotPickFromTheGrowoutAndSeesNoButton(): void
     {
-        $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001', $this->otherGrower)->body(), '/plants/new'));
+        $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001', $this->otherGrower)->body(), '/growouts/GO-000001/plants/new'), 'No pick-out button.');
         $this->assertSame(403, $this->send('GET', '/growouts/GO-000001/plants/new', $this->otherGrower)->status());
         $this->assertSame(403, $this->send('POST', '/growouts/GO-000001/plants/new', $this->otherGrower, ['name' => 'x'])->status());
         // A Moderator may edit the Growout, but does not pick plants out of it (D53).
         $this->assertSame(403, $this->send('GET', '/growouts/GO-000001/plants/new', $this->moderator)->status());
-        $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001', $this->moderator)->body(), '/plants/new'));
+        $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001', $this->moderator)->body(), '/growouts/GO-000001/plants/new'));
     }
 
     public function testAFullGrowoutOffersNoMorePicks(): void
@@ -104,7 +104,7 @@ final class PlantControllerTest extends ControllerTestCase
             'grower' => GrowoutService::GROWER_MEMBER, 'sown_date' => ['year' => '2026'], 'seeds_sown' => '20', 'germinated' => '1',
         ], []);
 
-        $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001', $this->grower)->body(), '/plants/new'));
+        $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001', $this->grower)->body(), '/growouts/GO-000001/plants/new'));
         $this->assertRedirect($this->send('GET', '/growouts/GO-000001/plants/new', $this->grower), '/growouts/GO-000001');
         $refused = $this->send('POST', '/growouts/GO-000001/plants/new', $this->grower, ['name' => 'One too many']);
         $this->assertSame(422, $refused->status());

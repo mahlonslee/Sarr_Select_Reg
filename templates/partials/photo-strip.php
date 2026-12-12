@@ -30,7 +30,7 @@ $linkCopy ??= false;
         <p class="muted"><?= $this->e($intro) ?></p>
     <?php endif; ?>
     <?php if ($items === []): ?>
-        <p class="muted">None yet.</p>
+        <p class="muted">No photos yet.</p>
     <?php endif; ?>
     <?= $this->partial('partials/photo-thumbs', ['items' => $items, 'linkCopy' => $linkCopy, 'linkSubject' => $linkSubject]) ?>
     <?php if ($more !== null): ?>
