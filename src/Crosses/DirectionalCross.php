@@ -94,6 +94,18 @@ final class DirectionalCross
         return $this->isSelf ? self::SELF_LABEL : $this->pollenParent;
     }
 
+    /**
+     * The plant records whose photos stand for the two parents in a list
+     * (D176): [pod, pollen], null where no record is linked. A self's pollen
+     * side is shown as "Self", with no record of its own (D98).
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    public function parentPlantIds(): array
+    {
+        return [$this->podParentPlantId, $this->isSelf ? null : $this->pollenParentPlantId];
+    }
+
     /** "pod × pollen", the usual way to write a cross; "pod × Self" for a self. */
     public function title(): string
     {

@@ -6,6 +6,8 @@
  * @var \SarrSelectReg\Core\View $this
  * @var list<array{cross: \SarrSelectReg\Crosses\DirectionalCross, seed_crosses: int, growouts: int}> $rows  this page's crosses
  * @var array<int, \SarrSelectReg\Photos\Photo> $thumbs  cross id => the photo for its first column
+ * @var array<int, array{pod: ?\SarrSelectReg\Photos\Photo, pollen: ?\SarrSelectReg\Photos\Photo}> $parentThumbs
+ *      cross id => its parents' thumbnails (PhotoReader::mainOfParents())
  * @var \SarrSelectReg\Core\Pagination $pagination
  * @var array{seed_crosses: list<\SarrSelectReg\Crosses\RecordMatch>, growouts: list<\SarrSelectReg\Crosses\RecordMatch>, more_seed_crosses: bool, more_growouts: bool} $idMatches
  *      the Seed Crosses and Growouts whose ID contains the digits searched for (CrossSearch::idMatchesOf())
@@ -93,7 +95,9 @@
                     <tr>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $thumbs[$cross->id] ?? null]) ?></td>
                         <td class="nowrap"><a href="<?= $this->e($this->url($cross->path())) ?>"><?= $this->e($cross->code()) ?></a></td>
-                        <td><?= $this->e($cross->title()) ?></td>
+                        <td><?= $this->partial('partials/list-parents', [
+                            'pod' => $cross->podParent, 'pollen' => $cross->pollenLabel(), 'photos' => $parentThumbs[$cross->id] ?? null,
+                        ]) ?></td>
                         <td class="nowrap">
                             <?php if ($cross->reciprocalCode() !== null): ?>
                                 <a href="<?= $this->e($this->url('/crosses/' . $cross->reciprocalCode())) ?>"><?= $this->e($cross->reciprocalCode()) ?></a>

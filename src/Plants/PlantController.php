@@ -66,6 +66,11 @@ final class PlantController extends Controller
             'thumbs'      => $this->app->photoReader()->mainOfPlants(
                 array_map(static fn (Plant $plant): int => $plant->id, $found['rows'])
             ),
+            // Each parent's plant record's main photo, beside its name (D176).
+            'parentThumbs' => $this->app->photoReader()->mainOfParents(array_combine(
+                array_map(static fn (Plant $plant): int => $plant->id, $found['rows']),
+                array_map(static fn (Plant $plant): array => $plant->parentPlantIds(), $found['rows'])
+            )),
             'makeups'     => $found['makeups'],
             'traits'      => $found['traits'],
             'pagination'  => $found['pagination'],

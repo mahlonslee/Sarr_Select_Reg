@@ -254,6 +254,40 @@ final class PhotoReader
     }
 
     /**
+     * The parents' thumbnails for each row of a list (D176): the main photo
+     * (D48) of the pod and the pollen parent's plant record, for every row
+     * in one query. A side with no record, or whose record has no photo
+     * everyone may see, gets null.
+     *
+     * @param array<int, array{0: ?int, 1: ?int}> $parentIds row key => [pod plant id, pollen plant id],
+     *                                                        as DirectionalCross::parentPlantIds() or Plant::parentPlantIds()
+     * @return array<int, array{pod: ?Photo, pollen: ?Photo}> row key => the two photos
+     */
+    public function mainOfParents(array $parentIds): array
+    {
+        // Every linked parent once: many rows can share a parent.
+        $plantIds = [];
+        foreach ($parentIds as $pair) {
+            foreach ($pair as $plantId) {
+                if ($plantId !== null) {
+                    $plantIds[$plantId] = $plantId;
+                }
+            }
+        }
+        $main = $this->mainOfPlants(array_values($plantIds));
+
+        $photos = [];
+        foreach ($parentIds as $key => [$podId, $pollenId]) {
+            $photos[$key] = [
+                'pod'    => $podId === null ? null : ($main[$podId] ?? null),
+                'pollen' => $pollenId === null ? null : ($main[$pollenId] ?? null),
+            ];
+        }
+
+        return $photos;
+    }
+
+    /**
      * The photo that stands for each of these Directional Crosses in a list:
      * the most voted of all that descend from it and that everyone may see.
      *
