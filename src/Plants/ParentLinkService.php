@@ -30,6 +30,10 @@ use SarrSelectReg\Users\User;
  *   The link says which plant record the self is of, and each plant record
  *   has one self (D134), so a link that would give it a second is refused.
  * - Whoever may edit the cross or the plant may set or remove its links.
+ * - Any signed-in member may create the plant record of a cross's parent
+ *   that has none, from the cross's page; the new record is linked to the
+ *   cross as that parent in the same transaction (D173). A Moderator can
+ *   undo the link like any other.
  * - The record linked to must exist and must not have been removed.
  * - No plant can be its own ancestor: a link is refused when it would make a
  *   circle, directly or through other links.
@@ -137,6 +141,60 @@ final class ParentLinkService
             }
 
             return $parent;
+        });
+    }
+
+    /**
+     * Whether $viewer may create the plant record of one parent of a cross
+     * from the cross's page (D173): any signed-in member, for a parent with
+     * a name that stands for a plant and no record linked yet. A self has
+     * only its pod parent to create (D98).
+     *
+     * @param string $side 'pod' or 'pollen'
+     */
+    public static function mayCreateRecordFor(?User $viewer, DirectionalCross $cross, string $side): bool
+    {
+        [$name, $linked] = match ($side) {
+            'pod'    => [$cross->podParent, $cross->podParentPlantId],
+            'pollen' => [$cross->isSelf ? null : $cross->pollenParent, $cross->pollenParentPlantId],
+            default  => [null, null],
+        };
+
+        return $viewer !== null && $name !== null && $linked === null && !ParentName::namesNoPlant($name);
+    }
+
+    /**
+     * Create the plant record of one parent of a cross and link the cross to
+     * it as that parent, both or neither (D173). The plant is entered
+     * directly, with the same form and rules as PlantService::createDirect().
+     *
+     * A new record has no ancestors yet, so the link cannot make a circle;
+     * on a self, the new plant cannot already have a self of its own either.
+     *
+     * @param string               $side      'pod' or 'pollen'
+     * @param array<string, mixed> $input     as for PlantService::createDirect()
+     * @param array<string, mixed> $customRaw
+     * @throws ValidationException when the plant's form has a problem, or the parent has been linked meanwhile
+     * @throws HttpException when the cross does not exist or the side is not a parent
+     */
+    public function createParentRecord(User $actor, int $crossId, string $side, array $input, array $customRaw): Plant
+    {
+        $column = self::column($side);
+
+        return $this->db->transaction(function () use ($actor, $crossId, $side, $column, $input, $customRaw): Plant {
+            // Checked on the row as it is now: someone may have linked the parent a moment ago.
+            $cross = $this->existingCross($crossId);
+            if (!self::mayCreateRecordFor($actor, $cross, $side)) {
+                throw new ValidationException(['form' => "The {$side} parent of {$cross->code()} already has a plant record, or is not one plant. Nothing was added."]);
+            }
+
+            $plant = $this->plantService->createDirect($actor, $input, $customRaw);
+            // A self's pollen link repeats the pod parent's (migration 0030).
+            $changes = $cross->isSelf ? array_fill_keys(self::COLUMNS, $plant->id) : [$column => $plant->id];
+            $this->crosses->update($cross->id, $changes, $actor->id);
+            $this->log($actor, 'directional_cross', $cross->id, $side, null, $plant);
+
+            return $plant;
         });
     }
 

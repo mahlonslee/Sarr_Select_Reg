@@ -24,10 +24,13 @@
  * @var string                                               $heading
  * @var bool                                                 $needsReason true for a Moderator or Admin changing someone else's record (D61)
  * @var \SarrSelectReg\Corrections\CorrectionSuggestion|null $correction optional: the suggested correction being made ("Make this change", D162)
+ * @var array{cross: \SarrSelectReg\Crosses\DirectionalCross, side: string}|null $parentOf optional: the cross parent
+ *      a direct entry is the record of; saving links it to the cross ("Create this parent's record", D173)
  */
 
 use SarrSelectReg\Crosses\ParentName;
 
+$parentOf ??= null;
 if ($plant !== null) {
     $action = $plant->path() . '/edit';
     $cancel = $plant->path();
@@ -36,7 +39,7 @@ if ($plant !== null) {
     $cancel = $growout->path();
 } else {
     $action = '/plants/new';
-    $cancel = '/plants';
+    $cancel = $parentOf !== null ? $parentOf['cross']->path() : '/plants';
 }
 $parentError = isset($errors['pod_parent']) || isset($errors['pollen_parent']);
 ?>
@@ -46,6 +49,9 @@ $parentError = isset($errors['pod_parent']) || isset($errors['pollen_parent']);
         <a href="<?= $this->e($this->url($directionalCross->path())) ?>"><?= $this->e($directionalCross->code()) ?></a> ›
         <a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a> ›
         <a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a> ›
+    <?php elseif ($parentOf !== null): ?>
+        <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
+        <a href="<?= $this->e($this->url($parentOf['cross']->path())) ?>"><?= $this->e($parentOf['cross']->code()) ?></a> ›
     <?php else: ?>
         <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
     <?php endif; ?>
@@ -61,6 +67,13 @@ $parentError = isset($errors['pod_parent']) || isset($errors['pollen_parent']);
         The plant takes its parents from that cross. It gets its own permanent SARR- ID.
         <?php if ($plant === null): ?>It is added to your collection.<?php endif; ?>
     </p>
+<?php elseif ($parentOf !== null): ?>
+    <p class="muted">
+        The plant record of the <?= $this->e($parentOf['side']) ?> parent of
+        <?= $this->e($parentOf['cross']->code()) ?>, <?= $this->e($parentOf['cross']->title()) ?>.
+        Its name is filled in as typed on the cross; change it if the plant is better known by another.
+        On saving, the cross is linked to this record as that parent.
+    </p>
 <?php elseif ($plant === null): ?>
     <p class="muted">
         For a plant with no recorded Growout: a division, an old clone, a plant of unknown origin.
@@ -74,6 +87,10 @@ $parentError = isset($errors['pod_parent']) || isset($errors['pollen_parent']);
     ]) ?>
     <form method="post" action="<?= $this->e($this->url($action, isset($correction) ? ['suggestion' => $correction->id] : [])) ?>" class="form-stack">
         <?= $this->csrfField() ?>
+        <?php if ($parentOf !== null): ?>
+            <input type="hidden" name="parent_of" value="<?= $this->e($parentOf['cross']->code()) ?>">
+            <input type="hidden" name="side" value="<?= $this->e($parentOf['side']) ?>">
+        <?php endif; ?>
 
         <?= $this->partial('plants/form-identity', ['old' => $old, 'inUse' => $namePartsInUse, 'errors' => $errors]) ?>
 

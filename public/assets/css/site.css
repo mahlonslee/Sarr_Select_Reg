@@ -478,6 +478,19 @@ p:last-child { margin-bottom: 0; }
     margin-bottom: 16px;
 }
 
+/* A cross's parent in its facts list: the linked plant's thumbnail beside
+   the name (D173). Without a thumbnail the text starts where it always did. */
+.cross-parent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cross-parent__create {
+    margin-left: 0.5em;
+    white-space: nowrap;
+}
+
 /* Stage pills: one colour per stage, lowest (1) to highest (5). */
 .stage-pill {
     display: inline-block;

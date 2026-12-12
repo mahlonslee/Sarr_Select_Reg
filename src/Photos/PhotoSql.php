@@ -21,6 +21,8 @@ final class PhotoSql
      * number of votes (stored on the photo, migration 0043; see
      * PhotoVoteRepository::addVote()), and the Growout (g) and Seed Cross (s)
      * it descends from: its own Growout, or the one its plant was picked out of.
+     * growout_id is only the Growout a photo or its report is filed under;
+     * from_growout_id also follows a plant back to its Growout.
      */
     public const SELECT = "SELECT ph.*, up.display_name AS uploader_name, k.label AS clone_label,
             r.is_public AS report_public, COALESCE(r.is_draft, 0) AS report_draft,
@@ -28,6 +30,7 @@ final class PhotoSql
             c.id AS copy_id, c.plant_id AS plant_id, c.show_holder AS holder_shown, p.deleted_at AS plant_deleted_at,
             CASE WHEN ph.entity_type = 'growout' THEN ph.entity_id ELSE r.growout_id END AS growout_id,
             ph.vote_count AS votes,
+            g.id AS from_growout_id, g.seed_cross_id AS from_seed_cross_id,
             s.directional_cross_id AS directional_cross_id" . self::FROM;
 
     /** The joins that SELECT, the visibility conditions and the counts all rely on. */
@@ -110,6 +113,10 @@ final class PhotoSql
     public const GROWOUT_OF_SEED_CROSS = 'xg.seed_cross_id = ?';
     private const GROWOUT_OF_DIRECTIONAL_CROSSES = 'xg.seed_cross_id IN (SELECT id FROM seed_crosses WHERE directional_cross_id IN (%s))';
 
+    /** Some Growouts, and the Growouts of some Seed Crosses (%s: their placeholders), for ofGrowouts(). */
+    private const GROWOUT_AMONG = 'xg.id IN (%s)';
+    private const GROWOUT_OF_SEED_CROSSES = 'xg.seed_cross_id IN (%s)';
+
     /** Only constants and static helpers. */
     private function __construct()
     {
@@ -146,5 +153,37 @@ final class PhotoSql
         $marks = implode(', ', array_fill(0, count($crossIds), '?'));
 
         return self::ofGrowouts(sprintf(self::GROWOUT_OF_DIRECTIONAL_CROSSES, $marks), $crossIds);
+    }
+
+    /**
+     * OF_GROWOUTS for every Growout of these Seed Crosses.
+     *
+     * @param non-empty-list<int> $seedCrossIds
+     * @return array{0: string, 1: list<int>}
+     */
+    public static function ofSeedCrosses(array $seedCrossIds): array
+    {
+        return self::ofGrowouts(sprintf(self::GROWOUT_OF_SEED_CROSSES, self::marks($seedCrossIds)), $seedCrossIds);
+    }
+
+    /**
+     * OF_GROWOUTS for these Growouts.
+     *
+     * @param non-empty-list<int> $growoutIds
+     * @return array{0: string, 1: list<int>}
+     */
+    public static function ofGrowoutIds(array $growoutIds): array
+    {
+        return self::ofGrowouts(sprintf(self::GROWOUT_AMONG, self::marks($growoutIds)), $growoutIds);
+    }
+
+    /**
+     * One placeholder for each value: '?, ?, ?'.
+     *
+     * @param list<int> $values
+     */
+    private static function marks(array $values): string
+    {
+        return implode(', ', array_fill(0, count($values), '?'));
     }
 }

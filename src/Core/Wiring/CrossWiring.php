@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Core\Wiring;
 
+use SarrSelectReg\Crosses\CrossParentReader;
 use SarrSelectReg\Crosses\CrossSearch;
 use SarrSelectReg\Crosses\DirectionalCrossRepository;
 use SarrSelectReg\Crosses\DirectionalCrossService;
@@ -45,6 +46,12 @@ trait CrossWiring
     public function reciprocalLinkService(): ReciprocalLinkService
     {
         return new ReciprocalLinkService($this->db(), $this->directionalCrossRepository(), $this->changeLog());
+    }
+
+    /** A cross's two parents as its pages show them: linked records, thumbnails, "create this parent's record" (D173). */
+    public function crossParentReader(): CrossParentReader
+    {
+        return new CrossParentReader($this->plantRepository(), $this->photoReader());
     }
 
     public function seedCrossRepository(): SeedCrossRepository

@@ -1,12 +1,15 @@
 <?php
 /**
- * One Directional Cross: its parents, its reciprocal, and its custom fields.
+ * One Directional Cross: its parents, its reciprocal, and its custom fields;
+ * then its photos, its Seed Crosses and the plants from it, in that order
+ * (D173: the three cross pages read alike).
  *
  * @var \SarrSelectReg\Core\View                       $this
  * @var \SarrSelectReg\Crosses\DirectionalCross        $cross
  * @var \SarrSelectReg\Crosses\DirectionalCross|null   $reciprocal  the linked B × A cross
  * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $customRows
  * @var list<\SarrSelectReg\Crosses\SeedCross>        $seedCrosses  its first Seed Crosses, oldest first
+ * @var array<int, \SarrSelectReg\Photos\Photo>       $seedCrossThumbs Seed Cross id => the photo that stands for it (PhotoReader::topOfSeedCrosses())
  * @var \SarrSelectReg\Core\ShowMore                   $moreSeedCrosses how many of them are shown, and how many there are
  * @var list<\SarrSelectReg\Plants\Plant>               $plants       the first plant records from this cross, oldest first
  * @var \SarrSelectReg\Core\ShowMore                   $morePlants
@@ -18,8 +21,7 @@
  * @var array{canSuggest: bool, open: list<\SarrSelectReg\Corrections\CorrectionSuggestion>, seesAll: bool} $correctionLink CorrectionReader::linkFor()
  * @var bool                                           $canModerate
  * @var bool                                           $needsReason  true for a Moderator or Admin on someone else's cross (D61)
- * @var \SarrSelectReg\Plants\Plant|null               $podParentPlant    the plant record the pod parent is linked to
- * @var \SarrSelectReg\Plants\Plant|null               $pollenParentPlant the same for the pollen parent
+ * @var array{0: \SarrSelectReg\Crosses\CrossParent, 1: \SarrSelectReg\Crosses\CrossParent} $parents the pod and pollen parent (CrossParentReader::of())
  */
 ?>
 <p class="breadcrumb">
@@ -35,20 +37,9 @@
 <section class="card">
     <h2><?= $this->e($cross->title()) ?></h2>
     <dl class="facts">
-        <dt>Pod parent (seed)</dt>
-        <dd>
-            <?= $this->e($cross->podParent) ?>
-            <?= $this->partial('partials/parent-plant-link', ['linked' => $podParentPlant]) ?>
-        </dd>
-        <dt>Pollen parent</dt>
-        <?php if ($cross->isSelf): ?>
-            <?php // A self: no pollen parent of its own and no reciprocal (D98). ?>
-            <dd><?= $this->e($cross->pollenLabel()) ?> <span class="muted">(self-pollinated)</span></dd>
-        <?php else: ?>
-            <dd>
-                <?= $this->e($cross->pollenParent) ?>
-                <?= $this->partial('partials/parent-plant-link', ['linked' => $pollenParentPlant]) ?>
-            </dd>
+        <?= $this->partial('partials/cross-parents', ['cross' => $cross, 'parents' => $parents]) ?>
+        <?php if (!$cross->isSelf): ?>
+            <?php // A self has no reciprocal (D98). ?>
             <dt>Reciprocal cross</dt>
             <dd>
                 <?php if ($reciprocal !== null): ?>
@@ -95,6 +86,11 @@
     <?php endif; ?>
 </section>
 
+<?= $this->partial('partials/photo-strip', [
+    'items' => $photos, 'heading' => 'Photos', 'linkSubject' => true, 'more' => $morePhotos, 'moreLink' => $moreLink,
+    'intro' => 'Of this cross’s Growouts and the plants picked out of them, the most voted first. Photos are added on those records.',
+]) ?>
+
 <section class="card" id="<?= $this->e($moreSeedCrosses->name) ?>">
     <div class="card__header">
         <h2>Seed Crosses</h2>
@@ -109,11 +105,15 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>ID</th><th>Made by</th><th>Cross date</th><th>Seeds</th></tr>
+                    <tr>
+                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th>ID</th><th>Made by</th><th>Cross date</th><th>Seeds</th>
+                    </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($seedCrosses as $seedCross): ?>
                     <tr>
+                        <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $seedCrossThumbs[$seedCross->id] ?? null]) ?></td>
                         <td class="nowrap"><a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a></td>
                         <td><?= $this->partial('partials/grower-name', ['id' => $seedCross->madeByUserId, 'name' => $seedCross->madeBy()]) ?></td>
                         <td class="nowrap"><?= $this->e($seedCross->crossDate->format()) ?></td>
@@ -128,11 +128,6 @@
 </section>
 
 <?= $this->partial('partials/plants-from-cross', ['plants' => $plants, 'more' => $morePlants, 'moreLink' => $moreLink]) ?>
-
-<?= $this->partial('partials/photo-strip', [
-    'items' => $photos, 'heading' => 'Photos', 'linkSubject' => true, 'more' => $morePhotos, 'moreLink' => $moreLink,
-    'intro' => 'Of this cross’s Growouts and the plants picked out of them, the most voted first. Photos are added on those records.',
-]) ?>
 
 <?php if ($canModerate && !$cross->isSelf): ?>
     <section class="card">

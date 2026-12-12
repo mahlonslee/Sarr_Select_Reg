@@ -1,11 +1,15 @@
 <?php
 /**
- * One Growout: who grew it, when, the counts, its losses and custom fields.
+ * One Growout: its parents, who grew it, when, the counts and custom
+ * fields; then its photos and those of its plants, the plants picked out,
+ * its losses and its reports. Photos come second, as on the other two cross
+ * pages (D173).
  *
  * @var \SarrSelectReg\Core\View                    $this
  * @var \SarrSelectReg\Crosses\Growout              $growout
  * @var \SarrSelectReg\Crosses\SeedCross            $seedCross
  * @var \SarrSelectReg\Crosses\DirectionalCross     $directionalCross
+ * @var array{0: \SarrSelectReg\Crosses\CrossParent, 1: \SarrSelectReg\Crosses\CrossParent} $parents its Directional Cross's parents (CrossParentReader::of())
  * @var list<\SarrSelectReg\Crosses\GrowoutLoss>    $losses      its first loss entries, earliest date first
  * @var \SarrSelectReg\Core\ShowMore                $moreLosses  how many of them are shown, and how many there are
  * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $customRows
@@ -47,6 +51,7 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
     <dl class="facts">
         <dt>Seed Cross</dt>
         <dd><a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a></dd>
+        <?= $this->partial('partials/cross-parents', ['cross' => $directionalCross, 'parents' => $parents]) ?>
         <dt>Grower</dt>
         <dd><?= $this->partial('partials/grower-name', ['id' => $growout->growerUserId, 'name' => $growout->grower()]) ?></dd>
         <dt>Sown</dt>
@@ -73,6 +78,19 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
         <?= $this->partial('partials/custom-fields-display', ['rows' => $customRows]) ?>
     <?php endif; ?>
 </section>
+
+<?= $this->partial('partials/photo-strip', [
+    'items' => $photos, 'addPath' => $photoAddPath, 'heading' => 'Photos', 'more' => $morePhotos, 'moreLink' => $moreLink,
+    'intro' => 'Of the batch. Photos that belong to a note or grow report are shown with it, below.',
+]) ?>
+
+<?php if ($plantPhotos !== []): ?>
+    <?= $this->partial('partials/photo-strip', [
+        'items' => $plantPhotos, 'heading' => 'Photos of its plants', 'linkSubject' => true,
+        'more' => $morePlantPhotos, 'moreLink' => $moreLink,
+        'intro' => 'Of the Individual Plant Records picked out of this Growout, the most voted first.',
+    ]) ?>
+<?php endif; ?>
 
 <section class="card" id="<?= $this->e($morePlants->name) ?>">
     <div class="card__header">
@@ -180,19 +198,6 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
         </form>
     <?php endif; ?>
 </section>
-
-<?= $this->partial('partials/photo-strip', [
-    'items' => $photos, 'addPath' => $photoAddPath, 'heading' => 'Photos', 'more' => $morePhotos, 'moreLink' => $moreLink,
-    'intro' => 'Of the batch. Photos that belong to a note or grow report are shown with it, below.',
-]) ?>
-
-<?php if ($plantPhotos !== []): ?>
-    <?= $this->partial('partials/photo-strip', [
-        'items' => $plantPhotos, 'heading' => 'Photos of its plants', 'linkSubject' => true,
-        'more' => $morePlantPhotos, 'moreLink' => $moreLink,
-        'intro' => 'Of the Individual Plant Records picked out of this Growout, the most voted first.',
-    ]) ?>
-<?php endif; ?>
 
 <?= $this->partial('partials/report-list', [
     'items' => $reports, 'addPath' => $reportAddPath, 'heading' => 'Notes and grow reports', 'more' => $moreReports, 'moreLink' => $moreLink,
