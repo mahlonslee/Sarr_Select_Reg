@@ -1,0 +1,59 @@
+<?php
+/**
+ * The evidence summary of a plant (D85) and the Cultivar guidelines beside
+ * it (D84): on the plant's page, on the page that asks for a stage, and on a
+ * request, where it may be the summary kept from the day it was asked (D107).
+ *
+ * A kept summary is read as it was written that day. When a number is added
+ * to EvidenceService::summary() later, older requests do not have it: every
+ * number is therefore read through $number() below, which shows "not
+ * recorded" for one that is missing instead of failing the whole page.
+ *
+ * @var \SarrSelectReg\Core\View $this
+ * @var array<string, mixed>     $evidence EvidenceService::summary(), now or as kept with a request
+ * @var bool                     $kept     optional: true when the numbers are those kept with a request, not today's
+ */
+$kept ??= false;
+
+/** One number of the summary, or null when this summary was kept before the number existed. */
+$number = static fn (string $key): ?int => isset($evidence[$key]) && is_numeric($evidence[$key]) ? (int) $evidence[$key] : null;
+/** The same, as text for the page. */
+$shown = static fn (?int $value): string => $value === null ? 'not recorded' : (string) $value;
+
+$zones = $number('zones') ?? 0;
+$growReports = $number('growReports');
+$reportGrowers = $number('reportGrowers');
+$firstYear = isset($evidence['firstYear']) ? (string) $evidence['firstYear'] : 'not recorded';
+$guidelines = is_array($evidence['guidelines'] ?? null) ? $evidence['guidelines'] : [];
+?>
+<dl class="facts">
+    <dt>Collections</dt>
+    <dd>
+        <?= $this->e($shown($number('collections'))) ?> growing it <?= $kept ? 'then' : 'now' ?><?php if ($zones > 0): ?>,
+        in <?= $this->e((string) $zones) ?> growing <?= $zones === 1 ? 'zone' : 'zones' ?><?php endif; ?>
+    </dd>
+    <dt>Grow reports</dt>
+    <dd>
+        <?= $this->e($shown($growReports)) ?><?php if ($growReports > 0 && $reportGrowers !== null): ?>,
+        from <?= $this->e((string) $reportGrowers) ?> <?= $reportGrowers === 1 ? 'grower' : 'growers' ?><?php endif; ?>
+    </dd>
+    <dt>Photos</dt>
+    <dd><?= $this->e($shown($number('photos'))) ?></dd>
+    <dt>Votes of interest</dt>
+    <dd><?= $this->e($shown($number('votes'))) ?></dd>
+    <dt>First recorded</dt>
+    <dd><?= $this->e($firstYear) ?></dd>
+</dl>
+<?php if ($guidelines !== []): ?>
+    <h3>Guidelines for a Cultivar</h3>
+    <p class="muted">Advice for whoever reviews a request, not a rule: the reviewer decides.</p>
+    <ul>
+        <?php foreach ($guidelines as $guideline): ?>
+            <li>
+                <?= $this->e((string) ($guideline['label'] ?? '')) ?>:
+                <strong><?= ($guideline['met'] ?? false) ? 'met' : 'not yet' ?></strong>
+                <span class="muted">(<?= $this->e((string) ($guideline['have'] ?? '?')) ?> of <?= $this->e((string) ($guideline['needed'] ?? '?')) ?>)</span>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>

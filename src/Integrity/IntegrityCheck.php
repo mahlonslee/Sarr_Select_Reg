@@ -1,0 +1,356 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SarrSelectReg\Integrity;
+
+use PDO;
+use Pdo\Sqlite;
+use SarrSelectReg\Backups\SnapshotDatabase;
+use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\Photos\PhotoSubject;
+use SarrSelectReg\Plants\Stage;
+
+/**
+ * A report-only check of the data: links between records that do not hold,
+ * values the code does not know, and photo rows and photo files that do not
+ * match (D161 point 13; REVIEW_QUEUE_PLAN.md item 2.2). Run by
+ * tools/check-integrity.php.
+ *
+ * The database is opened READ-ONLY (D161 point 13 allows this one tool to
+ * open the real database that way; everything else goes through
+ * tools\migrate.php). Nothing here writes to the database or the photo
+ * folder, and nothing is repaired: each check only returns what it found.
+ *
+ * A new check is one more private method returning an IntegrityFinding,
+ * added to the list in run().
+ */
+final class IntegrityCheck
+{
+    /**
+     * The table each kind of record is kept in, for the links that are not
+     * REFERENCES (photos.entity_type / entity_id and field_values.record_id
+     * point at a row of a table named by another column).
+     */
+    private const TABLES = [
+        'directional_cross' => 'directional_crosses',
+        'seed_cross'        => 'seed_crosses',
+        'growout'           => 'growouts',
+        'plant'             => 'plants',
+        'grower_copy'       => 'grower_copies',
+        'report'            => 'reports',
+    ];
+
+    /** The columns that hold a value of Plants\Stage, as table => columns. */
+    private const STAGE_COLUMNS = [
+        'plants'              => ['stage'],
+        'plant_stage_history' => ['from_stage', 'to_stage'],
+        'stage_requests'      => ['from_stage', 'to_stage'],
+    ];
+
+    private function __construct(
+        private readonly Sqlite $db,
+        private readonly SnapshotDatabase $snapshot,
+        private readonly string $photoFolder,
+    ) {
+    }
+
+    /**
+     * Open a database file read-only, with the folder its photo files are in.
+     *
+     * @throws \RuntimeException when the file does not exist
+     * @throws \PDOException     when it is not a database
+     */
+    public static function open(string $databasePath, string $photoFolder): self
+    {
+        if (!is_file($databasePath)) {
+            // Opening a missing file read-only fails anyway; say it plainly.
+            throw new \RuntimeException('No database file at ' . $databasePath);
+        }
+        $db = new Sqlite('sqlite:' . $databasePath, null, null, [
+            Sqlite::ATTR_OPEN_FLAGS      => Sqlite::OPEN_READONLY,
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+
+        return new self($db, SnapshotDatabase::open($databasePath), rtrim($photoFolder, '/\\'));
+    }
+
+    /**
+     * Every check, in the order they are printed.
+     *
+     * @return list<IntegrityFinding>
+     */
+    public function run(): array
+    {
+        return [
+            new IntegrityFinding('The database file (SQLite integrity check)', $this->snapshot->integrityProblems()),
+            new IntegrityFinding('Links between records (every REFERENCES column)', $this->snapshot->brokenLinks()),
+            $this->stageValues(),
+            $this->plantNames(),
+            $this->photoSubjects(),
+            $this->photoClones(),
+            $this->mainPhotos(),
+            $this->photoVoteCounts(),
+            $this->fieldValues(),
+            ...$this->photoFiles(),
+        ];
+    }
+
+    // ---- Values the code does not know --------------------------------------
+
+    /** Stage columns holding a value that is not one of Plants\Stage. */
+    private function stageValues(): IntegrityFinding
+    {
+        $known = array_map(static fn (Stage $stage): string => $stage->value, Stage::cases());
+        $problems = [];
+
+        foreach (self::STAGE_COLUMNS as $table => $columns) {
+            foreach ($columns as $column) {
+                $rows = $this->rows("SELECT id, $column AS value FROM $table WHERE $column NOT IN (" . $this->marks($known) . ") ORDER BY id", $known);
+                foreach ($rows as $row) {
+                    $problems[] = sprintf("%s row %d: %s is '%s', not a known stage", $table, $row['id'], $column, $row['value']);
+                }
+            }
+        }
+
+        return new IntegrityFinding('Stage values (Plants\Stage)', $problems);
+    }
+
+    /** Plants whose stored name or name_key is not the one Plants\PlantName gives for their stage (PlantNameCheck). */
+    private function plantNames(): IntegrityFinding
+    {
+        return PlantNameCheck::finding($this->rows('SELECT ' . PlantNameCheck::COLUMNS . ' FROM plants ORDER BY id'));
+    }
+
+    // ---- Links that are not REFERENCES ---------------------------------------
+
+    /** Photos attached to a kind of record that does not exist, or to a missing record. */
+    private function photoSubjects(): IntegrityFinding
+    {
+        $kinds = array_map(static fn (PhotoSubject $subject): string => $subject->value, PhotoSubject::cases());
+        $problems = $this->missingTargets('photos', 'entity_type', 'entity_id', $kinds, 'photo');
+
+        return new IntegrityFinding('Photos and the record each is attached to', $problems);
+    }
+
+    /** A photo's clone must be a clone of the collection record the photo belongs to. */
+    private function photoClones(): IntegrityFinding
+    {
+        $rows = $this->rows(
+            "SELECT ph.id, ph.clone_id, cl.grower_copy_id AS clone_copy, ph.entity_id AS photo_copy
+               FROM photos ph
+               JOIN grower_copy_clones cl ON cl.id = ph.clone_id
+              WHERE ph.entity_type = 'grower_copy' AND cl.grower_copy_id <> ph.entity_id
+              ORDER BY ph.id"
+        );
+        $problems = [];
+        foreach ($rows as $row) {
+            $problems[] = sprintf(
+                'photo %d is on collection record %d but names clone %d, which belongs to collection record %d',
+                $row['id'], $row['photo_copy'], $row['clone_id'], $row['clone_copy']
+            );
+        }
+
+        return new IntegrityFinding('Photos and their clone', $problems);
+    }
+
+    /**
+     * A plant's pinned main photo (plants.main_photo_id) must be one of that
+     * plant's photos (of one of its collection records, or of a report on
+     * one) and must not be taken down.
+     */
+    private function mainPhotos(): IntegrityFinding
+    {
+        $rows = $this->rows(
+            "SELECT p.id, p.main_photo_id, ph.removed_at,
+                    COALESCE(gc.plant_id, rgc.plant_id) AS photo_plant
+               FROM plants p
+               JOIN photos ph ON ph.id = p.main_photo_id
+               LEFT JOIN grower_copies gc ON ph.entity_type = 'grower_copy' AND gc.id = ph.entity_id
+               LEFT JOIN reports r ON ph.entity_type = 'report' AND r.id = ph.entity_id
+               LEFT JOIN grower_copies rgc ON rgc.id = r.grower_copy_id
+              ORDER BY p.id"
+        );
+        $problems = [];
+        foreach ($rows as $row) {
+            if ($row['photo_plant'] === null || (int) $row['photo_plant'] !== (int) $row['id']) {
+                $problems[] = sprintf('plant %d: its main photo %d is not one of its own photos', $row['id'], $row['main_photo_id']);
+            }
+            if ($row['removed_at'] !== null) {
+                $problems[] = sprintf('plant %d: its main photo %d was taken down', $row['id'], $row['main_photo_id']);
+            }
+        }
+
+        return new IntegrityFinding('Main photos of plants', $problems);
+    }
+
+    /** photos.vote_count (0043) must equal the photo's rows in photo_votes. */
+    private function photoVoteCounts(): IntegrityFinding
+    {
+        $rows = $this->rows(
+            'SELECT ph.id, ph.vote_count, COUNT(v.photo_id) AS votes
+               FROM photos ph
+               LEFT JOIN photo_votes v ON v.photo_id = ph.id
+              GROUP BY ph.id
+             HAVING ph.vote_count <> COUNT(v.photo_id)
+              ORDER BY ph.id'
+        );
+        $problems = [];
+        foreach ($rows as $row) {
+            $problems[] = sprintf('photo %d: its number of votes says %d, but it has %d', $row['id'], $row['vote_count'], $row['votes']);
+        }
+
+        return new IntegrityFinding('Photo vote numbers', $problems);
+    }
+
+    /** Custom-field values whose record does not exist. */
+    private function fieldValues(): IntegrityFinding
+    {
+        $kinds = array_map(static fn (RecordType $type): string => $type->value, RecordType::cases());
+        $problems = [];
+
+        $unknown = $this->rows(
+            sprintf('SELECT id, record_type FROM field_definitions WHERE record_type NOT IN (%s) ORDER BY id', $this->marks($kinds)),
+            $kinds
+        );
+        foreach ($unknown as $row) {
+            $problems[] = sprintf("custom field %d is for '%s', not a known kind of record", $row['id'], $row['record_type']);
+        }
+
+        foreach ($kinds as $kind) {
+            $table = self::TABLES[$kind] ?? null;
+            if ($table === null) {
+                $problems[] = "the check does not know the table of '$kind' records: add it to IntegrityCheck::TABLES";
+                continue;
+            }
+            $rows = $this->rows(
+                "SELECT v.id, v.record_id FROM field_values v
+                   JOIN field_definitions f ON f.id = v.field_id
+                  WHERE f.record_type = ? AND v.record_id NOT IN (SELECT id FROM $table)
+                  ORDER BY v.id",
+                [$kind]
+            );
+            foreach ($rows as $row) {
+                $problems[] = sprintf('custom-field value %d belongs to %s %d, which does not exist', $row['id'], $kind, $row['record_id']);
+            }
+        }
+
+        return new IntegrityFinding('Custom-field values and their record', $problems);
+    }
+
+    // ---- Photo files ---------------------------------------------------------
+
+    /**
+     * Photo rows whose files are missing, and files in the photo folder that
+     * no row names or that belong to a photo taken down. Each photo is
+     * <name>.jpg and <name>_thumb.jpg (Photos\PhotoStorage).
+     *
+     * @return array{0: IntegrityFinding, 1: IntegrityFinding}
+     */
+    private function photoFiles(): array
+    {
+        $onDisk = [];
+        if (is_dir($this->photoFolder)) {
+            foreach (scandir($this->photoFolder) ?: [] as $file) {
+                if (is_file($this->photoFolder . '/' . $file)) {
+                    $onDisk[$file] = true;
+                }
+            }
+        }
+
+        // A photo that was taken down keeps its row, but its files are
+        // deleted (D50, migration 0020): it should have none.
+        $missing = [];
+        $leftOver = [];
+        $named = [];
+        foreach ($this->rows('SELECT id, file_name, removed_at FROM photos ORDER BY id') as $row) {
+            foreach ([$row['file_name'] . '.jpg', $row['file_name'] . '_thumb.jpg'] as $file) {
+                $named[$file] = true;
+                if ($row['removed_at'] === null && !isset($onDisk[$file])) {
+                    $missing[] = sprintf('photo %d: file %s is missing', $row['id'], $file);
+                }
+                if ($row['removed_at'] !== null && isset($onDisk[$file])) {
+                    $leftOver[] = sprintf('file %s: photo %d was taken down, but the file is still there', $file, $row['id']);
+                }
+            }
+        }
+
+        $unlisted = [];
+        foreach (array_keys($onDisk) as $file) {
+            if (!isset($named[$file])) {
+                $unlisted[] = "file $file: no photo row names it";
+            }
+        }
+        $unlisted = [...$unlisted, ...$leftOver];
+
+        if (!is_dir($this->photoFolder)) {
+            array_unshift($missing, 'the photo folder does not exist: ' . $this->photoFolder);
+        }
+
+        return [
+            new IntegrityFinding('Photo rows have their files', $missing),
+            new IntegrityFinding('Files in the photo folder belong to a photo', $unlisted),
+        ];
+    }
+
+    // ---- Helpers -------------------------------------------------------------
+
+    /**
+     * Rows of $table whose ($typeColumn, $idColumn) pair names a kind not in
+     * $kinds, or a record that does not exist.
+     *
+     * @param list<string> $kinds
+     * @return list<string>
+     */
+    private function missingTargets(string $table, string $typeColumn, string $idColumn, array $kinds, string $what): array
+    {
+        $problems = [];
+
+        $unknown = $this->rows(
+            sprintf('SELECT id, %s AS kind FROM %s WHERE %s NOT IN (%s) ORDER BY id', $typeColumn, $table, $typeColumn, $this->marks($kinds)),
+            $kinds
+        );
+        foreach ($unknown as $row) {
+            $problems[] = sprintf("%s %d is attached to '%s', not a known kind of record", $what, $row['id'], $row['kind']);
+        }
+
+        foreach ($kinds as $kind) {
+            $target = self::TABLES[$kind];
+            $rows = $this->rows(
+                "SELECT id, $idColumn AS target FROM $table WHERE $typeColumn = ? AND $idColumn NOT IN (SELECT id FROM $target) ORDER BY id",
+                [$kind]
+            );
+            foreach ($rows as $row) {
+                $problems[] = sprintf('%s %d is attached to %s %d, which does not exist', $what, $row['id'], $kind, $row['target']);
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * "?, ?, ?" for a list of values.
+     *
+     * @param list<string> $values
+     */
+    private function marks(array $values): string
+    {
+        return implode(', ', array_fill(0, count($values), '?'));
+    }
+
+    /**
+     * Table and column names in these queries come from this class's own
+     * constants, never from input; values are bound as placeholders.
+     *
+     * @param list<string> $params
+     * @return list<array<string, mixed>>
+     */
+    private function rows(string $sql, array $params = []): array
+    {
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
+
+        return $statement->fetchAll();
+    }
+}

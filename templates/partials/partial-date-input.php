@@ -1,0 +1,51 @@
+<?php
+/**
+ * A date that may be only a year, or a year and month, and may be approximate
+ * (see Core\PartialDate). Sends <name>[year], [month], [day] and [approx].
+ *
+ * @var \SarrSelectReg\Core\View $this
+ * @var string                   $name   e.g. custom[sown]
+ * @var string                   $id     id prefix for the inputs
+ * @var array<string, string>    $value  year, month, day, approx (as submitted)
+ */
+
+use SarrSelectReg\Core\PartialDate;
+
+// A hand-made request can send a box as a list (year[]=2024). The service has
+// already refused that date; draw the box empty rather than fail on the form.
+$text = static fn (string $part): string => is_scalar($value[$part] ?? null) ? (string) $value[$part] : '';
+$year = $text('year');
+$month = $text('month');
+$day = $text('day');
+$approx = !empty($value['approx']);
+?>
+<div class="date-input">
+    <label>
+        <span class="small">Year</span>
+        <input type="text" name="<?= $this->e($name) ?>[year]" id="<?= $this->e($id) ?>-year" value="<?= $this->e($year) ?>"
+               inputmode="numeric" maxlength="4" size="4" placeholder="YYYY" class="date-input__year">
+    </label>
+    <label>
+        <span class="small">Month</span>
+        <select name="<?= $this->e($name) ?>[month]">
+            <option value="">—</option>
+            <?php foreach (PartialDate::monthNames() as $index => $monthName): ?>
+                <option value="<?= $index + 1 ?>" <?= $month === (string) ($index + 1) ? 'selected' : '' ?>><?= $monthName ?></option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+    <label>
+        <span class="small">Day</span>
+        <select name="<?= $this->e($name) ?>[day]">
+            <option value="">—</option>
+            <?php for ($d = 1; $d <= 31; $d++): ?>
+                <option value="<?= $d ?>" <?= $day === (string) $d ? 'selected' : '' ?>><?= $d ?></option>
+            <?php endfor; ?>
+        </select>
+    </label>
+    <label class="form-field__check">
+        <input type="checkbox" name="<?= $this->e($name) ?>[approx]" value="1" <?= $approx ? 'checked' : '' ?>>
+        Approximate
+    </label>
+</div>
+<div class="form-field__help">Year alone is fine. Tick Approximate if you are not sure.</div>

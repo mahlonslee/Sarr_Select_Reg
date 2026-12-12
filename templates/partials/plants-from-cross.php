@@ -1,0 +1,38 @@
+<?php
+/**
+ * The Individual Plant Records that come from a Directional Cross or a Seed
+ * Cross, through its Growouts (D47). Crosses carry no photos or reports of
+ * their own; this list is the way from a cross to the plants that do.
+ *
+ * @var \SarrSelectReg\Core\View              $this
+ * @var list<\SarrSelectReg\Plants\Plant>     $plants  the first of them, oldest first; removed plants already left out
+ * @var \SarrSelectReg\Core\ShowMore          $more    how many of those plants are shown, and how many there are
+ * @var array{path: string, query: array<string, scalar>} $moreLink what the "Show more" link starts from (partials/show-more.php)
+ */
+?>
+<section class="card" id="<?= $this->e($more->name) ?>">
+    <h2>Plants from this cross</h2>
+    <p class="muted">The Individual Plant Records picked out of its Growouts.</p>
+    <?php if ($plants === []): ?>
+        <p class="muted">None yet.</p>
+    <?php else: ?>
+        <div class="table-scroll">
+            <table class="table">
+                <thead>
+                    <tr><th>ID</th><th>Name</th><th>Stage</th><th>Growout</th></tr>
+                </thead>
+                <tbody>
+                <?php foreach ($plants as $plant): ?>
+                    <tr>
+                        <td class="nowrap"><a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a></td>
+                        <td><?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">—</span>' ?></td>
+                        <td><span class="stage-pill stage-pill--<?= $plant->stage->rank() ?>"><?= $this->e($plant->stage->label()) ?></span></td>
+                        <td class="nowrap"><a href="<?= $this->e($this->url('/growouts/' . $plant->growoutCode())) ?>"><?= $this->e($plant->growoutCode()) ?></a></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?= $this->partial('partials/show-more', ['more' => $more, 'moreLink' => $moreLink]) ?>
+    <?php endif; ?>
+</section>

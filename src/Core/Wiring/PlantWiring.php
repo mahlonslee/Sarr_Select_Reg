@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SarrSelectReg\Core\Wiring;
+
+use SarrSelectReg\Pages\HomeReader;
+use SarrSelectReg\Pages\HomeRepository;
+use SarrSelectReg\Plants\CultivarNameRule;
+use SarrSelectReg\Plants\IcpsService;
+use SarrSelectReg\Plants\ParentLinkService;
+use SarrSelectReg\Plants\PlantFamily;
+use SarrSelectReg\Plants\PlantListRepository;
+use SarrSelectReg\Plants\PlantMakeupRepository;
+use SarrSelectReg\Plants\PlantMakeupService;
+use SarrSelectReg\Plants\PlantRemovalService;
+use SarrSelectReg\Plants\PlantRepository;
+use SarrSelectReg\Plants\PlantSearch;
+use SarrSelectReg\Plants\PlantService;
+use SarrSelectReg\Plants\PlantStageService;
+use SarrSelectReg\Plants\PlantTraitRepository;
+use SarrSelectReg\Plants\PlantTraitService;
+use SarrSelectReg\Plants\StageHistoryRepository;
+
+/**
+ * The wiring of Individual Plant Records: the plant's repository and
+ * services (makeup, traits, stage, parent links, removal, ICPS designation),
+ * plant search, the plant's family, and what the Home page shows.
+ *
+ * Part of Core\App, which uses this trait; it is not used anywhere else.
+ * `$this` is always the App, so these methods call its other factories
+ * (db(), changeLog(), and those of the other traits in this folder).
+ */
+trait PlantWiring
+{
+    /** What the Home page shows: totals, the newest records, the featured plant. */
+    public function homeReader(): HomeReader
+    {
+        return new HomeReader(
+            new HomeRepository($this->db()),
+            $this->plantRepository(),
+            $this->photoListRepository(),
+            $this->growoutRepository()
+        );
+    }
+
+    public function plantRepository(): PlantRepository
+    {
+        return new PlantRepository($this->db());
+    }
+
+    /** The Plants list's SQL: one filtered page, and the count (PlantSearch). */
+    public function plantListRepository(): PlantListRepository
+    {
+        return new PlantListRepository($this->db());
+    }
+
+    public function plantFamily(): PlantFamily
+    {
+        return new PlantFamily($this->plantRepository(), $this->photoListRepository(), $this->photoReader());
+    }
+
+    public function plantService(): PlantService
+    {
+        return new PlantService(
+            $this->db(),
+            $this->plantRepository(),
+            $this->growoutRepository(),
+            $this->growerCopyService(),
+            $this->fieldValueService(),
+            $this->plantMakeupService(),
+            $this->plantTraitService(),
+            new CultivarNameRule($this->plantRepository()),
+            $this->changeLog()
+        );
+    }
+
+    public function plantMakeupService(): PlantMakeupService
+    {
+        return new PlantMakeupService($this->db(), new PlantMakeupRepository($this->db()), $this->changeLog());
+    }
+
+    public function plantTraitService(): PlantTraitService
+    {
+        return new PlantTraitService($this->db(), new PlantTraitRepository($this->db()), $this->changeLog());
+    }
+
+    public function plantStageService(): PlantStageService
+    {
+        return new PlantStageService(
+            $this->db(),
+            $this->plantRepository(),
+            new StageHistoryRepository($this->db()),
+            $this->plantService(),
+            new CultivarNameRule($this->plantRepository()),
+            $this->requestCloser(),
+            $this->changeLog()
+        );
+    }
+
+    public function parentLinkService(): ParentLinkService
+    {
+        return new ParentLinkService(
+            $this->db(),
+            $this->plantRepository(),
+            $this->directionalCrossRepository(),
+            $this->plantService(),
+            $this->directionalCrossService(),
+            $this->changeLog()
+        );
+    }
+
+    /** Sets, changes and clears a plant's ICPS designation (D100). */
+    public function icpsService(): IcpsService
+    {
+        return new IcpsService(
+            $this->db(),
+            $this->plantRepository(),
+            $this->plantStageService(),
+            new CultivarNameRule($this->plantRepository()),
+            $this->requestCloser(),
+            $this->changeLog()
+        );
+    }
+
+    public function plantRemovalService(): PlantRemovalService
+    {
+        return new PlantRemovalService(
+            $this->db(),
+            $this->plantRepository(),
+            $this->directionalCrossRepository(),
+            $this->growoutRepository(),
+            $this->plantService(),
+            $this->parentLinkService(),
+            $this->requestCloser(),
+            new CultivarNameRule($this->plantRepository()),
+            $this->changeLog()
+        );
+    }
+
+    public function plantSearch(): PlantSearch
+    {
+        return new PlantSearch($this->plantListRepository(), $this->plantMakeupService(), $this->plantTraitService());
+    }
+}

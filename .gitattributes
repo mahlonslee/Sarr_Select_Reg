@@ -1,0 +1,5 @@
+# Keep LF line endings on every computer (tests/Core/LineEndingsTest.php checks them).
+* text=auto eol=lf
+
+# Third-party files are kept byte for byte.
+/public/assets/vendor/** -text

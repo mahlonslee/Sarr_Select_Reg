@@ -1,0 +1,32 @@
+# public/ rules (Apache).
+#
+# Real files (CSS, JavaScript, images in assets/) are served as they are.
+# Every other address goes to index.php, which routes it (config/routes.php).
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# Photo uploads (DECISIONS D46): each file at most 20 MB, at most 10 files in
+# one form. post_max_size is the whole form: ten 20 MB files and a little more.
+# These lines work where PHP runs inside Apache (XAMPP); .user.ini in this
+# folder says the same for hosts that run PHP another way.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 20M
+    php_value post_max_size 210M
+    php_value max_file_uploads 10
+</IfModule>
+<IfModule php_module>
+    php_value upload_max_filesize 20M
+    php_value post_max_size 210M
+    php_value max_file_uploads 10
+</IfModule>
+
+# Settings files are not for visitors.
+<Files ".user.ini">
+    Require all denied
+</Files>

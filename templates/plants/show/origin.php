@@ -1,0 +1,78 @@
+<?php
+/**
+ * The Origin card of a plant's page: its parents with the links to their own
+ * records, the Growout it was picked from, the date it was picked out or
+ * acquired, and the custom fields of the section "Origin". Whoever may edit
+ * the plant also gets the forms that link a parent to its plant record.
+ *
+ * Always shown: "Not from a recorded cross" is itself a fact.
+ *
+ * @var \SarrSelectReg\Core\View         $this
+ * @var \SarrSelectReg\Plants\Plant      $plant
+ * @var \SarrSelectReg\Plants\Plant|null $podParentPlant    the plant record the pod parent is linked to
+ * @var \SarrSelectReg\Plants\Plant|null $pollenParentPlant the same for the pollen parent
+ * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $rows custom fields of the section "Origin" (Plants\PlantCards)
+ * @var bool                             $canEdit
+ * @var bool                             $needsReason true for a Moderator or Admin on someone else's plant (D61)
+ */
+?>
+<section class="card">
+    <h2>Origin</h2>
+    <dl class="facts">
+        <?php if ($plant->hasParents()): ?>
+            <dt>Pod parent</dt>
+            <dd>
+                <?= $this->e($plant->podParent()) ?>
+                <?= $this->partial('partials/parent-plant-link', ['linked' => $podParentPlant]) ?>
+            </dd>
+            <dt>Pollen parent</dt>
+            <dd>
+                <?= $this->e($plant->pollenParent()) ?>
+                <?php if (!$plant->isFromSelf): // "Self" names no second plant: the pod parent's link above is the one (D98) ?>
+                    <?= $this->partial('partials/parent-plant-link', ['linked' => $pollenParentPlant]) ?>
+                <?php endif; ?>
+            </dd>
+        <?php else: ?>
+            <dt>Parents</dt>
+            <dd><span class="muted">Not from a recorded cross</span></dd>
+        <?php endif; ?>
+        <dt>From</dt>
+        <dd>
+            <?php if ($plant->isFromGrowout()): ?>
+                Picked out of <a href="<?= $this->e($this->url('/growouts/' . $plant->growoutCode())) ?>"><?= $this->e($plant->growoutCode()) ?></a>
+                (<a href="<?= $this->e($this->url('/seed-crosses/' . $plant->seedCrossCode())) ?>"><?= $this->e($plant->seedCrossCode()) ?></a>,
+                <a href="<?= $this->e($this->url('/crosses/' . $plant->directionalCrossCode())) ?>"><?= $this->e($plant->directionalCrossCode()) ?></a>)
+            <?php else: ?>
+                Entered directly, with no Growout
+            <?php endif; ?>
+        </dd>
+        <dt><?= $plant->isFromGrowout() ? 'Picked out' : 'Picked out or acquired' ?></dt>
+        <dd><?= $plant->pickedDate !== null ? $this->e($plant->pickedDate->format()) : '<span class="muted">Not recorded</span>' ?></dd>
+        <?= $this->partial('partials/custom-field-rows', ['rows' => $rows]) ?>
+    </dl>
+
+    <?php if ($canEdit && $plant->hasParents()): ?>
+        <h3>Parent plant records</h3>
+        <?php if ($plant->isFromGrowout()): ?>
+            <p class="muted">
+                This plant takes its parents from
+                <a href="<?= $this->e($this->url('/crosses/' . $plant->directionalCrossCode())) ?>"><?= $this->e($plant->directionalCrossCode()) ?></a>.
+                To link a parent to its plant record, do it on that cross's page.
+            </p>
+        <?php else: ?>
+            <p class="muted">
+                When a parent has its own plant record, type that record's ID to link it. Save the box empty to remove a link.
+            </p>
+            <?= $this->partial('partials/parent-link-form', [
+                'action' => $plant->path() . '/parents', 'side' => 'pod',
+                'name' => (string) $plant->podParent(), 'code' => $plant->podParentPlantCode(),
+                'needsReason' => $needsReason,
+            ]) ?>
+            <?= $this->partial('partials/parent-link-form', [
+                'action' => $plant->path() . '/parents', 'side' => 'pollen',
+                'name' => (string) $plant->pollenParent(), 'code' => $plant->pollenParentPlantCode(),
+                'needsReason' => $needsReason,
+            ]) ?>
+        <?php endif; ?>
+    <?php endif; ?>
+</section>

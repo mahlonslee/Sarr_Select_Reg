@@ -1,0 +1,22 @@
+# Project-root rules (Apache).
+#
+# Only the public/ folder is meant to be reachable from the web. Every request
+# to http://localhost/Sarr_Select_Reg/... is passed into public/, so source code,
+# configuration, the database and photos (src/, config/, storage/ ...) can never
+# be downloaded directly.
+#
+# On a host where the web root can point straight at public/, this file is not
+# needed (see docs/README.md, "Hosting").
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Without mod_rewrite the rule above cannot protect the private folders,
+# so refuse everything rather than expose them.
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

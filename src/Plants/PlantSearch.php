@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SarrSelectReg\Plants;
+
+use SarrSelectReg\Core\Pagination;
+
+/**
+ * The Plants list (/plants): its search box, for text that is not a record ID
+ * (IDs are handled by Crosses\CrossSearch, which knows every kind of ID), and
+ * its filters (PlantListFilter).
+ *
+ * The text finds plants whose name or parents contain it, compared the same
+ * way as cross parents (ParentName::key()), so "big RED" finds "Big Red" and
+ * "flava x" finds "S. flava × ...". The list can also be narrowed to one
+ * stage, one hybrid class, one species and one trait (D159, answer i), all
+ * together. It is shown a page at a time, newest first, with each plant's
+ * makeup and traits read for the whole page at once (never a query per row).
+ */
+final class PlantSearch
+{
+    /** Plants listed on one page of /plants. */
+    public const PER_PAGE = 50;
+
+    public function __construct(
+        private readonly PlantListRepository $plants,
+        private readonly PlantMakeupService $makeups,
+        private readonly PlantTraitService $traits
+    ) {
+    }
+
+    /**
+     * The filter an address asks for, with its species and trait looked up in their lists.
+     *
+     * @param array<string, string> $values the address values named in PlantListFilter::PARAMS
+     */
+    public function filterFrom(array $values): PlantListFilter
+    {
+        return PlantListFilter::fromQuery($values, $this->makeups->allSpecies(), $this->traits->allTraits());
+    }
+
+    /**
+     * One page of the plants the filter lets through (of every plant when it
+     * narrows nothing), with the makeup and traits of each.
+     *
+     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>}
+     */
+    public function plantsListed(PlantListFilter $filter, int $page = 1, int $perPage = self::PER_PAGE): array
+    {
+        $pagination = new Pagination($page, $perPage, $this->plants->count($filter));
+        $rows = $this->plants->page($filter, $pagination->perPage, $pagination->offset());
+        $ids = array_map(static fn (Plant $plant): int => $plant->id, $rows);
+
+        return [
+            'rows'       => $rows,
+            'pagination' => $pagination,
+            'makeups'    => $this->makeups->ofPlants($ids),
+            'traits'     => $this->traits->ofPlants($ids),
+        ];
+    }
+
+    /**
+     * One page of the plants whose name or parents contain the text (of every
+     * plant when it is empty), at the given stage when there is one: the
+     * search box alone, without the other filters.
+     *
+     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>}
+     */
+    public function plantsNamed(string $query, ?Stage $stage = null, int $page = 1, int $perPage = self::PER_PAGE): array
+    {
+        return $this->plantsListed(new PlantListFilter(trim($query), $stage), $page, $perPage);
+    }
+
+    /**
+     * The choices of the species filter: every species, retired ones included
+     * (a retired species may still be on plants).
+     *
+     * @return list<Species>
+     */
+    public function speciesChoices(): array
+    {
+        return $this->makeups->allSpecies();
+    }
+
+    /**
+     * The choices of the trait filter: every trait, retired ones included.
+     *
+     * @return list<PlantTrait>
+     */
+    public function traitChoices(): array
+    {
+        return $this->traits->allTraits();
+    }
+}

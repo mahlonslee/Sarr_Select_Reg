@@ -1,0 +1,26 @@
+# Settings and the site secret for one computer. Copy config.local.example.php instead.
+/config/config.local.php
+
+# Live data: the database, photos, backups, imports and logs. Never in Git.
+/storage/*
+!/storage/.htaccess
+
+# Databases and logs wherever they turn up.
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
+
+# Environment files and keys.
+.env
+.env.*
+*.pem
+*.key
+
+# Personal editor, Claude Code and operating system files.
+/.claude/settings.local.json
+/.idea/
+/.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store

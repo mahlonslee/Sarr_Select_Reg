@@ -1,0 +1,541 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SarrSelectReg\Tests\Plants;
+
+use SarrSelectReg\Core\ValidationException;
+use SarrSelectReg\Fields\OptionList;
+use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\Plants\HybridClass;
+use SarrSelectReg\Plants\Plant;
+use SarrSelectReg\Plants\PlantMakeup;
+use SarrSelectReg\Plants\PlantMakeupRepository;
+use SarrSelectReg\Plants\Species;
+use SarrSelectReg\Plants\SpeciesShare;
+use SarrSelectReg\Tests\Crosses\ControllerTestCase;
+
+/**
+ * A plant's makeup: its hybrid class and species shares (D159, answer c;
+ * PLANT_PAGE_PLAN.md step 2). The rules, the form, the history, the Makeup
+ * card and the class pill, and the species list under Admin > Dropdown lists.
+ *
+ * SARR-000001 is entered directly by $grower (who may edit it); the viewers
+ * are a visitor (null), $otherGrower, $grower and $moderator.
+ */
+final class PlantMakeupTest extends ControllerTestCase
+{
+    private const PAGE = '/plants/SARR-000001';
+
+    private Plant $plant;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->plant = $this->app()->plantService()->createDirect($this->grower, ['no_cross' => true, 'name' => 'Old clone'], []);
+    }
+
+    // ---- The migration -------------------------------------------------------
+
+    public function testTheSpeciesListHasTheOwnersFourteenSpeciesInOrder(): void
+    {
+        $names = array_map(static fn (Species $species): string => $species->name, $this->offered());
+
+        // 0036's nine, with 0042's five forms added and "Alabamensis" renamed (D160, item 12).
+        $this->assertSame(['Alata', 'Flava', 'Leucophylla', 'Minor', 'Psittacina', 'Purpurea', 'Purpurea Purpurea', 'Purpurea Venosa', 'Purpurea Montana', 'Purpurea Rosea', 'Rubra', 'Rubra Jonesii', 'Rubra Alabamensis', 'Oreophila'], $names);
+        $this->assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM option_lists WHERE system_key = ?', [OptionList::SPECIES]));
+    }
+
+    public function testTheDatabaseTakesOnlyTheThreeClassesAndSharesUpToAHundred(): void
+    {
+        foreach (HybridClass::cases() as $class) {
+            $this->db->run('UPDATE plants SET hybrid_class = ? WHERE id = 1', [$class->value]);
+        }
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run("UPDATE plants SET hybrid_class = 'mixed' WHERE id = 1"));
+        $share = 'INSERT INTO plant_species_shares (plant_id, species_item_id, percent) VALUES (1, ?, ?)';
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), 100.5]));
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), 0]));
+    }
+
+    // ---- The rules -----------------------------------------------------------
+
+    public function testAClassAndSharesAreSavedAndReadBack(): void
+    {
+        $this->save('simple_hybrid', ['Flava' => '50', 'Leucophylla' => '50']);
+        $makeup = $this->app()->plantMakeupService()->of($this->plant->id);
+
+        $this->assertSame(HybridClass::SimpleHybrid, $makeup->class);
+        $this->assertSame('Primary Hybrid: Flava 50%, Leucophylla 50%', $makeup->line());
+    }
+
+    public function testEverythingIsOptional(): void
+    {
+        $this->save('', []);
+        $this->assertTrue($this->app()->plantMakeupService()->of($this->plant->id)->isEmpty());
+
+        $this->save('complex_hybrid', []);
+        $this->assertSame('Complex Hybrid', $this->app()->plantMakeupService()->of($this->plant->id)->line());
+
+        $this->save('', ['Rubra' => '100']);
+        $this->assertSame('Rubra 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
+    }
+
+    public function testSharesMayHaveDecimalsAndTotalLessThanAHundred(): void
+    {
+        $this->save('complex_hybrid', ['Flava' => '12.5', 'Minor' => '37,5', 'Purpurea' => '25 %']);
+        $makeup = $this->app()->plantMakeupService()->of($this->plant->id);
+
+        $this->assertSame('Complex Hybrid: Flava 12.5%, Minor 37.5%, Purpurea 25%, Unknown 25%', $makeup->line());
+        $this->assertSame(25.0, $makeup->unknownPercent());
+    }
+
+    public function testThirdsThatAddToAHundredAreNotTakenForMore(): void
+    {
+        $this->save('complex_hybrid', ['Flava' => '33.33', 'Minor' => '33.33', 'Purpurea' => '33.34']);
+
+        $this->assertSame(0.0, $this->app()->plantMakeupService()->of($this->plant->id)->unknownPercent());
+    }
+
+    public function testSharesCannotTotalMoreThanAHundred(): void
+    {
+        $errors = $this->refused('simple_hybrid', ['Flava' => '60', 'Leucophylla' => '50']);
+
+        $this->assertTrue(str_contains($errors['makeup.total'], 'add up to 110%'));
+        $this->assertTrue($this->app()->plantMakeupService()->of($this->plant->id)->isEmpty(), 'Nothing was saved.');
+    }
+
+    public function testAShareIsANumberFromNoughtToAHundredWithTwoDecimalsAtMost(): void
+    {
+        foreach (['half', '-5', '12.345', '1e2', '101'] as $typed) {
+            $errors = $this->refused('', ['Flava' => $typed]);
+            $this->assertTrue(isset($errors['makeup.share.' . $this->id('Flava')]), "\"$typed\" is refused.");
+        }
+    }
+
+    public function testNoughtOrAnEmptyBoxMeansNoShare(): void
+    {
+        $this->save('', ['Flava' => '0', 'Minor' => '', 'Rubra' => '100']);
+
+        $this->assertSame('Rubra 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
+        $this->assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM plant_species_shares'));
+    }
+
+    public function testAPureSpeciesCannotHaveTwoSpecies(): void
+    {
+        $errors = $this->refused('pure_species', ['Flava' => '50', 'Leucophylla' => '50']);
+        $this->assertTrue(str_contains($errors['makeup.class'], 'one species'));
+
+        // One species is fine, whatever its share; so is a pure species with no share recorded.
+        $this->save('pure_species', ['Flava' => '100']);
+        $this->save('pure_species', ['Flava' => '80']);
+        $this->save('pure_species', []);
+    }
+
+    public function testTheClassIsNotWorkedOutFromTheShares(): void
+    {
+        // A backcross: two species, yet the grower calls it complex. Three species, called simple: also the grower's call.
+        $this->save('complex_hybrid', ['Flava' => '75', 'Leucophylla' => '25']);
+        $this->save('simple_hybrid', ['Flava' => '50', 'Leucophylla' => '25', 'Minor' => '25']);
+
+        $this->assertSame(HybridClass::SimpleHybrid, $this->app()->plantMakeupService()->of($this->plant->id)->class);
+    }
+
+    public function testAnUnknownClassIsRefused(): void
+    {
+        $this->assertTrue(isset($this->refused('grex', [])['makeup.class']));
+    }
+
+    public function testARetiredSpeciesStaysOnPlantsThatHaveItAndIsNotOfferedToOthers(): void
+    {
+        $this->save('simple_hybrid', ['Flava' => '50', 'Minor' => '50']);
+        $this->listItems->setItemActive($this->admin, $this->id('Minor'), false);
+        $makeups = $this->app()->plantMakeupService();
+
+        $this->assertSame('Primary Hybrid: Flava 50%, Minor 50%', $makeups->of($this->plant->id)->line(), 'Still shown.');
+        $this->assertTrue(in_array('Minor', $this->names($makeups->speciesOffered($makeups->of($this->plant->id))), true), 'Still on its own form.');
+        $this->assertFalse(in_array('Minor', $this->names($this->offered()), true), 'Not offered for a new plant.');
+
+        // Sent for a plant that does not have it, a retired species is not read.
+        $other = $this->app()->plantService()->createDirect($this->grower, [
+            'no_cross' => true, 'makeup' => ['share' => [$this->id('Minor') => '40', $this->id('Rubra') => '60']],
+        ], []);
+        $this->assertSame('Rubra 60%, Unknown 40%', $makeups->of($other->id)->line());
+    }
+
+    public function testPickingOutOfAGrowoutAsksForNoMakeup(): void
+    {
+        $picked = $this->app()->plantService()->pickOut($this->grower, $this->growout->id, [
+            'name' => 'Big Red', 'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Flava') => '100']],
+        ], []);
+
+        $this->assertTrue($this->app()->plantMakeupService()->of($picked->id)->isEmpty());
+        $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001/plants/new', $this->grower)->body(), 'name="makeup['));
+    }
+
+    // ---- The history ---------------------------------------------------------
+
+    public function testEachChangeIsInThePlantsHistoryWithOldAndNewValues(): void
+    {
+        $this->save('simple_hybrid', ['Flava' => '50', 'Leucophylla' => '50']);
+        $this->save('complex_hybrid', ['Flava' => '75', 'Minor' => '12.5']);
+
+        $logged = $this->db->fetchAll(
+            "SELECT field, old_value, new_value FROM change_log
+             WHERE entity_type = 'plant' AND entity_id = 1 AND action = 'edit' ORDER BY id"
+        );
+        $this->assertSame([
+            ['field' => 'hybrid_class', 'old_value' => null, 'new_value' => 'Primary Hybrid'],
+            ['field' => 'species_share:Flava', 'old_value' => null, 'new_value' => '50%'],
+            ['field' => 'species_share:Leucophylla', 'old_value' => null, 'new_value' => '50%'],
+            ['field' => 'hybrid_class', 'old_value' => 'Primary Hybrid', 'new_value' => 'Complex Hybrid'],
+            ['field' => 'species_share:Flava', 'old_value' => '50%', 'new_value' => '75%'],
+            ['field' => 'species_share:Leucophylla', 'old_value' => '50%', 'new_value' => null],
+            ['field' => 'species_share:Minor', 'old_value' => null, 'new_value' => '12.5%'],
+        ], $logged);
+    }
+
+    public function testSavingTheSameMakeupChangesAndLogsNothing(): void
+    {
+        $this->save('simple_hybrid', ['Flava' => '50', 'Leucophylla' => '50']);
+        $before = (int) $this->db->fetchValue('SELECT COUNT(*) FROM change_log');
+
+        $this->assertFalse($this->save('simple_hybrid', ['Flava' => '50.0', 'Leucophylla' => '50']));
+        $this->assertSame($before, (int) $this->db->fetchValue('SELECT COUNT(*) FROM change_log'));
+    }
+
+    public function testAMakeupChangeCountsAsTheRecordsLastChange(): void
+    {
+        $this->assertSame(null, $this->db->fetchValue('SELECT updated_by FROM plants WHERE id = 1'));
+        $this->save('pure_species', []);
+
+        $this->assertSame($this->grower->id, (int) $this->db->fetchValue('SELECT updated_by FROM plants WHERE id = 1'));
+    }
+
+    public function testAModeratorChangingSomeoneElsesMakeupGivesAReason(): void
+    {
+        $change = ['name' => 'Old clone', 'no_cross' => '1', 'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Alata') => '100']]];
+
+        $this->assertModeratorMustGiveAReason(self::PAGE, $this->grower, $change, 'plant');
+        $this->assertSame('Pure Species: Alata 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
+    }
+
+    // ---- The form ------------------------------------------------------------
+
+    public function testTheAddFormHasTheMakeupGroupWithABoxForEachSpecies(): void
+    {
+        $form = $this->send('GET', '/plants/new', $this->grower)->body();
+
+        $this->assertTrue(str_contains($form, '<legend>Makeup (optional)</legend>'));
+        $this->assertTrue(str_contains($form, 'name="makeup[class]"'));
+        foreach (HybridClass::cases() as $class) {
+            $this->assertTrue(str_contains($form, '<option value="' . $class->value . '" >' . $class->label() . '</option>'));
+        }
+        $this->assertSame(14, substr_count($form, 'name="makeup[share]['));
+        $this->assertTrue(str_contains($form, 'id="field-makeup-class-help"') && str_contains($form, 'id="field-makeup-shares-help"'), 'Each has a line of help.');
+    }
+
+    public function testAPlantIsAddedWithItsMakeupThroughTheForm(): void
+    {
+        $sent = $this->send('POST', '/plants/new', $this->grower, [
+            'no_cross' => '1', 'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Flava') => '100']],
+        ]);
+
+        $this->assertRedirect($sent, '/plants/SARR-000002');
+        $this->assertSame('Pure Species: Flava 100%', $this->app()->plantMakeupService()->of(2)->line());
+    }
+
+    public function testTheEditFormIsFilledWithTheMakeupOnRecord(): void
+    {
+        $this->save('simple_hybrid', ['Flava' => '62.5', 'Leucophylla' => '37.5']);
+        $form = $this->send('GET', self::PAGE . '/edit', $this->grower)->body();
+
+        $this->assertTrue(str_contains($form, '<option value="simple_hybrid" selected>'));
+        $this->assertTrue(str_contains(self::oneLine($form), 'name="makeup[share][' . $this->id('Flava') . ']" value="62.5"'));
+    }
+
+    public function testARefusedFormComesBackWithWhatWasTypedAndTheProblem(): void
+    {
+        $sent = $this->send('POST', self::PAGE . '/edit', $this->grower, [
+            'name' => 'Old clone', 'no_cross' => '1',
+            'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Flava') => '70', $this->id('Minor') => 'lots']],
+        ]);
+        $form = self::oneLine($sent->body());
+
+        $this->assertSame(422, $sent->status());
+        $this->assertTrue(str_contains($form, 'name="makeup[share][' . $this->id('Flava') . ']" value="70"'));
+        $this->assertTrue(str_contains($form, 'name="makeup[share][' . $this->id('Minor') . ']" value="lots"'));
+        $this->assertTrue(str_contains($form, 'Type a number from 0 to 100'));
+        $this->assertTrue(str_contains($form, '<option value="pure_species" selected>'));
+    }
+
+    // ---- The Makeup card and the class pill ---------------------------------
+
+    public function testWithNothingRecordedAVisitorGetsNoCardAndTheEditorIsInvitedToFillIt(): void
+    {
+        foreach ([null, $this->otherGrower] as $viewer) {
+            $this->assertFalse(str_contains($this->send('GET', self::PAGE, $viewer)->body(), '<h2>Makeup</h2>'));
+        }
+        foreach ([$this->grower, $this->moderator] as $viewer) {
+            $card = self::card($this->send('GET', self::PAGE, $viewer)->body());
+            $this->assertTrue(str_contains($card, 'Not recorded'));
+            $this->assertTrue(str_contains($card, 'href="' . self::PAGE . '/edit#field-makeup-class"'));
+        }
+    }
+
+    public function testTheCardShowsTheLineAndABarHiddenFromScreenReaders(): void
+    {
+        $this->save('simple_hybrid', ['Flava' => '50', 'Leucophylla' => '50']);
+
+        foreach ([null, $this->grower] as $viewer) {
+            $card = self::oneLine(self::card($this->send('GET', self::PAGE, $viewer)->body()));
+            $this->assertTrue(str_contains($card, '<p class="makeup-line">Primary Hybrid: Flava 50%, Leucophylla 50%</p>'));
+            $this->assertTrue(str_contains($card, '<svg class="makeup-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"'));
+            // Each species in its own colour, with a gap between.
+            $this->assertTrue(str_contains($card, 'makeup-bar__part--flava" x="0" y="0" width="49.4"'));
+            $this->assertTrue(str_contains($card, 'makeup-bar__part--leucophylla" x="50" y="0" width="49.4"'));
+            $this->assertFalse(str_contains($card, 'Not recorded'));
+            $this->assertFalse(str_contains($card, 'style='), 'No inline style: the Content-Security-Policy would drop it.');
+        }
+    }
+
+    public function testWhatTheSharesLeaveShowsAsUnknownAndIsNotDrawn(): void
+    {
+        $this->save('', ['Flava' => '50']);
+        $card = self::card($this->send('GET', self::PAGE)->body());
+
+        $this->assertTrue(str_contains($card, 'Flava 50%, Unknown 50%'));
+        $this->assertSame(1, substr_count($card, '<rect'));
+    }
+
+    public function testAClassAloneShowsNoBar(): void
+    {
+        $this->save('complex_hybrid', []);
+        $card = self::card($this->send('GET', self::PAGE)->body());
+
+        $this->assertTrue(str_contains($card, '<p class="makeup-line">Complex Hybrid</p>'));
+        $this->assertFalse(str_contains($card, '<svg'));
+    }
+
+    public function testACustomFieldOfTheSectionMakeupIsDrawnInsideTheCard(): void
+    {
+        $this->makeField(RecordType::Plant, 'Makeup note', 'short_text', ['section' => 'Makeup']);
+        $this->app()->plantService()->update($this->grower, $this->plant->id, ['name' => 'Old clone', 'no_cross' => true], ['makeup_note' => 'from the label']);
+        $page = $this->send('GET', self::PAGE)->body();
+
+        // The field alone is enough for a visitor to get the card.
+        $this->assertTrue(str_contains(self::oneLine(self::card($page)), '<dt>Makeup note</dt> <dd class="preserve-lines">from the label</dd>'));
+        $this->assertFalse(str_contains($page, '<h2>More details</h2>'));
+    }
+
+    public function testTheMakeupCardStandsBetweenIdentityAndOrigin(): void
+    {
+        $this->save('pure_species', ['Flava' => '100']);
+        $page = $this->send('GET', self::PAGE)->body();
+
+        $this->assertTrue(strpos($page, '<h2>Identity</h2>') < strpos($page, '<h2>Makeup</h2>'));
+        $this->assertTrue(strpos($page, '<h2>Makeup</h2>') < strpos($page, '<h2>Origin</h2>'));
+    }
+
+    public function testTheHeaderHasAClassPillOnlyWhenAClassIsRecorded(): void
+    {
+        $this->assertFalse(str_contains($this->send('GET', self::PAGE)->body(), 'class="class-pill"'));
+
+        $this->save('pure_species', []);
+        $page = self::oneLine($this->send('GET', self::PAGE)->body());
+        $header = substr($page, (int) strpos($page, 'class="card plant-header"'), 1500);
+
+        $this->assertTrue(str_contains($header, 'Individual Plant Record</span> <span class="class-pill">Pure Species</span>'));
+    }
+
+    public function testTheMergeWarningNamesTheMakeupAsNotCopied(): void
+    {
+        $page = self::oneLine($this->send('GET', self::PAGE, $this->moderator)->body());
+
+        $this->assertTrue(str_contains($page, 'makeup (hybrid class and species shares), traits, stage history and custom fields are not copied'));
+    }
+
+    // ---- The bar -------------------------------------------------------------
+
+    public function testEachSpeciesKeepsItsColourWhateverItsPlaceOrName(): void
+    {
+        $this->save('simple_hybrid', ['Flava' => '50', 'Leucophylla' => '50']);
+        $colours = fn (): array => array_column($this->app()->plantMakeupService()->of($this->plant->id)->barParts(), 'colour');
+        $this->assertSame(['flava', 'leucophylla'], $colours());
+
+        // Sorted, moved and renamed under Admin > Dropdown lists: the colours stay (D160, item 13).
+        $this->listItems->moveItem($this->admin, $this->id('Leucophylla'), 'up');
+        $this->listItems->updateItem($this->admin, $this->id('Flava'), 'Flava (yellow pitcher)', null);
+        $this->assertSame(['leucophylla', 'flava'], $colours(), 'The bar follows the new order; each part keeps its colour.');
+    }
+
+    public function testTheMigrationsKeyEverySpeciesAndASpeciesWithNoColourTakesThePlainOne(): void
+    {
+        $keys = array_map(static fn (Species $one): ?string => $one->key, (new PlantMakeupRepository($this->db))->species());
+        $this->assertSame(PlantMakeup::SPECIES_COLOURS, $keys, 'Every species has its own colour, in the list\'s order.');
+        $this->assertSame(array_keys(PlantMakeup::SHORT_NAMES), $keys, 'Every species has its own short name.');
+
+        // Every species of the list as it will be, with its own colour; anything else, the plain one.
+        foreach (PlantMakeup::SPECIES_COLOURS as $key) {
+            $this->assertSame($key, (new Species(1, 'Any', true, $key))->colour());
+        }
+        $this->assertSame(14, count(PlantMakeup::SPECIES_COLOURS));
+        $this->assertSame(PlantMakeup::OTHER_COLOUR, (new Species(1, 'Added by an Admin', true))->colour());
+        $this->assertSame(PlantMakeup::OTHER_COLOUR, (new Species(1, 'Odd', true, 'x" onclick="'))->colour());
+
+        $this->listItems->addItems($this->admin, $this->speciesList()->id, 'Gulf form', null);
+        $this->save('simple_hybrid', ['Gulf form' => '50', 'Rubra' => '50']);
+        $card = self::oneLine(self::card($this->send('GET', self::PAGE)->body()));
+        $this->assertTrue(str_contains($card, 'makeup-bar__part--rubra"') && str_contains($card, 'makeup-bar__part--other"'));
+    }
+
+    public function testEverySpeciesColourIsInBothThemes(): void
+    {
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        foreach ([...PlantMakeup::SPECIES_COLOURS, PlantMakeup::OTHER_COLOUR] as $key) {
+            $variable = '--species-' . str_replace('_', '-', $key);
+            $this->assertSame(2, substr_count($css, $variable . ':'), $variable . ' in both themes');
+            $this->assertTrue(str_contains($css, '.makeup-bar__part--' . $key . ' { fill: var(' . $variable . '); }'), $key);
+        }
+    }
+
+    // ---- The species list under Admin > Dropdown lists ------------------------
+
+    public function testAnAdminAddsRenamesReordersAndRetiresSpecies(): void
+    {
+        $list = $this->speciesList();
+        $this->listItems->addItems($this->admin, $list->id, "Gulf form\nWhite form", null);
+        $this->listItems->updateItem($this->admin, $this->id('Alata'), 'Alata (pale pitcher)', null);
+        $this->listItems->moveItem($this->admin, $this->id('Flava'), 'up');
+        $this->listItems->setItemActive($this->admin, $this->id('White form'), false);
+
+        $this->assertSame(
+            ['Flava', 'Alata (pale pitcher)', 'Leucophylla', 'Minor', 'Psittacina', 'Purpurea', 'Purpurea Purpurea', 'Purpurea Venosa', 'Purpurea Montana', 'Purpurea Rosea', 'Rubra', 'Rubra Jonesii', 'Rubra Alabamensis', 'Oreophila', 'Gulf form'],
+            $this->names($this->offered())
+        );
+    }
+
+    public function testASpeciesRenamedKeepsItsPlacesOnPlants(): void
+    {
+        $this->save('pure_species', ['Flava' => '100']);
+        $this->listItems->updateItem($this->admin, $this->id('Flava'), 'Flava (yellow trumpet)', null);
+
+        $this->assertSame('Pure Species: Flava (yellow trumpet) 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
+    }
+
+    public function testTheSpeciesListAndItsSpeciesCannotBeDeletedNorTheListRetired(): void
+    {
+        $list = $this->speciesList();
+
+        $this->assertThrows(ValidationException::class, fn () => $this->lists->deleteList($this->admin, $list->id));
+        $this->assertThrows(ValidationException::class, fn () => $this->lists->setListActive($this->admin, $list->id, false));
+        // Not even a species no plant has: a later import or restore may count on it.
+        $this->assertThrows(ValidationException::class, fn () => $this->listItems->deleteItem($this->admin, $this->id('Oreophila')));
+        $this->assertSame(14, count($this->offered()));
+    }
+
+    public function testTheSpeciesListIsFoundByItsKeyWhateverItIsCalled(): void
+    {
+        $list = $this->speciesList();
+        $this->lists->updateList($this->admin, $list->id, 'Species of Sarracenia', '', null);
+
+        $this->assertSame(14, count($this->offered()));
+    }
+
+    public function testTheAdminPageSaysTheSiteUsesTheListAndOffersNoDelete(): void
+    {
+        $list = $this->speciesList();
+        $page = $this->send('GET', '/admin/lists/' . $list->id, $this->admin)->body();
+
+        $this->assertTrue(str_contains($page, 'The site itself uses this list'));
+        $this->assertFalse(str_contains($page, 'Delete…'));
+        $this->assertFalse(str_contains($page, 'Retire list'));
+        $this->assertTrue(str_contains($page, '>Retire</button>'), 'A single species can be retired.');
+        $this->assertTrue(str_contains($this->send('GET', '/admin/lists', $this->admin)->body(), 'The site itself'));
+
+        // An ordinary list keeps its buttons.
+        [$other] = $this->makeList('Pitcher colour', ['red']);
+        $this->assertTrue(str_contains($this->send('GET', '/admin/lists/' . $other->id, $this->admin)->body(), 'Delete…'));
+    }
+
+    // ---- Helpers --------------------------------------------------------------
+
+    /**
+     * Save a makeup on SARR-000001 as its grower, through PlantService.
+     *
+     * @param array<string, string> $shares species name => what is typed in its box
+     * @return bool whether anything changed
+     */
+    private function save(string $class, array $shares): bool
+    {
+        $share = [];
+        foreach ($shares as $name => $typed) {
+            $share[$this->id($name)] = $typed;
+        }
+
+        return $this->app()->plantService()->update(
+            $this->grower,
+            $this->plant->id,
+            ['name' => 'Old clone', 'no_cross' => true, 'makeup' => ['class' => $class, 'share' => $share]],
+            []
+        );
+    }
+
+    /**
+     * @param array<string, string> $shares
+     * @return array<string, string> the problems the save was refused with
+     */
+    private function refused(string $class, array $shares): array
+    {
+        $error = $this->assertThrows(ValidationException::class, fn () => $this->save($class, $shares));
+        \assert($error instanceof ValidationException);
+
+        return $error->errors();
+    }
+
+    /** @return list<Species> the species a new plant's form offers */
+    private function offered(): array
+    {
+        return $this->app()->plantMakeupService()->speciesOffered(new PlantMakeup(null, []));
+    }
+
+    /**
+     * @param list<Species> $species
+     * @return list<string>
+     */
+    private function names(array $species): array
+    {
+        return array_map(static fn (Species $one): string => $one->name, $species);
+    }
+
+    /** The id of a species, by the name the list started with. */
+    private function id(string $name): int
+    {
+        return (int) $this->db->fetchValue(
+            'SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id WHERE l.system_key = ? AND i.label LIKE ?',
+            [OptionList::SPECIES, $name . '%']
+        );
+    }
+
+    private function speciesList(): OptionList
+    {
+        $id = (int) $this->db->fetchValue('SELECT id FROM option_lists WHERE system_key = ?', [OptionList::SPECIES]);
+
+        return $this->app()->optionListRepository()->findList($id);
+    }
+
+    /** The Makeup card of a page, from its heading to the end of its section. */
+    private static function card(string $page): string
+    {
+        $start = strpos($page, '<h2>Makeup</h2>');
+        if ($start === false) {
+            return '';
+        }
+
+        return substr($page, $start, (int) strpos($page, '</section>', $start) - $start);
+    }
+
+    private static function oneLine(string $html): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $html));
+    }
+}

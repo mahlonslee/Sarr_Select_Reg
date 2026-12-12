@@ -1,0 +1,46 @@
+<?php
+/**
+ * A table of requests (for a higher stage, or a suggestion about the ICPS
+ * designation), each linked to its own page: on a
+ * plant's page, beside another request of the same plant, and on "My
+ * requests" (D90, D92, D93).
+ *
+ * @var \SarrSelectReg\Core\View                 $this
+ * @var list<\SarrSelectReg\Stages\StageRequest> $requests  newest first
+ * @var bool                                     $showPlant optional: true adds a column naming each request's plant
+ */
+use SarrSelectReg\Stages\RequestStatus;
+
+$showPlant = $showPlant ?? false;
+?>
+<div class="table-scroll">
+    <table class="table">
+        <thead>
+            <tr><th>Request</th><?= $showPlant ? '<th>Plant</th>' : '' ?><th>Asked</th><th>For</th><th>By</th><th>Status</th><th>Note</th></tr>
+        </thead>
+        <tbody>
+        <?php foreach ($requests as $item): ?>
+            <tr>
+                <td><a href="<?= $this->e($this->url($item->path())) ?>">Request <?= $this->e((string) $item->id) ?></a></td>
+                <?php if ($showPlant): ?>
+                    <td>
+                        <a href="<?= $this->e($this->url('/plants/' . $item->plantCode())) ?>"><?= $this->e($item->plantCode()) ?></a>
+                        <?= $this->e((string) $item->plantName) ?>
+                    </td>
+                <?php endif; ?>
+                <td class="nowrap"><?= $this->e($this->localDate($item->createdAt)) ?></td>
+                <td><?= $this->e($item->asksFor()) ?></td>
+                <td><?= $this->e($item->requestedByName) ?></td>
+                <td>
+                    <?= $this->e($item->status->label()) ?><?php if ($item->decidedAt !== null): ?>,
+                    <span class="nowrap"><?= $this->e($this->localDate($item->decidedAt)) ?></span><?php endif; ?>
+                    <?php if ($item->decidedByName !== null && in_array($item->status, [RequestStatus::Approved, RequestStatus::Declined], true)): ?>
+                        by <?= $this->e($item->decidedByName) ?>
+                    <?php endif; ?>
+                </td>
+                <td><?= $this->e((string) $item->decisionNote) ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
