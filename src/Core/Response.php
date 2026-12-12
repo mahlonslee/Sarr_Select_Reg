@@ -26,6 +26,21 @@ final class Response
     }
 
     /**
+     * Data for a page's own script (the search suggestions), as JSON. Only
+     * what the script asks for, never a page: the browser does not show it.
+     *
+     * @param array<mixed> $data
+     */
+    public static function json(array $data, int $status = 200): self
+    {
+        return new self(
+            json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            $status,
+            ['Content-Type' => 'application/json; charset=utf-8']
+        );
+    }
+
+    /**
      * Send the browser to another address. Used after every successful form
      * submission (the "post / redirect / get" pattern), so reloading the page
      * never submits the form twice.

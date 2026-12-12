@@ -10,6 +10,7 @@ use SarrSelectReg\Core\HttpException;
 use SarrSelectReg\Core\PageMeta;
 use SarrSelectReg\Core\Pagination;
 use SarrSelectReg\Core\RecordCode;
+use SarrSelectReg\Core\RecordIdSearch;
 use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ShowMore;
@@ -19,6 +20,7 @@ use SarrSelectReg\Corrections\CorrectionSuggestion;
 use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\Plants\Plant;
 
 /**
  * Directional Cross pages.
@@ -62,16 +64,20 @@ final class DirectionalCrossController extends Controller
             $missingCode = $code;
         }
 
-        // A missing ID lists nothing; otherwise one page of the crosses that match.
-        $found = $code === null ? $search->crossesNamed($query, Pagination::pageFrom($request->query('page'))) : null;
+        // The crosses that match, a page at a time; after digits or an ID that does not exist, those
+        // whose ID contains the number, with the Seed Crosses and Growouts that match linked above (D171).
+        $found = $search->crossesNamed($query, Pagination::pageFrom($request->query('page')));
 
         return $this->render('crosses/directional-index', [
-            'rows'        => $found['rows'] ?? [],
+            'rows'        => $found['rows'],
             // The most voted photo that descends from each listed cross, for the first column.
             'thumbs'      => $this->app->photoReader()->topOfDirectionalCrosses(
-                array_map(static fn (array $row): int => $row['cross']->id, $found['rows'] ?? [])
+                array_map(static fn (array $row): int => $row['cross']->id, $found['rows'])
             ),
-            'pagination'  => $found['pagination'] ?? null,
+            'idMatches'   => $search->idMatchesOf($query),
+            // Digits can name a plant too: the page offers the same search on /plants.
+            'plantsToo'   => RecordIdSearch::from($query)?->covers(Plant::CODE_PREFIX) ?? false,
+            'pagination'  => $found['pagination'],
             'query'       => $query,
             'missingCode' => $missingCode,
             'canAdd'      => $this->currentUser() !== null,

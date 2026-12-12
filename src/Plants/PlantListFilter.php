@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Plants;
 
+use SarrSelectReg\Core\RecordIdSearch;
 use SarrSelectReg\Crosses\CrossSearch;
 
 /**
@@ -120,6 +121,18 @@ final class PlantListFilter
     }
 
     /**
+     * The search text as a plant ID search ("001", "SARR-17"), or null when it
+     * is not one or names another kind of record (D171). The plants whose ID
+     * contains its digits are then listed with those the text finds by name.
+     */
+    public function idSearch(): ?RecordIdSearch
+    {
+        $idSearch = RecordIdSearch::from($this->query);
+
+        return $idSearch !== null && $idSearch->covers(Plant::CODE_PREFIX) ? $idSearch : null;
+    }
+
+    /**
      * The two halves of a "pod × pollen" search, or null (CrossSearch::podAndPollen()).
      *
      * @return array{0: string, 1: string}|null
@@ -139,7 +152,8 @@ final class PlantListFilter
     {
         $parts = [];
         if ($this->query !== '') {
-            $parts[] = 'name or parent matching “' . $this->query . '”';
+            $what = $this->idSearch() === null ? 'name or parent' : 'ID, name or parent';
+            $parts[] = $what . ' matching “' . $this->query . '”';
         }
         if ($this->stage !== null) {
             $parts[] = 'at the stage ' . $this->stage->label();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Plants;
 
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Core\RecordIdSearch;
 use SarrSelectReg\Crosses\DirectionalCrossRepository;
 
 /**
@@ -23,7 +24,8 @@ final class PlantListRepository
 
     /**
      * One page of the plant list, newest first, narrowed as the filter says
-     * (see filter() for how each part is read).
+     * (see filter() for how each part is read). After an ID search the plant
+     * whose number it names comes first (D171).
      *
      * @param int $limit  how many plants to return
      * @param int $offset how many to skip first (see Core\Pagination::offset())
@@ -32,9 +34,11 @@ final class PlantListRepository
     public function page(PlantListFilter $filter, int $limit, int $offset): array
     {
         [$where, $params] = self::filter($filter);
+        $exactId = $filter->idSearch()?->exactId();
+        $exactFirst = $exactId === null ? '' : 'p.id = ? DESC, ';
         $rows = $this->db->fetchAll(
-            PlantRepository::SELECT . $where . ' ORDER BY p.id DESC LIMIT ? OFFSET ?',
-            [...$params, $limit, $offset]
+            PlantRepository::SELECT . $where . ' ORDER BY ' . $exactFirst . 'p.id DESC LIMIT ? OFFSET ?',
+            [...$params, ...($exactId === null ? [] : [$exactId]), $limit, $offset]
         );
 
         return array_map([Plant::class, 'fromRow'], $rows);
@@ -59,7 +63,9 @@ final class PlantListRepository
      *                spaces and "x"/"×" do not matter). The parents searched are
      *                the plant's own, or its cross's. A text with × in the middle
      *                also finds plants whose pod parent contains the first half
-     *                and pollen parent the second, as on /crosses.
+     *                and pollen parent the second, as on /crosses. When the
+     *                text is an ID search ("001", "SARR-17"), a plant whose
+     *                ID contains its digits matches too (D171).
      *   stage        the plant is at that stage.
      *   class        plants.hybrid_class is that class.
      *   species      the plant has a share of that species (any share).
@@ -101,6 +107,11 @@ final class PlantListRepository
             if ($podAndPollen !== null) {
                 $matches[] = "($pod LIKE ? ESCAPE '\\' AND $pollen LIKE ? ESCAPE '\\')";
                 array_push($params, $contains($podAndPollen[0]), $contains($podAndPollen[1]));
+            }
+            $idSearch = $filter->idSearch();
+            if ($idSearch !== null) {
+                $matches[] = RecordIdSearch::sqlMatch('p.id');
+                $params[] = $idSearch->likePattern();
             }
             $conditions[] = '(' . implode(' OR ', $matches) . ')';
         }

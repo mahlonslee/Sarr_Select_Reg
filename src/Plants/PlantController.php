@@ -56,20 +56,19 @@ final class PlantController extends Controller
             $missingCode = $code;
         }
 
-        // A missing ID lists nothing; otherwise one page of the plants that match.
-        $found = $code === null
-            ? $search->plantsListed($filter, Pagination::pageFrom($request->query('page')))
-            : null;
+        // The plants that match, a page at a time. After an ID that does not exist these are the
+        // plants whose ID contains its number (D171), under a line saying there is no such record.
+        $found = $search->plantsListed($filter, Pagination::pageFrom($request->query('page')));
 
         return $this->render('plants/index', [
-            'plants'      => $found['rows'] ?? [],
+            'plants'      => $found['rows'],
             // Each listed plant's main photo, for the first column.
             'thumbs'      => $this->app->photoReader()->mainOfPlants(
-                array_map(static fn (Plant $plant): int => $plant->id, $found['rows'] ?? [])
+                array_map(static fn (Plant $plant): int => $plant->id, $found['rows'])
             ),
-            'makeups'     => $found['makeups'] ?? [],
-            'traits'      => $found['traits'] ?? [],
-            'pagination'  => $found['pagination'] ?? null,
+            'makeups'     => $found['makeups'],
+            'traits'      => $found['traits'],
+            'pagination'  => $found['pagination'],
             'filter'      => $filter,
             'speciesList' => $search->speciesChoices(),
             'traitList'   => $search->traitChoices(),

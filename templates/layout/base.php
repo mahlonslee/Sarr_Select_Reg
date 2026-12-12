@@ -27,6 +27,9 @@
     <script src="<?= $this->e($this->asset('js/menu.js')) ?>" defer></script>
     <script src="<?= $this->e($this->asset('js/dependent-select.js')) ?>" defer></script>
     <script src="<?= $this->e($this->asset('js/table-scroll.js')) ?>" defer></script>
+    <!-- Suggestions under any search box with data-suggest; it asks the address given here (D171). -->
+    <script src="<?= $this->e($this->asset('js/search-suggest.js')) ?>" defer
+            data-suggest-url="<?= $this->e($this->url('/search/suggest')) ?>"></script>
 </head>
 <body>
 <!-- The first thing the Tab key reaches: past the header and menu, straight to the page. -->

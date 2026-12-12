@@ -129,6 +129,69 @@ final class CrossSearchTest extends FieldsTestCase
         $this->assertSame(0, $this->search->crossesNamed('nepenthes')['pagination']->total);
     }
 
+    // ---- Partial IDs (D171) ------------------------------------------------------
+
+    public function testDigitsAloneAreASearchNotARecordId(): void
+    {
+        $this->assertSame(null, CrossSearch::codeIn('17'));
+        $this->assertSame(null, CrossSearch::codeIn('001'));
+        $this->assertSame('DC-000017', CrossSearch::codeIn('dc17'));
+    }
+
+    public function testDigitsListTheCrossesWhoseIdContainsThem(): void
+    {
+        $this->assertSame(['DC-000001'], $this->codes($this->named('1')));
+        $this->assertSame(['DC-000003'], $this->codes($this->named('003')));
+        // Every code holds "0000": newest first, as the plain list.
+        $this->assertSame(['DC-000003', 'DC-000002', 'DC-000001'], $this->codes($this->named('0000')));
+        $this->assertSame([], $this->named('9'));
+        $this->assertSame(1, $this->search->crossesNamed('2')['pagination']->total);
+    }
+
+    public function testTheCrossTheDigitsNumberComesFirst(): void
+    {
+        $this->crossNumbered(1012);
+
+        // Newest first would put DC-001012 first; the exact number goes before it.
+        $this->assertSame(['DC-000001', 'DC-001012'], $this->codes($this->named('1')));
+        $this->assertSame(['DC-001012'], $this->codes($this->named('101')));
+    }
+
+    public function testSeedCrossesAndGrowoutsAreFoundByTheirIdToo(): void
+    {
+        $found = $this->search->idMatchesOf('1');
+        $this->assertSame(['SC-000001'], array_map(static fn ($match): string => $match->code, $found['seed_crosses']));
+        $this->assertSame(['GO-000001'], array_map(static fn ($match): string => $match->code, $found['growouts']));
+        // Labelled with the parents of their Directional Cross, which every visitor may read.
+        $this->assertSame('S. flava × S. purpurea', $found['growouts'][0]->label);
+        $this->assertSame('/seed-crosses/SC-000001', $found['seed_crosses'][0]->path);
+        $this->assertFalse($found['more_seed_crosses']);
+
+        $this->assertSame(['SC-000002', 'SC-000001'], array_map(static fn ($match): string => $match->code, $this->search->idMatchesOf('0000')['seed_crosses']));
+        $this->assertTrue($this->search->idMatchesOf('0000', 1)['more_seed_crosses'], 'Two found, one shown.');
+    }
+
+    public function testAPrefixKeepsTheSearchToItsKindOfRecord(): void
+    {
+        $this->assertSame([], $this->search->idMatchesOf('DC-1')['seed_crosses']);
+        $this->assertSame([], $this->search->idMatchesOf('SC-1')['growouts']);
+        $this->assertSame(['SC-000001'], array_map(static fn ($match): string => $match->code, $this->search->idMatchesOf('sc 1')['seed_crosses']));
+        $this->assertSame([], $this->named('SC-1'), 'A Seed Cross ID lists no Directional Crosses.');
+        $this->assertSame(['DC-000002'], $this->codes($this->named('dc-2')));
+        $this->assertSame([], $this->search->idMatchesOf('flava')['seed_crosses']);
+    }
+
+    /** A cross with no Seed Crosses, renumbered so its code holds other crosses' digits. */
+    private function crossNumbered(int $id): void
+    {
+        $repository = new DirectionalCrossRepository($this->db);
+        $crossId = $repository->create([
+            'pod_parent' => 'S. minor', 'pollen_parent' => 'S. rubra',
+            'pod_parent_key' => 's. minor', 'pollen_parent_key' => 's. rubra', 'is_self' => 0,
+        ], $this->grower->id);
+        $this->db->run('UPDATE directional_crosses SET id = ? WHERE id = ?', [$id, $crossId]);
+    }
+
     /**
      * Every cross matching the text (the sample data fits on one page).
      *

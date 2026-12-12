@@ -6,6 +6,7 @@ namespace SarrSelectReg\Crosses;
 
 use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Core\RecordIdSearch;
 
 /**
  * SQL for seed_crosses. Returns SeedCross objects; contains no rules.
@@ -29,6 +30,24 @@ final class SeedCrossRepository
         $row = $this->db->fetchOne(self::SELECT . ' WHERE sc.id = ?', [$id]);
 
         return $row === null ? null : SeedCross::fromRow($row);
+    }
+
+    /**
+     * The Seed Crosses whose code contains the digits of an ID search (D171): the one
+     * whose number they are first, then the newest. Used by the /crosses search and
+     * the search suggestions.
+     *
+     * @param int $limit at most this many
+     * @return list<SeedCross>
+     */
+    public function withCodeContaining(RecordIdSearch $idSearch, int $limit): array
+    {
+        $rows = $this->db->fetchAll(
+            self::SELECT . ' WHERE ' . RecordIdSearch::sqlMatch('sc.id') . ' ORDER BY sc.id = ? DESC, sc.id DESC LIMIT ?',
+            [$idSearch->likePattern(), $idSearch->exactId() ?? 0, $limit]
+        );
+
+        return array_map([SeedCross::class, 'fromRow'], $rows);
     }
 
     /**

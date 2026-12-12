@@ -22,6 +22,7 @@ use SarrSelectReg\Core\Router;
 use SarrSelectReg\Corrections\CorrectionController;
 use SarrSelectReg\Crosses\DirectionalCrossController;
 use SarrSelectReg\Crosses\GrowoutController;
+use SarrSelectReg\Crosses\SearchSuggestController;
 use SarrSelectReg\Crosses\SeedCrossController;
 use SarrSelectReg\Fields\FieldAdminController;
 use SarrSelectReg\Fields\OptionListAdminController;
@@ -68,6 +69,9 @@ return static function (Router $router): void {
     // {number} is the member's number; the page is "not found" unless the member is listed.
     $router->get('/growers', [GrowerController::class, 'index']);
     $router->get('/growers/{number}', [GrowerController::class, 'show']);
+
+    // Suggestions under the search boxes (Home, Plants, Crosses), as JSON for search-suggest.js.
+    $router->get('/search/suggest', [SearchSuggestController::class, 'suggest']);
 
     // Directional Crosses. {code} is a cross ID such as DC-000004.
     // /crosses/new must come before /crosses/{code}, or "new" would be read as an ID.

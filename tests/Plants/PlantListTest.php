@@ -147,6 +147,57 @@ final class PlantListTest extends ControllerTestCase
         $this->assertSame([$this->alpha->id], array_keys($second['makeups']), 'Makeups are read for the page shown only.');
     }
 
+    // ---- Partial IDs (D171) ------------------------------------------------------
+
+    public function testDigitsListThePlantsWhoseIdContainsThem(): void
+    {
+        $this->assertSame(['Alpha'], $this->listed(['q' => '1']));
+        $this->assertSame(['Beta'], $this->listed(['q' => '002']));
+        $this->assertSame(['Delta', 'Gamma', 'Beta', 'Alpha'], $this->listed(['q' => '0000']));
+        $this->assertSame(['Gamma'], $this->listed(['q' => '3', 'stage' => 'candidate']), 'With the other filters.');
+        $this->assertSame([], $this->listed(['q' => '9']));
+    }
+
+    public function testThePlantTheDigitsNumberComesFirst(): void
+    {
+        $this->plantNumbered('Kappa', 1012);
+
+        $this->assertSame(['Alpha', 'Kappa'], $this->listed(['q' => '1']), 'Newest first would put Kappa first.');
+        $this->assertSame(['Kappa'], $this->listed(['q' => 'sarr 101']));
+    }
+
+    public function testDigitsStillFindNamesThatHoldThem(): void
+    {
+        $this->plant('Red 4 Ever', '', [], []);
+
+        // SARR-000004 by its number, so first; SARR-000005 by its name.
+        $this->assertSame(['Delta', 'Red 4 Ever'], $this->listed(['q' => '4']));
+    }
+
+    public function testAnIdThatDoesNotExistListsThePlantsHoldingItsNumber(): void
+    {
+        $this->plantNumbered('Kappa', 1012);
+
+        $body = $this->list(['q' => 'SARR-101']);
+        $this->assertTrue(str_contains($body, 'There is no record SARR-000101.'));
+        $this->assertTrue(str_contains($body, '1 plant matches: ID, name or parent matching “SARR-101”.'));
+        $this->assertTrue(str_contains($body, 'SARR-001012'));
+
+        // An ID of another kind lists no plants by number.
+        $this->assertSame([], $this->listed(['q' => 'DC-1']));
+        $this->assertTrue(str_contains($this->list(['q' => 'SARR-77']), 'There is no record SARR-000077.'));
+    }
+
+    public function testTheSearchBoxAsksForSuggestions(): void
+    {
+        $body = $this->list([]);
+        $this->assertTrue(str_contains($body, 'id="plants-search"'));
+        $this->assertTrue(str_contains($body, 'autocomplete="off" data-suggest="plants"'));
+        // The layout loads the script and tells it where to ask.
+        $this->assertTrue(str_contains($body, 'js/search-suggest.js'));
+        $this->assertTrue(str_contains($body, 'data-suggest-url="/search/suggest"'));
+    }
+
     // ---- The page -------------------------------------------------------------
 
     public function testThePageSaysWhatIsFilteredAndHowManyMatch(): void
@@ -331,6 +382,13 @@ final class PlantListTest extends ControllerTestCase
             'makeup'   => ['class' => $class, 'share' => $share],
             'traits'   => $states,
         ], []);
+    }
+
+    /** A plant with nothing recorded but its name, renumbered so its code holds other plants' digits. */
+    private function plantNumbered(string $name, int $id): void
+    {
+        $plant = $this->plant($name, '', [], []);
+        $this->db->run('UPDATE plants SET id = ? WHERE id = ?', [$id, $plant->id]);
     }
 
     /** @param array<string, string> $values */

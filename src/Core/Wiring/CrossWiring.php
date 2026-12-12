@@ -12,6 +12,7 @@ use SarrSelectReg\Crosses\GrowoutLossService;
 use SarrSelectReg\Crosses\GrowoutRepository;
 use SarrSelectReg\Crosses\GrowoutService;
 use SarrSelectReg\Crosses\ReciprocalLinkService;
+use SarrSelectReg\Crosses\SearchSuggestions;
 use SarrSelectReg\Crosses\SeedCrossRepository;
 use SarrSelectReg\Crosses\SeedCrossService;
 
@@ -101,5 +102,11 @@ trait CrossWiring
             $this->growoutRepository(),
             $this->plantRepository()
         );
+    }
+
+    /** The records offered under a search box while someone types (D171). */
+    public function searchSuggestions(): SearchSuggestions
+    {
+        return new SearchSuggestions($this->crossSearch(), $this->plantListRepository());
     }
 }

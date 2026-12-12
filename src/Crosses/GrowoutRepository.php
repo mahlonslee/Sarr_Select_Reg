@@ -6,6 +6,7 @@ namespace SarrSelectReg\Crosses;
 
 use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Core\RecordIdSearch;
 
 /**
  * SQL for growouts and growout_losses. Returns Growout and GrowoutLoss
@@ -35,6 +36,41 @@ final class GrowoutRepository
         $row = $this->db->fetchOne(self::SELECT . ' WHERE g.id = ?', [$id]);
 
         return $row === null ? null : Growout::fromRow($row);
+    }
+
+    /**
+     * The Growouts whose code contains the digits of an ID search (D171): the one
+     * whose number they are first, then the newest. Each comes with the id of its
+     * Directional Cross (one more query for the whole list), so a list of them can name
+     * their parents.
+     *
+     * @param int $limit at most this many
+     * @return list<array{growout: Growout, directional_cross_id: int}>
+     */
+    public function withCodeContaining(RecordIdSearch $idSearch, int $limit): array
+    {
+        $growouts = array_map([Growout::class, 'fromRow'], $this->db->fetchAll(
+            self::SELECT . ' WHERE ' . RecordIdSearch::sqlMatch('g.id') . ' ORDER BY g.id = ? DESC, g.id DESC LIMIT ?',
+            [$idSearch->likePattern(), $idSearch->exactId() ?? 0, $limit]
+        ));
+        if ($growouts === []) {
+            return [];
+        }
+
+        $seedCrossIds = array_values(array_unique(array_map(static fn (Growout $growout): int => $growout->seedCrossId, $growouts)));
+        $marks = implode(', ', array_fill(0, count($seedCrossIds), '?'));
+        $crossOf = [];
+        foreach ($this->db->fetchAll("SELECT id, directional_cross_id FROM seed_crosses WHERE id IN ($marks)", $seedCrossIds) as $row) {
+            $crossOf[(int) $row['id']] = (int) $row['directional_cross_id'];
+        }
+
+        return array_map(
+            static fn (Growout $growout): array => [
+                'growout'              => $growout,
+                'directional_cross_id' => $crossOf[$growout->seedCrossId],
+            ],
+            $growouts
+        );
     }
 
     /**

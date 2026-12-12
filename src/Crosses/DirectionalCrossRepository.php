@@ -6,6 +6,7 @@ namespace SarrSelectReg\Crosses;
 
 use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Core\RecordIdSearch;
 
 /**
  * SQL for directional_crosses. Returns DirectionalCross objects; contains no rules.
@@ -76,21 +77,46 @@ final class DirectionalCrossRepository
     }
 
     /**
+     * The crosses with these ids, keyed by id; an id with no cross is left out.
+     * One query for a whole list (the Seed Crosses and Growouts a search finds).
+     *
+     * @param list<int> $ids
+     * @return array<int, DirectionalCross>
+     */
+    public function findMany(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $marks = implode(', ', array_fill(0, count($ids), '?'));
+        $crosses = [];
+        foreach ($this->db->fetchAll(self::SELECT . " WHERE dc.id IN ($marks)", array_values($ids)) as $row) {
+            $cross = DirectionalCross::fromRow($row);
+            $crosses[$cross->id] = $cross;
+        }
+
+        return $crosses;
+    }
+
+    /**
      * One page of crosses for the /crosses overview, newest first, each with how many
      * Seed Crosses and Growouts it has. With a search text, only crosses whose
      * "pod × pollen" key contains it (pass a ParentName::key(), so case, spaces and
      * "x"/"×" do not matter). With a pod and pollen part as well, a cross also matches
      * when its pod parent contains the first and its pollen parent the second
      * ("flava" and "purpurea"). The pollen side of a self is searched as "self".
+     * With an ID search, a cross whose code contains its digits matches too, and the
+     * cross whose number they are comes first (D171).
      *
      * @param array{0: string, 1: string}|null $podAndPollen keys to find in each parent
      * @param int $limit  how many crosses to return
      * @param int $offset how many to skip first (see Core\Pagination::offset())
      * @return list<array{cross: DirectionalCross, seed_crosses: int, growouts: int}>
      */
-    public function overview(?string $nameKeyContains, ?array $podAndPollen, int $limit, int $offset): array
+    public function overview(?string $nameKeyContains, ?array $podAndPollen, int $limit, int $offset, ?RecordIdSearch $idSearch = null): array
     {
-        [$where, $params] = self::overviewFilter($nameKeyContains, $podAndPollen);
+        [$where, $params] = self::overviewFilter($nameKeyContains, $podAndPollen, $idSearch);
+        [$exactFirst, $exactParams] = self::exactFirst($idSearch);
         $sql = 'SELECT dc.*, cu.display_name AS created_by_name, uu.display_name AS updated_by_name,
                 (SELECT COUNT(*) FROM seed_crosses sc WHERE sc.directional_cross_id = dc.id) AS seed_cross_count,
                 (SELECT COUNT(*) FROM growouts g JOIN seed_crosses sc ON sc.id = g.seed_cross_id
@@ -98,7 +124,7 @@ final class DirectionalCrossRepository
             FROM directional_crosses dc
             JOIN users cu ON cu.id = dc.created_by
             LEFT JOIN users uu ON uu.id = dc.updated_by'
-            . $where . ' ORDER BY dc.id DESC LIMIT ? OFFSET ?';
+            . $where . ' ORDER BY ' . $exactFirst . 'dc.id DESC LIMIT ? OFFSET ?';
 
         return array_map(
             static fn (array $row): array => [
@@ -106,7 +132,7 @@ final class DirectionalCrossRepository
                 'seed_crosses' => (int) $row['seed_cross_count'],
                 'growouts'     => (int) $row['growout_count'],
             ],
-            $this->db->fetchAll($sql, [...$params, $limit, $offset])
+            $this->db->fetchAll($sql, [...$params, ...$exactParams, $limit, $offset])
         );
     }
 
@@ -115,37 +141,54 @@ final class DirectionalCrossRepository
      *
      * @param array{0: string, 1: string}|null $podAndPollen
      */
-    public function overviewCount(?string $nameKeyContains, ?array $podAndPollen): int
+    public function overviewCount(?string $nameKeyContains, ?array $podAndPollen, ?RecordIdSearch $idSearch = null): int
     {
-        [$where, $params] = self::overviewFilter($nameKeyContains, $podAndPollen);
+        [$where, $params] = self::overviewFilter($nameKeyContains, $podAndPollen, $idSearch);
 
         return (int) $this->db->fetchValue('SELECT COUNT(*) FROM directional_crosses dc' . $where, $params);
     }
 
     /**
      * The WHERE part shared by overview() and overviewCount(), so the count
-     * always matches the list.
+     * always matches the list. Each kind of match is one condition, joined by OR.
      *
      * @param array{0: string, 1: string}|null $podAndPollen
      * @return array{0: string, 1: list<string>} SQL ('' when not searching) and its values
      */
-    private static function overviewFilter(?string $nameKeyContains, ?array $podAndPollen): array
+    private static function overviewFilter(?string $nameKeyContains, ?array $podAndPollen, ?RecordIdSearch $idSearch): array
     {
-        if ($nameKeyContains === null || $nameKeyContains === '') {
-            return ['', []];
+        $matches = [];
+        $params = [];
+        if ($nameKeyContains !== null && $nameKeyContains !== '') {
+            $pollen = self::POLLEN_SEARCH_KEY;
+            // Backslash escapes LIKE's own wildcards, so "%" or "_" in the text match only themselves.
+            $matches[] = "(dc.pod_parent_key || ' × ' || $pollen) LIKE ? ESCAPE '\\'";
+            $params[] = self::containsPattern($nameKeyContains);
+            if ($podAndPollen !== null) {
+                $matches[] = "(dc.pod_parent_key LIKE ? ESCAPE '\\' AND $pollen LIKE ? ESCAPE '\\')";
+                $params[] = self::containsPattern($podAndPollen[0]);
+                $params[] = self::containsPattern($podAndPollen[1]);
+            }
+        }
+        if ($idSearch !== null && $idSearch->covers(DirectionalCross::CODE_PREFIX)) {
+            $matches[] = RecordIdSearch::sqlMatch('dc.id');
+            $params[] = $idSearch->likePattern();
         }
 
-        $pollen = self::POLLEN_SEARCH_KEY;
-        // Backslash escapes LIKE's own wildcards, so "%" or "_" in the text match only themselves.
-        $where = " WHERE (dc.pod_parent_key || ' × ' || $pollen) LIKE ? ESCAPE '\\'";
-        $params = [self::containsPattern($nameKeyContains)];
-        if ($podAndPollen !== null) {
-            $where .= " OR (dc.pod_parent_key LIKE ? ESCAPE '\\' AND $pollen LIKE ? ESCAPE '\\')";
-            $params[] = self::containsPattern($podAndPollen[0]);
-            $params[] = self::containsPattern($podAndPollen[1]);
-        }
+        return $matches === [] ? ['', []] : [' WHERE ' . implode(' OR ', $matches), $params];
+    }
 
-        return [$where, $params];
+    /**
+     * The start of an ORDER BY that puts the cross an ID search names first
+     * ('' and no values when there is none).
+     *
+     * @return array{0: string, 1: list<int>}
+     */
+    private static function exactFirst(?RecordIdSearch $idSearch): array
+    {
+        $id = $idSearch !== null && $idSearch->covers(DirectionalCross::CODE_PREFIX) ? $idSearch->exactId() : null;
+
+        return $id === null ? ['', []] : ['dc.id = ? DESC, ', [$id]];
     }
 
     /** A LIKE pattern for "contains this text", with LIKE's own wildcards escaped. */
