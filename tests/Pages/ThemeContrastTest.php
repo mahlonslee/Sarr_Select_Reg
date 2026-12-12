@@ -65,6 +65,10 @@ final class ThemeContrastTest extends TestCase
         ['class-pill-text', 'class-pill'],
         // The trait pill.
         ['trait-pill-text', 'trait-pill'],
+        // The group-level pills on About.
+        ['group-text', 'group-1'],
+        ['group-text', 'group-2'],
+        ['group-text', 'group-3'],
     ];
 
     /**

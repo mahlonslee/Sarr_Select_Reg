@@ -7,8 +7,9 @@ namespace SarrSelectReg\Tests\Pages;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
 
 /**
- * The About page (D149 choice 8): its parts, the numbers it takes from the
- * settings, and the link to it at the foot of every page.
+ * The About page (D149 choice 8, D174): its parts and their order, the
+ * group-level pills, the numbers it takes from the settings, and the link to
+ * it at the foot of every page.
  */
 final class AboutPageTest extends ControllerTestCase
 {
@@ -19,12 +20,82 @@ final class AboutPageTest extends ControllerTestCase
 
         $this->assertSame(200, $response->status());
         foreach ([
-            'What this is for', 'How records fit together', 'Stages', 'How a plant moves up', 'How to join',
+            'What this is for', 'Stages', 'How records fit together', 'How a plant moves up', 'How to join',
             'What is public and what is private', 'Who runs the registry',
         ] as $heading) {
             $this->assertTrue(str_contains($page, "<h2>$heading</h2>"), "About has the part \"$heading\".");
         }
         $this->assertTrue(str_contains($page, 'href="/register"') && str_contains($page, 'href="/growers"'));
+    }
+
+    public function testStagesComeBeforeHowRecordsFitTogether(): void
+    {
+        $page = $this->send('GET', '/about')->body();
+
+        $stages = strpos($page, '<h2>Stages</h2>');
+        $records = strpos($page, '<h2>How records fit together</h2>');
+        $movesUp = strpos($page, '<h2>How a plant moves up</h2>');
+
+        $this->assertTrue($stages !== false && $records !== false && $movesUp !== false);
+        $this->assertTrue($stages < $records, 'Stages comes first (D174).');
+        $this->assertTrue($records < $movesUp, '"How a plant moves up" still follows them.');
+    }
+
+    public function testTheGroupLevelsHavePillsOfTheirOwnLeadingToTheFirstStage(): void
+    {
+        $page = $this->send('GET', '/about')->body();
+        $records = substr($page, (int) strpos($page, '<h2>How records fit together</h2>'));
+        $records = substr($records, 0, (int) strpos($records, '</section>'));
+
+        // The three group levels, widest first, each in its own group colour.
+        $levels = [
+            'group-pill--1' => 'Directional Cross',
+            'group-pill--2' => 'Seed Cross',
+            'group-pill--3' => 'Growout',
+        ];
+        $last = 0;
+        foreach ($levels as $class => $name) {
+            $pill = "<span class=\"group-pill $class\">$name</span>";
+            $at = strpos($records, $pill);
+            $this->assertTrue($at !== false, "$name has its group pill.");
+            $this->assertTrue($at >= $last, "$name comes in order.");
+            $last = (int) $at;
+        }
+
+        // A group pill never borrows a stage colour, and the line ends at the first stage.
+        $this->assertSame(0, preg_match('/class="group-pill[^"]*stage-pill/', $records));
+        $this->assertTrue(str_contains($records, '<li><span class="stage-pill stage-pill--1">Individual Plant Record</span></li>'));
+        $this->assertTrue(str_contains(self::oneLine($records), 'it becomes an Individual Plant Record, the first of the stages above'));
+    }
+
+    public function testTheGroupPillColoursAreNotStageColours(): void
+    {
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+
+        foreach (['light' => '/:root,\s*\[data-theme="light"\]\s*\{(.*?)\n\}/s', 'dark' => '/\[data-theme="dark"\]\s*\{(.*?)\n\}/s'] as $theme => $pattern) {
+            $this->assertSame(1, preg_match($pattern, $css, $block), "The $theme theme is found.");
+            preg_match_all('/--(stage-\d|group-\d):\s*(#[0-9a-fA-F]{6})/', $block[1], $found, PREG_SET_ORDER);
+
+            $stage = $group = [];
+            foreach ($found as [, $name, $colour]) {
+                if (str_starts_with($name, 'group')) {
+                    $group[$name] = strtolower($colour);
+                } else {
+                    $stage[$name] = strtolower($colour);
+                }
+            }
+
+            $this->assertSame(3, count($group), "The $theme theme sets three group colours.");
+            $this->assertSame([], array_intersect($group, $stage), "In the $theme theme no group colour is a stage colour.");
+        }
+    }
+
+    public function testWhoRunsTheRegistrySaysTheCommunityHelpsRunIt(): void
+    {
+        $text = self::oneLine(strip_tags($this->send('GET', '/about')->body()));
+
+        $this->assertTrue(str_contains($text, 'it cannot be run by one person'));
+        $this->assertTrue(str_contains($text, 'the community helps moderate it, keep it running and keep its information correct.'));
     }
 
     public function testTheNumbersOnAboutAreTheSettings(): void
