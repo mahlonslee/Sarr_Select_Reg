@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Pages;
 
-use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Controller;
 use SarrSelectReg\Core\PageMeta;
 use SarrSelectReg\Core\Request;
@@ -16,10 +15,10 @@ use SarrSelectReg\Stages\ApprovalRule;
 /**
  * Public information pages (Home, About).
  *
- *   /        Home: totals, search, a featured plant, the newest records
+ *   /        Home: search, the newest and featured plants, the newest Growouts, totals
  *   /about   About
  *
- * What the Home page shows is decided in HomeReader (DECISIONS D149).
+ * What the Home page shows is decided in HomeReader (DECISIONS D149, D172).
  */
 final class PageController extends Controller
 {
@@ -29,20 +28,17 @@ final class PageController extends Controller
         $reader = $this->app->homeReader();
         $user = $this->currentUser();
 
-        $newestPlants = $reader->newestPlantsWithPhoto();
-        // Today's featured plant; the day is counted in UTC, so it changes for everyone at once.
-        $featured = $reader->featuredPlant(substr(Clock::now(), 0, 10));
+        $plants = $reader->newestAndFeatured();
 
         // The main photo of every plant the page shows, fetched in one go.
-        $shown = $featured === null ? $newestPlants : [...$newestPlants, $featured];
         $thumbs = $this->app->photoReader()->mainOfPlants(
-            array_values(array_unique(array_map(static fn (Plant $plant): int => $plant->id, $shown)))
+            array_map(static fn (array $entry): int => $entry['plant']->id, $plants)
         );
+        $previewPlant = self::previewPlant($plants);
 
         return $this->render('pages/home', [
             'totals'         => $reader->totals(),
-            'featured'       => $featured,
-            'newestPlants'   => $newestPlants,
+            'plants'         => $plants,
             'newestGrowouts' => $reader->newestGrowouts(),
             'thumbs'         => $thumbs,
             // A signed-in member's own numbers ("Your registry"); null for a visitor.
@@ -55,8 +51,8 @@ final class PageController extends Controller
         ], 'Home', 200, PageMeta::open(
             'A community record of Sarracenia in cultivation: crosses, Growouts and individual plants,'
             . ' followed from seed to Registered Cultivar with grow reports and photos.',
-            // Today's featured plant, when there is one: its main photo is one everyone may see.
-            $featured === null ? null : ($thumbs[$featured->id] ?? null)?->path()
+            // Every plant listed has a main photo everyone may see (HomeReader), so it may be the preview.
+            $previewPlant === null ? null : ($thumbs[$previewPlant->id] ?? null)?->path()
         ));
     }
 
@@ -84,5 +80,22 @@ final class PageController extends Controller
             'What the registry is for, how its records fit together, how a plant moves up through the stages,'
             . ' how to join, and what is public and what stays private.'
         ));
+    }
+
+    /**
+     * The plant whose photo stands for the Home page in a link preview: the
+     * first featured plant, or the newest plant when none is featured.
+     *
+     * @param list<array{plant: Plant, featured: bool}> $plants as HomeReader::newestAndFeatured() gives them
+     */
+    private static function previewPlant(array $plants): ?Plant
+    {
+        foreach ($plants as $entry) {
+            if ($entry['featured']) {
+                return $entry['plant'];
+            }
+        }
+
+        return $plants[0]['plant'] ?? null;
     }
 }

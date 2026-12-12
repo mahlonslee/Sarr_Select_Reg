@@ -1322,7 +1322,7 @@ select.input--short {
     margin-bottom: 0;
 }
 
-/* A row of numbers ("12 plants", "4 crosses"), and the row of stage pills under it. */
+/* A row of numbers ("12 plants", "4 crosses"), the row of stage pills, and the plant list. */
 .home-totals,
 .home-stages,
 .home-plants {
@@ -1351,7 +1351,7 @@ select.input--short {
     text-decoration: underline;
 }
 
-/* The newest plants: thumbnail on the left, name and stage beside it, three to a row when there is room. */
+/* Newest and featured: thumbnail on the left, name and stage beside it, three to a row when there is room. */
 .home-plants {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -1365,20 +1365,21 @@ select.input--short {
     min-width: 0;
 }
 
-/* The featured plant: photo on the left, its details beside it; stacked when the card is narrow. */
-.home-featured {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-    align-items: flex-start;
+/* "New" or "Featured" beside a plant in "Newest and featured": a small outlined word, in the
+   text colour for a new plant and the heading colour for a featured one (both themes' own colours). */
+.home-mark {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    font-size: 0.8em;
+    color: var(--color-muted);
 }
 
-.home-featured__photo img {
-    display: block;
-    width: 160px;
-    height: 160px;
-    object-fit: cover;
-    border-radius: 8px;
+.home-mark--featured {
+    border-color: var(--color-heading);
+    color: var(--color-heading);
 }
 
 
