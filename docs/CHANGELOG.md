@@ -3,6 +3,42 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-12 — Walk-through round 1, wave 1: search, Home, cross pages, About (D171 to D174)
+
+The owner's first walk-through notes, planned in `WALKTHROUGH_FIX_PLAN.md` (the project's shared
+folder) and built as four batches side by side, each on its own branch with a pull request
+(1 to 4), merged the same day. No migration.
+
+- **Search (B1, D171).** Typing digits (`001`) in the Plants or Crosses search lists every
+  record whose ID contains them, the exact number first; on /crosses the matching Seed Crosses
+  and Growouts are linked above the list. An ID that does not exist lists what holds its
+  number. A list of suggestions (ID, name or parents, kind) appears under the Home, Plants and
+  Crosses search boxes while typing, from the new JSON address /search/suggest (public data
+  only, rate limited). New: `Core\RecordIdSearch`, `Response::json()`, `Crosses\RecordMatch`,
+  `SuggestScope`, `SearchSuggestions`, `SearchSuggestController`,
+  `public/assets/js/search-suggest.js`. Report `agent-reports/2026-12-12-walk-B1.md`.
+- **Home (B2, D172).** The cards are reordered (Your registry, Newest and featured, Newest
+  growouts, then the registry card with the stages before the totals). "Newest plants" became
+  "Newest and featured": the six newest plants with a public photo, then up to six plants with
+  the most photo votes and collections. The daily featured card is gone. Report
+  `agent-reports/2026-12-12-walk-B2.md`.
+- **Cross pages (B3, D173).** The Directional Cross, Seed Cross and Growout pages show their
+  photos second, right under the record's card. The Seed Cross and Growout pages list the
+  cross's two parents, as the Directional Cross page does; a parent with a plant record shows
+  that plant's thumbnail. The Seed Crosses table of a Directional Cross and the Growouts table
+  of a Seed Cross show a thumbnail for each row. A signed-in member can create the plant record
+  of a cross's parent from the cross's pages ("Create this parent's record"); it is linked to
+  the cross on saving. An empty photo section says "No photos yet." Report
+  `agent-reports/2026-12-12-walk-B3.md`.
+- **About (B4, D174).** Stages now come first; Directional Cross, Seed Cross and Growout have
+  their own pills tied to the first stage; "Who runs the registry" says it is run with the
+  community's help. Report `agent-reports/2026-12-12-walk-B4.md`.
+
+Each branch passed the whole suite on the owner's computer. The four merged together pass the
+same tests as before plus 47 new ones under PHP 8.5 in a container without `gd` (1262 pass; the
+36 that need `gd` or a Windows path fail there on the old code too). **The full run on the
+owner's computer with all four merged is still to do.**
+
 ## 2026-12-11 — After the import: two merges and a name (D169)
 
 The owner's 20-row comparison was done for them (all 20 match the sheet). By the owner's yes,

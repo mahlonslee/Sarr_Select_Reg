@@ -11,6 +11,22 @@ documents it needs (`ARCHITECTURE.md`, `DECISIONS.md`, a plan); no session shoul
 
 ## Start here (a new conversation)
 
+**2026-12-12 update (D171 to D174, `CHANGELOG.md` of that day):** the owner's walk-through has
+begun; round 1 of the notes is planned in `WALKTHROUGH_FIX_PLAN.md` (the project's shared
+folder, approved by the owner). **Wave 1 is merged into `main`** (pull requests 1 to 4): search
+by part of an ID with suggestions, the Home page reordered with "Newest and featured", the
+cross pages (photos second, parent thumbnails, "Create this parent's record"), and About.
+Work now goes through GitHub branches and pull requests (D170); **the copy in
+`C:\xampp\htdocs\Sarr_Select_Reg` must be brought up to `main` before the owner looks**, and
+the whole suite run there once with all four merged. **Next: wave 2**, B5 (Plants list: sortable
+columns, filters on a second row) and B6 (thumbnails in the list tables); then more
+walk-through notes as round 2. For the owner to confirm: D172 points (3) and (4) (how votes and
+collections make a featured plant), the choices listed in each B report, and the first
+paragraph of "Who runs the registry" (still a draft). **Open:** the tests that open a database
+fail under PHP 8.3 ("There is no active transaction", `Core\Database::transaction()`), though
+`README.md` and `HOSTING_CHECKLIST.md` 1.1 say 8.3 or newer; they pass under 8.5 (report B2,
+point 4). To settle before a host is chosen.
+
 **2026-12-11 update (D169, report `agent-reports/2026-12-11-owner-items.md`):** the 20-row
 comparison was done for the owner (all 20 match the sheet). By the owner's yes: SARR-000002
 merged into SARR-000421; SARR-000333's details and note copied onto SARR-000003, then 333
