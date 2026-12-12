@@ -5,32 +5,43 @@ declare(strict_types=1);
 namespace SarrSelectReg\Plants;
 
 use SarrSelectReg\Core\RecordIdSearch;
+use SarrSelectReg\Core\SortColumn;
+use SarrSelectReg\Core\SortDirection;
+use SarrSelectReg\Core\SortOrder;
 use SarrSelectReg\Crosses\CrossSearch;
 
 /**
  * What the Plants list (/plants) is narrowed by: the search text, a stage,
  * and the filters of D159 answer i: a hybrid class, a species ("every plant
- * with Flava in it") and a trait the plant shows, carries, or either.
+ * with Flava in it") and a trait the plant shows, carries, or either. It also
+ * carries the order the list is sorted in (D175), which narrows nothing.
  *
  * Every part is optional and they all apply together. The values travel in
- * the address (?q=…&stage=…&class=…&species=…&trait=…&trait_is=…), so a
- * filtered list can be linked to and paged: fromQuery() reads them and
- * toQuery() writes them back. A value the site does not know (a stage that
+ * the address (?q=…&stage=…&class=…&species=…&trait=…&trait_is=…&sort=…), so
+ * a filtered, sorted list can be linked to and paged: fromQuery() reads them
+ * and toQuery() writes them back. A value the site does not know (a stage that
  * does not exist, a species id not in the list) is ignored, as the stage
  * filter always did, so an old link still opens a list.
  *
  * This class only holds the choices and puts them into words; the SQL is in
- * PlantListRepository::filter().
+ * PlantListRepository::filter() and ::orderBy().
  */
 final class PlantListFilter
 {
     /** The address names of the values, in the order they are written. */
-    public const PARAMS = ['q', 'stage', 'class', 'species', 'trait', 'trait_is'];
+    public const PARAMS = ['q', 'stage', 'class', 'species', 'trait', 'trait_is', 'sort'];
+
+    /** The list's own order, newest plant first, in the form of SortOrder::toText(). */
+    public const DEFAULT_SORT = '-id';
+
+    /** The order the list is shown in (D175); newest first unless a heading was clicked. */
+    public readonly SortOrder $sort;
 
     /**
      * @param string           $query   the search text, '' for none
      * @param Species|null     $species list only plants with a share of this species
      * @param PlantTrait|null  $trait   list only plants with this trait, as $traitMatch says
+     * @param SortOrder|null   $sort    the order of the list; null for the default, newest first
      */
     public function __construct(
         public readonly string $query = '',
@@ -38,8 +49,35 @@ final class PlantListFilter
         public readonly ?HybridClass $class = null,
         public readonly ?Species $species = null,
         public readonly ?PlantTrait $trait = null,
-        public readonly TraitMatch $traitMatch = TraitMatch::Either
+        public readonly TraitMatch $traitMatch = TraitMatch::Either,
+        ?SortOrder $sort = null
     ) {
+        $this->sort = $sort ?? self::sortFrom('');
+    }
+
+    /**
+     * The order the address asks for, read against the columns the list can
+     * be sorted by. The SQL for each column is PlantListRepository::orderBy().
+     * The Photo and Makeup columns are not sortable: a photo has no order, and
+     * a makeup is several shares.
+     *
+     * @param string $text the address value, '-stage,name' ('' for newest first)
+     */
+    public static function sortFrom(string $text): SortOrder
+    {
+        $ascending = SortDirection::Ascending;
+        $descending = SortDirection::Descending;
+
+        return new SortOrder([
+            new SortColumn('id', 'ID', $ascending, 'lowest first', 'highest first'),
+            new SortColumn('name', 'Name', $ascending, 'A to Z', 'Z to A'),
+            new SortColumn('parents', 'Parents', $ascending, 'A to Z', 'Z to A'),
+            new SortColumn('from', 'From', $ascending, 'lowest Growout ID first', 'highest Growout ID first'),
+            // A first click shows the furthest along first: the plants most likely sought.
+            new SortColumn('stage', 'Stage', $descending, 'lowest first', 'highest first'),
+            new SortColumn('added_by', 'Added by', $ascending, 'A to Z', 'Z to A'),
+            new SortColumn('added', 'Added', $descending, 'oldest first', 'newest first'),
+        ], self::DEFAULT_SORT, $text);
     }
 
     /**
@@ -68,17 +106,29 @@ final class PlantListFilter
             HybridClass::tryFrom($value('class')),
             $byId($species, $value('species')),
             $byId($traits, $value('trait')),
-            TraitMatch::tryFrom($value('trait_is')) ?? TraitMatch::Either
+            TraitMatch::tryFrom($value('trait_is')) ?? TraitMatch::Either,
+            self::sortFrom($value('sort'))
         );
     }
 
     /**
      * The values to keep in the address, for page links: only the parts in
-     * use, so the plain list has the plain address.
+     * use, so the plain list has the plain address. The sort order is one of
+     * them; withoutSort() leaves it out, for the column headings that set it.
      *
      * @return array<string, string>
      */
     public function toQuery(): array
+    {
+        return $this->withoutSort() + $this->sortQuery();
+    }
+
+    /**
+     * The values that narrow the list, without the sort order.
+     *
+     * @return array<string, string>
+     */
+    public function withoutSort(): array
     {
         $query = [
             'q'       => $this->query,
@@ -93,20 +143,22 @@ final class PlantListFilter
         return array_filter($query, static fn (string $value): bool => $value !== '');
     }
 
-    /** True when any part narrows the list. */
-    public function isNarrowed(): bool
+    /**
+     * The sort order as an address value, or nothing for the default order.
+     *
+     * @return array<string, string>
+     */
+    public function sortQuery(): array
     {
-        return $this->toQuery() !== [];
+        $text = $this->sort->toText();
+
+        return $text === '' ? [] : ['sort' => $text];
     }
 
-    /**
-     * True when a filter kept under the list's "More filters" fold (species
-     * or trait) is in use, so the fold opens by itself and shows it (D160,
-     * item 3).
-     */
-    public function usesMoreFilters(): bool
+    /** True when any part narrows the list. The sort order narrows nothing. */
+    public function isNarrowed(): bool
     {
-        return $this->species !== null || $this->trait !== null;
+        return $this->withoutSort() !== [];
     }
 
     /**
