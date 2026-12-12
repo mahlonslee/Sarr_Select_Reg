@@ -257,6 +257,23 @@ to the trait of its area, rather than creating services inside controllers.
   (no name and no pills, or no makeup) carries `plant-list__empty` and is hidden at phone
   width too; the dash before the pills of a plant with no name carries `plant-list__none`.
   The dash keeps the columns in line on a wide screen.
+- **Search by ID and suggestions** (D171). `Core\RecordIdSearch` is the one reading of search
+  text as an ID, whole or in part, and `sqlMatch()` the one SQL comparison of a code with
+  digits. `Crosses\CrossSearch::codeIn()` (whole ID, redirect) asks it; `PlantListFilter::idSearch()`,
+  `DirectionalCrossRepository::overview()` and the `withCodeContaining()` methods of the Seed
+  Cross and Growout repositories use it. The suggestions under the search boxes are
+  `Crosses\SearchSuggestions` (found by the same code as the lists, so they can never offer
+  what the search would not list), served as JSON by `SearchSuggestController`
+  (`/search/suggest`, rate limited) and drawn by `public/assets/js/search-suggest.js` for any
+  `input[data-suggest]`. A suggestion is a `Crosses\RecordMatch`: only what every visitor may
+  see. A new kind of record that should be suggested is one more group in
+  `SearchSuggestions::for()`.
+- **The parents of a cross** (D173). `Crosses\CrossParentReader` (`App::crossParentReader()`,
+  in `CrossWiring`) gives the two parents as the Directional Cross, Seed Cross and Growout
+  pages show them: the linked plant records, their thumbnails, and who is offered "Create
+  this parent's record". Its value is `Crosses\CrossParent`. The thumbnails of the rows in
+  the Seed Crosses and Growouts tables are `PhotoReader::topOfSeedCrosses()` and
+  `topOfGrowouts()`, beside `topOfDirectionalCrosses()`.
 - **Who a plant's offspring are** is one piece of SQL, `PlantRepository::OFFSPRING_IDS`
   (D136): the plants that have it linked as a parent on their own record, and the plants of
   a cross that has it linked. "Used as a parent" and the Family strip both read it
@@ -503,8 +520,11 @@ one may be deleted for real. Records themselves are never deleted (section 4).
   template: a name is a link only while its member is listed. Each member is asked
   about once in a request (`GrowerRepository::isListed()`). A name on a holding that hides it is drawn without the
   partial, so it never links.
-- **The Home page** (`/`, D149, D150) is `Pages\HomeReader` (`App::homeReader()`) with
-  `Pages\HomeRepository` for its SQL, in the same shape.
+- **The Home page** (`/`, D149, D150, D172) is `Pages\HomeReader` (`App::homeReader()`) with
+  `Pages\HomeRepository` for its SQL, in the same shape. "Newest and featured" is
+  `HomeReader::newestAndFeatured()`; the featured score is one query,
+  `HomeRepository::featuredPlantIds()`, which counts votes by
+  `PhotoListRepository::SEEN_BY_ALL`.
 - **Who may read a row is decided in a reader class, not the template.** A list that holds
   private rows is passed through the reader first (`Reports\ReportReader::visibleTo()`),
   which drops what the viewer may not read and says what they may do with the rest. The
@@ -669,6 +689,9 @@ can also be changed on Admin > Settings (`/admin/settings`):
   behaviour in `public/assets/js/`, hooked to `data-…` attributes.
 - **No inline `<script>` or `style="…"`.** The Content-Security-Policy header
   (see `Core\Response`) blocks them, so every script and style must live in `public/assets/`.
+- **A page's script that needs data asks a JSON address** answered with `Response::json()`;
+  the address it asks is written on its own `<script>` tag as a `data-` attribute by the
+  layout, so the site's base URL is never guessed in JavaScript (`search-suggest.js`).
 - **Outside code** lives in `public/assets/vendor/<name>/`, one folder per library, with its
   licence and a `README.md` saying what it is, where it came from and its checksum. It is
   kept exactly as downloaded and fetched only by the script that needs it. There is one so
