@@ -12,9 +12,9 @@ use SarrSelectReg\Users\Role;
 use SarrSelectReg\Users\UserRepository;
 
 /**
- * The Home page (D149, choices 1 to 3): totals, the newest plants with a
- * public photo, the newest Growouts, a featured plant, and "Your registry"
- * for a signed-in member.
+ * The Home page (D149, choices 1 to 3, changed by D172): "Your registry" for
+ * a signed-in member, "Newest and featured" plants with a public photo, the
+ * newest Growouts, and the registry card (stages, then totals), in that order.
  *
  * ControllerTestCase gives one cross, one Seed Cross and one Growout (GO-1),
  * all added by $grower, and three accounts ($grower, $otherGrower,
@@ -65,7 +65,7 @@ final class HomePageTest extends ControllerTestCase
         );
     }
 
-    // ---- The newest plants
+    // ---- Newest and featured: the newest plants
 
     public function testNewestPlantsAreOnlyThoseWithAPhotoEveryoneMaySee(): void
     {
@@ -80,9 +80,7 @@ final class HomePageTest extends ControllerTestCase
         $this->photo($removed);
         $this->remove($removed);
 
-        $names = array_map(static fn (Plant $plant): ?string => $plant->name, $this->app()->homeReader()->newestPlantsWithPhoto());
-
-        $this->assertSame(['Public Pat'], $names);
+        $this->assertSame(['Public Pat' => 'new'], $this->listed());
     }
 
     public function testNewestPlantsAreTheSixNewestNewestFirst(): void
@@ -91,49 +89,98 @@ final class HomePageTest extends ControllerTestCase
             $this->photo($this->plant("Plant $number"));
         }
 
-        $names = array_map(static fn (Plant $plant): ?string => $plant->name, $this->app()->homeReader()->newestPlantsWithPhoto());
-
-        $this->assertSame(['Plant 8', 'Plant 7', 'Plant 6', 'Plant 5', 'Plant 4', 'Plant 3'], $names);
+        $this->assertSame(
+            ['Plant 8' => 'new', 'Plant 7' => 'new', 'Plant 6' => 'new', 'Plant 5' => 'new', 'Plant 4' => 'new', 'Plant 3' => 'new'],
+            $this->listed(),
+            'Nothing has votes or a second collection, so nothing is featured.'
+        );
     }
 
-    // ---- The featured plant
+    // ---- Newest and featured: the featured plants
 
-    public function testNoFeaturedPlantWithoutASelectOrHigherPlantWithAPublicPhoto(): void
+    public function testPlantsWithVotesOrInSeveralCollectionsAreFeaturedAfterTheNewest(): void
     {
-        $this->photo($this->plant('Only A Candidate', Stage::Candidate));
-        $this->plant('Select Without Photo', Stage::Select);
-        $this->photo($this->plant('Select Private Photo', Stage::Select), ['is_public' => 0]);
-
-        $this->assertSame(null, $this->app()->homeReader()->featuredPlant('2026-12-08'));
-    }
-
-    public function testFeaturedPlantIsTheSameAllDayAndMovesOnTheNextDay(): void
-    {
-        $this->photo($this->plant('First', Stage::Select));
-        $this->photo($this->plant('Second', Stage::Cultivar));
-        $this->photo($this->plant('Third', Stage::RegisteredCultivar));
-        $this->photo($this->plant('Low', Stage::Individual));
-        $reader = $this->app()->homeReader();
-
-        $today = $reader->featuredPlant('2026-12-08');
-        $this->assertSame($today?->name, $reader->featuredPlant('2026-12-08')?->name, 'The same plant all day.');
-
-        $seen = [];
-        foreach (['2026-12-08', '2026-12-09', '2026-12-10'] as $day) {
-            $seen[] = $reader->featuredPlant($day)?->name;
+        $voted = $this->plant('Voted Vera');
+        $this->photo($voted, ['vote_count' => 3]);
+        $held = $this->plant('Held Hal');
+        $this->photo($held);
+        $this->copyOf($held, $this->otherGrower->id);
+        $this->photo($this->plant('Plain Pam'));
+        foreach (range(1, 6) as $number) {
+            $this->photo($this->plant("New $number"));
         }
-        sort($seen);
-        $this->assertSame(['First', 'Second', 'Third'], $seen, 'Three days show the three plants that qualify, never the low one.');
+
+        $listed = $this->listed();
+
+        $this->assertSame(['New 6', 'New 5', 'New 4', 'New 3', 'New 2', 'New 1', 'Voted Vera', 'Held Hal'], array_keys($listed));
+        $this->assertSame('featured', $listed['Voted Vera']);
+        $this->assertSame('featured', $listed['Held Hal']);
+        $this->assertFalse(isset($listed['Plain Pam']), 'One collection and no votes is neither new enough nor featured.');
     }
 
-    public function testFeaturedPlantSkipsAPlantWithoutAPublicPhoto(): void
+    public function testFeaturedPlantsAreRankedByVotesAndCollectionsTogether(): void
     {
-        $this->plant('No Photo', Stage::Select);
-        $this->photo($this->plant('Has Photo', Stage::Select));
-        $reader = $this->app()->homeReader();
+        $twoVotes = $this->plant('Two Votes');
+        $this->photo($twoVotes, ['vote_count' => 2]);
+        $manyHolders = $this->plant('Many Holders');
+        $this->photo($manyHolders, ['vote_count' => 1]);
+        $this->copyOf($manyHolders, $this->otherGrower->id);
+        $this->copyOf($manyHolders, $this->moderator->id);
+        $endedHolders = $this->plant('Ended Holders');
+        $this->photo($endedHolders);
+        $this->copyOf($endedHolders, $this->otherGrower->id, ['ended_date' => '2026-01']);
+        foreach (range(1, 6) as $number) {
+            $this->photo($this->plant("New $number"));
+        }
 
-        $this->assertSame('Has Photo', $reader->featuredPlant('2026-12-08')?->name);
-        $this->assertSame('Has Photo', $reader->featuredPlant('2026-12-09')?->name);
+        $featured = array_keys(array_filter($this->listed(), static fn (string $mark): bool => $mark === 'featured'));
+
+        // Many Holders: 1 vote + 3 collections; Two Votes: 2 votes + 1 collection.
+        $this->assertSame(['Many Holders', 'Two Votes'], $featured, 'An ended collection does not count.');
+    }
+
+    public function testOnlyVotesOnPhotosEveryoneMaySeeCount(): void
+    {
+        $private = $this->plant('Private Votes');
+        $this->photo($private);
+        $this->photo($private, ['is_public' => 0, 'vote_count' => 9]);
+        $taken = $this->plant('Taken Votes');
+        $this->photo($taken);
+        $this->photo($taken, ['removed_at' => Clock::now(), 'removed_by' => $this->grower->id, 'vote_count' => 9]);
+        foreach (range(1, 6) as $number) {
+            $this->photo($this->plant("New $number"));
+        }
+
+        $this->assertSame([], array_filter($this->listed(), static fn (string $mark): bool => $mark === 'featured'));
+    }
+
+    public function testAFeaturedPlantNeedsAPhotoEveryoneMaySeeAndIsNeverListedTwice(): void
+    {
+        $noPhoto = $this->plant('Held No Photo');
+        $this->copyOf($noPhoto, $this->otherGrower->id);
+        $removed = $this->plant('Removed Favourite');
+        $this->photo($removed, ['vote_count' => 5]);
+        $this->remove($removed);
+        $newAndVoted = $this->plant('New And Voted');
+        $this->photo($newAndVoted, ['vote_count' => 5]);
+
+        $this->assertSame(['New And Voted' => 'new'], $this->listed(), 'A new plant that would be featured is listed once, as new.');
+    }
+
+    public function testAtMostSixPlantsAreFeatured(): void
+    {
+        // GO-1 has room for 10 plants; this test needs 14.
+        $this->db->run('UPDATE growouts SET seeds_sown = 20, germinated = 20 WHERE id = ?', [$this->growout->id]);
+        foreach (range(1, 8) as $number) {
+            $this->photo($this->plant("Voted $number"), ['vote_count' => $number]);
+        }
+        foreach (range(1, 6) as $number) {
+            $this->photo($this->plant("New $number"));
+        }
+
+        $featured = array_keys(array_filter($this->listed(), static fn (string $mark): bool => $mark === 'featured'));
+
+        $this->assertSame(['Voted 8', 'Voted 7', 'Voted 6', 'Voted 5', 'Voted 4', 'Voted 3'], $featured);
     }
 
     // ---- The page, by who is looking
@@ -150,10 +197,28 @@ final class HomePageTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'role="search"') && str_contains($page, 'name="q"'), 'A search box.');
         $this->assertTrue(str_contains($page, 'href="/register"') && str_contains($page, 'href="/sign-in"'));
         $this->assertTrue(str_contains($page, '/plants?stage=select'), 'Each stage links to the plant list.');
-        $this->assertTrue(str_contains($page, 'Featured plant') && str_contains($page, 'Big Red'));
+        $this->assertTrue(str_contains($page, 'Newest and featured') && str_contains($page, 'Big Red'));
+        $this->assertTrue(str_contains($page, 'data-suggest="records"'), 'The search box offers suggestions (B1 search-suggest.js).');
         $this->assertTrue(str_contains($page, 'GO-000001'), 'The newest Growout.');
         $this->assertFalse(str_contains($page, 'Shy Violet'), 'A plant with only a private photo is not shown.');
         $this->assertFalse(str_contains($page, 'Your registry'));
+    }
+
+    public function testTheCardsComeInTheirOrderWithStagesBeforeTotals(): void
+    {
+        $page = $this->send('GET', '/', $this->otherGrower)->body();
+
+        $order = ['card--hero', 'Your registry', 'Newest and featured', 'Newest growouts', 'The registry so far', 'Plants at each stage', 'home-totals"'];
+        $positions = [];
+        foreach ($order as $text) {
+            $positions[] = strrpos($page, $text);
+        }
+        $sorted = $positions;
+        sort($sorted);
+
+        $this->assertFalse(in_array(false, $positions, true), 'Every card is on the page.');
+        $this->assertSame($sorted, $positions, 'Hero, Your registry, Newest and featured, Newest growouts, then stages and totals.');
+        $this->assertFalse(str_contains($page, 'Featured plant'), 'The daily featured card is gone (D172).');
     }
 
     public function testAGrowerSeesTheirOwnNumbersAndNoReviewCount(): void
@@ -180,6 +245,21 @@ final class HomePageTest extends ControllerTestCase
     }
 
     // ---- Helpers
+
+    /**
+     * What "Newest and featured" lists, in order.
+     *
+     * @return array<string, string> plant name => 'new' or 'featured'
+     */
+    private function listed(): array
+    {
+        $listed = [];
+        foreach ($this->app()->homeReader()->newestAndFeatured() as $entry) {
+            $listed[(string) $entry['plant']->name] = $entry['featured'] ? 'featured' : 'new';
+        }
+
+        return $listed;
+    }
 
     /** A plant picked out of GO-1 by $grower, then placed at $stage. */
     private function plant(string $name, Stage $stage = Stage::Individual): Plant
@@ -208,7 +288,7 @@ final class HomePageTest extends ControllerTestCase
     {
         $copyId = (int) $this->db->fetchValue('SELECT id FROM grower_copies WHERE plant_id = ? ORDER BY id LIMIT 1', [$plant->id]);
         $this->db->insert('photos', $overrides + [
-            'entity_type' => 'grower_copy', 'entity_id' => $copyId, 'file_name' => md5($plant->code() . count($overrides)),
+            'entity_type' => 'grower_copy', 'entity_id' => $copyId, 'file_name' => md5($plant->code() . serialize($overrides)),
             'width' => 800, 'height' => 600, 'is_public' => 1, 'uploaded_by' => $this->grower->id,
             'created_at' => '2020-01-01 00:00:00',
         ]);

@@ -13,8 +13,9 @@ use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Users\User;
 
 /**
- * What the Home page shows (DECISIONS D149, choices 1 to 3): the site's
- * totals, the newest records, a featured plant and a member's own numbers.
+ * What the Home page shows (DECISIONS D149, choices 1 to 3, changed by D172):
+ * the site's totals, "Newest and featured" plants, the newest Growouts and a
+ * member's own numbers.
  *
  * Everything here is the same for every visitor, so nothing private is read:
  * a plant counts as having a photo only when every visitor may see one
@@ -26,6 +27,9 @@ final class HomeReader
     /** How many of the newest plants, and of the newest Growouts, the page lists. */
     public const LATEST = 6;
 
+    /** The most featured plants shown after the newest ones (D172). */
+    public const FEATURED = 6;
+
     /**
      * How many of the newest plants are searched for LATEST with a photo. On
      * a site where few new plants have a public photo the list is shorter,
@@ -33,11 +37,19 @@ final class HomeReader
      */
     private const NEWEST_SEARCHED = 200;
 
-    /** How many plants are asked about their photos in one query while looking for the featured one. */
-    private const FEATURED_BATCH = 50;
+    /**
+     * What it takes to be featured (D172): at least this many votes on photos
+     * every visitor may see, or a place in at least this many collections at
+     * once. One collection is the plant's own grower's, so it takes a second.
+     */
+    private const FEATURED_MIN_VOTES = 1;
+    private const FEATURED_MIN_HELD = 2;
 
-    /** The most plants looked at for the featured one; past this the page goes without. */
-    private const FEATURED_SEARCHED = 400;
+    /**
+     * How many of the best-scoring plants are looked at for FEATURED with a
+     * photo to show; a plant may be held widely and have no public photo.
+     */
+    private const FEATURED_SEARCHED = 50;
 
     public function __construct(
         private readonly HomeRepository $home,
@@ -65,20 +77,35 @@ final class HomeReader
     }
 
     /**
-     * The newest plants that have a photo every visitor may see, newest
-     * first, at most LATEST.
+     * "Newest and featured" (D172): the newest plants that have a photo every
+     * visitor may see, newest first, at most LATEST; then the plants most
+     * worth featuring that have such a photo, best first, at most FEATURED.
+     * No plant is listed twice: a new plant that would also be featured is
+     * listed once, as new.
      *
-     * @return list<Plant>
+     * @return list<array{plant: Plant, featured: bool}> featured is false for a new plant
      */
-    public function newestPlantsWithPhoto(): array
+    public function newestAndFeatured(): array
     {
-        $ids = $this->home->newestPlantIds(self::NEWEST_SEARCHED);
-        $withPhoto = array_flip($this->photos->plantsSeenByAll($ids));
-        $chosen = array_slice(array_values(array_filter($ids, static fn (int $id): bool => isset($withPhoto[$id]))), 0, self::LATEST);
-        $plants = $this->plants->findAll($chosen);
+        $newest = $this->withPublicPhoto($this->home->newestPlantIds(self::NEWEST_SEARCHED), self::LATEST);
 
-        // findAll() answers by id; put the plants back in the order chosen.
-        return array_values(array_filter(array_map(static fn (int $id): ?Plant => $plants[$id] ?? null, $chosen)));
+        $candidates = array_values(array_diff(
+            $this->home->featuredPlantIds(self::FEATURED_MIN_VOTES, self::FEATURED_MIN_HELD, self::FEATURED_SEARCHED),
+            $newest
+        ));
+        $featured = $this->withPublicPhoto($candidates, self::FEATURED);
+
+        $plants = $this->plants->findAll([...$newest, ...$featured]);
+        $entries = [];
+        foreach ([[$newest, false], [$featured, true]] as [$ids, $isFeatured]) {
+            foreach ($ids as $id) {
+                if (isset($plants[$id])) {
+                    $entries[] = ['plant' => $plants[$id], 'featured' => $isFeatured];
+                }
+            }
+        }
+
+        return $entries;
     }
 
     /**
@@ -89,41 +116,6 @@ final class HomeReader
     public function newestGrowouts(): array
     {
         return $this->growouts->newest(self::LATEST);
-    }
-
-    /**
-     * The featured plant for one day: a plant at Select or above with a photo
-     * every visitor may see. The site picks it; nobody chooses.
-     *
-     * The plants that qualify by stage are taken in the order they were
-     * added, and the day says where in that row to start looking, so the
-     * pick is the same for everyone all day and moves on the next day. It
-     * changes early only when plants are added to or leave those stages.
-     *
-     * @param string $day the day as YYYY-MM-DD (the caller passes today's, in UTC)
-     * @return Plant|null null when no plant qualifies
-     */
-    public function featuredPlant(string $day): ?Plant
-    {
-        $ids = $this->home->plantIdsAtStages(self::featuredStages());
-        if ($ids === []) {
-            return null;
-        }
-
-        // Days since 1970: one step along the row each day.
-        $start = intdiv((int) strtotime($day . ' 00:00:00 UTC'), 86400) % count($ids);
-        $inOrder = array_slice([...array_slice($ids, $start), ...array_slice($ids, 0, $start)], 0, self::FEATURED_SEARCHED);
-
-        foreach (array_chunk($inOrder, self::FEATURED_BATCH) as $batch) {
-            $withPhoto = array_flip($this->photos->plantsSeenByAll($batch));
-            foreach ($batch as $id) {
-                if (isset($withPhoto[$id])) {
-                    return $this->plants->find($id);
-                }
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -140,15 +132,16 @@ final class HomeReader
     }
 
     /**
-     * The stages a featured plant may stand at: Select and every stage above it.
+     * The first $limit of these plants that have a photo every visitor may
+     * see, in the order given.
      *
-     * @return list<Stage>
+     * @param list<int> $ids
+     * @return list<int>
      */
-    private static function featuredStages(): array
+    private function withPublicPhoto(array $ids, int $limit): array
     {
-        return array_values(array_filter(
-            Stage::cases(),
-            static fn (Stage $stage): bool => $stage->rank() >= Stage::Select->rank()
-        ));
+        $withPhoto = array_flip($this->photos->plantsSeenByAll($ids));
+
+        return array_slice(array_values(array_filter($ids, static fn (int $id): bool => isset($withPhoto[$id]))), 0, $limit);
     }
 }
