@@ -7,9 +7,10 @@ namespace SarrSelectReg\Plants;
 use SarrSelectReg\Core\Pagination;
 
 /**
- * The Plants list (/plants): its search box, for text that is not a record ID
- * (IDs are handled by Crosses\CrossSearch, which knows every kind of ID), and
- * its filters (PlantListFilter).
+ * The Plants list (/plants): its search box, for text that is not a whole
+ * record ID (those go straight to the record through Crosses\CrossSearch,
+ * which knows every kind of ID; digits and part of an ID are listed here,
+ * D171), and its filters (PlantListFilter).
  *
  * The text finds plants whose name or parents contain it, compared the same
  * way as cross parents (ParentName::key()), so "big RED" finds "Big Red" and

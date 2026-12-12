@@ -441,6 +441,82 @@ p:last-child { margin-bottom: 0; }
     margin-top: 6px;
 }
 
+/* Suggestions under a search box (search-suggest.js, D171). The script wraps
+   the box in .search-suggest, which takes the room the box had in its line,
+   and puts the list under it, over whatever follows. Without the script none
+   of this is drawn. */
+.search-suggest {
+    position: relative;
+    flex: 1 1 14em;
+    min-width: 0;
+}
+
+.home-search .search-suggest {
+    flex: 1 1 220px;
+    max-width: 420px;
+}
+
+.search-suggest__list {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    min-width: 16em;
+    max-height: 22em;
+    overflow-y: auto;
+    margin: 2px 0 0;
+    padding: 4px 0;
+    list-style: none;
+    background: var(--color-surface);
+    border: 1px solid var(--color-field-border);
+    border-radius: 6px;
+}
+
+.search-suggest__option {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    color: var(--color-text);
+}
+
+.search-suggest__code {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.search-suggest__label {
+    flex: 1 1 8em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.search-suggest__kind {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+/* The option the arrow keys or the mouse are on: the accent fill, as the current menu item. */
+.search-suggest__option.is-active,
+.search-suggest__option:hover {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
+.search-suggest__option.is-active .search-suggest__kind,
+.search-suggest__option:hover .search-suggest__kind {
+    color: var(--color-accent-text);
+}
+
+/* The Seed Crosses and Growouts an ID search on /crosses also found (D171). */
+.id-matches__list {
+    margin: 0 0 8px;
+    padding-left: 1.2em;
+}
+
 /* One-time messages (Flash). */
 .flash {
     border: 1px solid currentColor;

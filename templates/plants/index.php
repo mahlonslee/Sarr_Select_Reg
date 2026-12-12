@@ -20,7 +20,7 @@
  * @var array<int, \SarrSelectReg\Photos\Photo>          $thumbs       plant id => its main photo, for the plants that have one
  * @var array<int, \SarrSelectReg\Plants\PlantMakeup>    $makeups      plant id => its makeup, for this page's plants
  * @var array<int, \SarrSelectReg\Plants\PlantTraits>    $traits       plant id => its traits, for this page's plants
- * @var \SarrSelectReg\Core\Pagination|null              $pagination   null when a record ID was searched for
+ * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var \SarrSelectReg\Plants\PlantListFilter            $filter       what the list is narrowed by
  * @var list<\SarrSelectReg\Plants\Species>              $speciesList  the species filter's choices
  * @var list<\SarrSelectReg\Plants\PlantTrait>           $traitList    the trait filter's choices
@@ -50,8 +50,9 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
 
 <form method="get" action="<?= $this->e($this->url('/plants')) ?>" class="inline-form plant-filters" role="search">
     <label class="visually-hidden" for="plants-search">Search plants</label>
+    <?php // data-suggest: search-suggest.js offers matching plants as the visitor types (D171). ?>
     <input type="search" name="q" id="plants-search" value="<?= $this->e($filter->query) ?>" maxlength="150"
-           placeholder="ID (SARR-4), name or parent">
+           placeholder="ID (SARR-4 or 4), name or parent" autocomplete="off" data-suggest="plants">
     <label class="visually-hidden" for="plants-stage">Stage</label>
     <select name="stage" id="plants-stage">
         <option value="">Any stage</option>
@@ -109,7 +110,9 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
         <p>No plants match: <?= $this->e($narrowedBy) ?>.</p>
     <?php elseif ($plants === []): ?>
         <p class="muted">No plants are recorded yet.</p>
-    <?php else: ?>
+    <?php endif; ?>
+    <?php // After an ID that does not exist, the plants whose ID contains its number are still listed (D171). ?>
+    <?php if ($plants !== []): ?>
         <?php if ($filters !== []): ?>
             <p class="muted"><?= $this->e((string) $pagination->total) ?> <?= $pagination->total === 1 ? 'plant matches' : 'plants match' ?>: <?= $this->e($narrowedBy) ?>.</p>
         <?php endif; ?>

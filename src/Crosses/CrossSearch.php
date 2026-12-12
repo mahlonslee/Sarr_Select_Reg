@@ -7,6 +7,7 @@ namespace SarrSelectReg\Crosses;
 use SarrSelectReg\Core\NameMarks;
 use SarrSelectReg\Core\Pagination;
 use SarrSelectReg\Core\RecordCode;
+use SarrSelectReg\Core\RecordIdSearch;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantRepository;
 
@@ -16,6 +17,10 @@ use SarrSelectReg\Plants\PlantRepository;
  * - A record ID (DC-4, sc 12, GO000003, SARR-7, any case, with or without the
  *   hyphen and leading zeros) goes straight to that Directional Cross, Seed
  *   Cross, Growout or plant. The /plants search box uses the same lookup.
+ * - Digits alone ("001"), or an ID that does not exist, list the records whose
+ *   ID contains the digits (D171, RecordIdSearch): Directional Crosses in the
+ *   list, with the Seed Crosses and Growouts linked above it (idMatchesOf()).
+ *   The record whose number the digits are comes first.
  * - Any other text finds Directional Crosses whose parents contain it, compared
  *   the same way as duplicate crosses (ParentName::key()), so "FLAVA x" finds "S. flava × ...".
  *   "flava x purpurea" also finds crosses whose pod parent contains "flava" and pollen
@@ -29,6 +34,9 @@ final class CrossSearch
     /** Crosses listed on one page of /crosses. */
     public const PER_PAGE = 50;
 
+    /** How many Seed Crosses, and how many Growouts, an ID search links above the list. */
+    public const ID_MATCHES_SHOWN = 10;
+
     public function __construct(
         private readonly DirectionalCrossRepository $crosses,
         private readonly SeedCrossRepository $seedCrosses,
@@ -39,16 +47,12 @@ final class CrossSearch
 
     /**
      * The ID the search text names, as a standard code such as 'SC-000012',
-     * or null when the text is not a DC, SC, GO or SARR ID.
+     * or null when the text is not a DC, SC, GO or SARR ID. Digits alone are
+     * not a code: they are a search (RecordIdSearch).
      */
     public static function codeIn(string $query): ?string
     {
-        if (!preg_match('/\A\s*(DC|SC|GO|SARR)[\s-]*(\d{1,9})\s*\z/i', $query, $match)) {
-            return null;
-        }
-        $id = (int) $match[2];
-
-        return $id > 0 ? RecordCode::format(strtoupper($match[1]), $id) : null;
+        return RecordIdSearch::from($query)?->exactCode();
     }
 
     /** The address of the record a code names, or null when there is no such record. */
@@ -72,7 +76,9 @@ final class CrossSearch
 
     /**
      * One page of the crosses whose parent names contain the text (of every
-     * cross when it is empty), newest first.
+     * cross when it is empty), newest first. When the text is an ID search,
+     * the crosses whose ID contains its digits are listed too, the one whose
+     * number they are first.
      *
      * @return array{rows: list<array{cross: DirectionalCross, seed_crosses: int, growouts: int}>, pagination: Pagination}
      */
@@ -81,12 +87,52 @@ final class CrossSearch
         $key = self::searchKey($query);
         $nameKey = $key === '' ? null : $key;
         $podAndPollen = self::podAndPollen($key);
+        $idSearch = RecordIdSearch::from($query);
 
-        $pagination = new Pagination($page, $perPage, $this->crosses->overviewCount($nameKey, $podAndPollen));
+        $pagination = new Pagination($page, $perPage, $this->crosses->overviewCount($nameKey, $podAndPollen, $idSearch));
 
         return [
-            'rows'       => $this->crosses->overview($nameKey, $podAndPollen, $pagination->perPage, $pagination->offset()),
+            'rows'       => $this->crosses->overview($nameKey, $podAndPollen, $pagination->perPage, $pagination->offset(), $idSearch),
             'pagination' => $pagination,
+        ];
+    }
+
+    /**
+     * The Seed Crosses and Growouts whose ID contains the digits of an ID
+     * search, up to $limit of each, the one whose number they are first.
+     * Each says whether more were found than are given. Empty lists when the
+     * text is not an ID search, or names another kind (SARR-, DC-).
+     *
+     * @return array{seed_crosses: list<RecordMatch>, growouts: list<RecordMatch>, more_seed_crosses: bool, more_growouts: bool}
+     */
+    public function idMatchesOf(string $query, int $limit = self::ID_MATCHES_SHOWN): array
+    {
+        $idSearch = RecordIdSearch::from($query);
+        // One more than asked, to know whether there are more.
+        $seedCrosses = $idSearch !== null && $idSearch->covers(SeedCross::CODE_PREFIX)
+            ? $this->seedCrosses->withCodeContaining($idSearch, $limit + 1)
+            : [];
+        $growouts = $idSearch !== null && $idSearch->covers(Growout::CODE_PREFIX)
+            ? $this->growouts->withCodeContaining($idSearch, $limit + 1)
+            : [];
+
+        // The parents name each one: their crosses are read in one query for both lists.
+        $crosses = $this->crosses->findMany(array_values(array_unique([
+            ...array_map(static fn (SeedCross $seedCross): int => $seedCross->directionalCrossId, $seedCrosses),
+            ...array_column($growouts, 'directional_cross_id'),
+        ])));
+
+        return [
+            'seed_crosses' => array_map(
+                static fn (SeedCross $seedCross): RecordMatch => RecordMatch::ofSeedCross($seedCross, $crosses[$seedCross->directionalCrossId]),
+                array_slice($seedCrosses, 0, $limit)
+            ),
+            'growouts' => array_map(
+                static fn (array $found): RecordMatch => RecordMatch::ofGrowout($found['growout'], $crosses[$found['directional_cross_id']]),
+                array_slice($growouts, 0, $limit)
+            ),
+            'more_seed_crosses' => count($seedCrosses) > $limit,
+            'more_growouts'     => count($growouts) > $limit,
         ];
     }
 

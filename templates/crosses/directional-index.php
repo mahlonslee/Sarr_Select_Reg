@@ -5,7 +5,11 @@
  *
  * @var \SarrSelectReg\Core\View $this
  * @var list<array{cross: \SarrSelectReg\Crosses\DirectionalCross, seed_crosses: int, growouts: int}> $rows  this page's crosses
- * @var \SarrSelectReg\Core\Pagination|null $pagination  null when a record ID was searched for
+ * @var array<int, \SarrSelectReg\Photos\Photo> $thumbs  cross id => the photo for its first column
+ * @var \SarrSelectReg\Core\Pagination $pagination
+ * @var array{seed_crosses: list<\SarrSelectReg\Crosses\RecordMatch>, growouts: list<\SarrSelectReg\Crosses\RecordMatch>, more_seed_crosses: bool, more_growouts: bool} $idMatches
+ *      the Seed Crosses and Growouts whose ID contains the digits searched for (CrossSearch::idMatchesOf())
+ * @var bool        $plantsToo    true when the search could also name plants by ID, so /plants is offered
  * @var string      $query        the search text ('' when not searching)
  * @var string|null $missingCode  a record ID that was searched for but does not exist
  * @var bool        $canAdd       true when someone is signed in
@@ -25,22 +29,48 @@
 
 <form method="get" action="<?= $this->e($this->url('/crosses')) ?>" class="inline-form" role="search">
     <label class="visually-hidden" for="crosses-search">Search crosses</label>
+    <?php // data-suggest: search-suggest.js offers matching crosses as the visitor types (D171). ?>
     <input type="search" name="q" id="crosses-search" value="<?= $this->e($query) ?>" maxlength="150"
-           placeholder="ID (DC-4, SC-4, GO-4, SARR-4) or parent name">
+           placeholder="ID (DC-4, SC-4, GO-4, SARR-4) or parent name" autocomplete="off" data-suggest="crosses">
     <button type="submit" class="btn">Search</button>
     <?php if ($query !== ''): ?>
         <a href="<?= $this->e($this->url('/crosses')) ?>">Show all</a>
     <?php endif; ?>
 </form>
 
+<?php if ($idMatches['seed_crosses'] !== [] || $idMatches['growouts'] !== [] || $plantsToo): ?>
+    <?php // An ID search also names Seed Crosses, Growouts and plants: linked here, the crosses are listed below (D171). ?>
+    <section class="card id-matches" aria-labelledby="id-matches-heading">
+        <h2 id="id-matches-heading">Other records with “<?= $this->e($query) ?>” in their ID</h2>
+        <?php foreach (['Seed Crosses' => 'seed_crosses', 'Growouts' => 'growouts'] as $heading => $key): ?>
+            <?php if ($idMatches[$key] !== []): ?>
+                <h3><?= $this->e($heading) ?></h3>
+                <ul class="id-matches__list">
+                    <?php foreach ($idMatches[$key] as $match): ?>
+                        <li><a href="<?= $this->e($this->url($match->path)) ?>"><?= $this->e($match->code) ?></a> <?= $this->e($match->label) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($idMatches['more_' . $key]): ?>
+                    <p class="muted">Only the first <?= $this->e((string) count($idMatches[$key])) ?> are shown. Type more of the ID to narrow them.</p>
+                <?php endif; ?>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        <?php if ($plantsToo): ?>
+            <p><a href="<?= $this->e($this->url('/plants', ['q' => $query])) ?>">Plants with “<?= $this->e($query) ?>” in their ID or name</a></p>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
+
 <section class="card">
     <?php if ($missingCode !== null): ?>
         <p>There is no record <?= $this->e($missingCode) ?>.</p>
     <?php elseif ($rows === [] && $query !== ''): ?>
-        <p>No crosses have a parent matching “<?= $this->e($query) ?>”.</p>
+        <p>No crosses have an ID or parent matching “<?= $this->e($query) ?>”.</p>
     <?php elseif ($rows === []): ?>
         <p class="muted">No crosses are recorded yet.</p>
-    <?php else: ?>
+    <?php endif; ?>
+    <?php // After an ID that does not exist, the crosses whose ID contains its number are still listed (D171). ?>
+    <?php if ($rows !== []): ?>
         <?php if ($query !== ''): ?>
             <p class="muted"><?= $this->e((string) $pagination->total) ?> <?= $pagination->total === 1 ? 'cross matches' : 'crosses match' ?> “<?= $this->e($query) ?>”.</p>
         <?php endif; ?>
