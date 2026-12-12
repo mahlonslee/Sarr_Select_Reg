@@ -93,6 +93,21 @@ final class ListThumbnailsTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'Self</span>'), 'The pollen side reads "Self".');
     }
 
+    // ---- Plants list: parent thumbnails -------------------------------------------------
+
+    public function testThePlantsListShowsTheParentsThumbnailsOfAPlantFromTheCross(): void
+    {
+        $pod = $this->parentRecord('Flava Parent');
+        $podPhoto = $this->photoOfPlant($pod, true);
+        $this->linkParent('pod', $pod);
+        $this->app()->plantService()->pickOut($this->grower, $this->growout->id, ['name' => 'Seedling One'], []);
+
+        $page = $this->send('GET', '/plants')->body();
+        $seedlingRow = substr($page, (int) strpos($page, 'Seedling One'));
+        $this->assertTrue(str_contains($seedlingRow, self::SMALL . $podPhoto . '/thumb"'), "The seedling's pod parent's thumbnail.");
+        $this->assertTrue(str_contains($seedlingRow, 'S. purpurea</span>'), 'The pollen parent, with no record, is named.');
+    }
+
     // ---- PhotoReader::mainOfParents() ---------------------------------------------------
 
     public function testMainOfParentsReadsEachParentOnceAndKeepsEveryRow(): void

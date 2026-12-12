@@ -18,6 +18,8 @@
  * @var \SarrSelectReg\Core\View                         $this
  * @var list<\SarrSelectReg\Plants\Plant>                $plants       this page's plants
  * @var array<int, \SarrSelectReg\Photos\Photo>          $thumbs       plant id => its main photo, for the plants that have one
+ * @var array<int, array{pod: ?\SarrSelectReg\Photos\Photo, pollen: ?\SarrSelectReg\Photos\Photo}> $parentThumbs
+ *      plant id => its parents' thumbnails (PhotoReader::mainOfParents(), D176)
  * @var array<int, \SarrSelectReg\Plants\PlantMakeup>    $makeups      plant id => its makeup, for this page's plants
  * @var array<int, \SarrSelectReg\Plants\PlantTraits>    $traits       plant id => its traits, for this page's plants
  * @var \SarrSelectReg\Core\Pagination                   $pagination
@@ -175,7 +177,15 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                                 <span class="muted">—</span>
                             <?php endif; ?>
                         </td>
-                        <td><?= $plant->hasParents() ? $this->e($plant->parentsTitle()) : '<span class="muted">Not from a recorded cross</span>' ?></td>
+                        <td>
+                            <?php if ($plant->hasParents()): ?>
+                                <?= $this->partial('partials/list-parents', [
+                                    'pod' => $plant->podParent(), 'pollen' => $plant->pollenParent(), 'photos' => $parentThumbs[$plant->id] ?? null,
+                                ]) ?>
+                            <?php else: ?>
+                                <span class="muted">Not from a recorded cross</span>
+                            <?php endif; ?>
+                        </td>
                         <td class="table__lesser nowrap">
                             <?php if ($plant->isFromGrowout()): ?>
                                 <a href="<?= $this->e($this->url('/growouts/' . $plant->growoutCode())) ?>"><?= $this->e($plant->growoutCode()) ?></a>
