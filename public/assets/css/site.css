@@ -1193,6 +1193,18 @@ textarea {
     border-radius: 4px;
 }
 
+/* A parent's name in a list with its plant's thumbnail in front of it
+   (partials/list-parents.php, D176). The thumbnail sits in the line of text,
+   so a long name still wraps as before, at every width. */
+.list-thumb--small {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    margin-right: 6px;
+    vertical-align: middle;
+    border-radius: 3px;
+}
+
 /* The chosen files, each with its own date box, under the file box of the upload form. */
 .photo-dates {
     list-style: none;

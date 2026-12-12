@@ -8,6 +8,7 @@ use SarrSelectReg\Core\Controller;
 use SarrSelectReg\Core\PageMeta;
 use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
+use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Settings\Setting;
 use SarrSelectReg\Stages\ApprovalRule;
@@ -35,12 +36,17 @@ final class PageController extends Controller
             array_map(static fn (array $entry): int => $entry['plant']->id, $plants)
         );
         $previewPlant = self::previewPlant($plants);
+        $newestGrowouts = $reader->newestGrowouts();
 
         return $this->render('pages/home', [
             'totals'         => $reader->totals(),
             'plants'         => $plants,
-            'newestGrowouts' => $reader->newestGrowouts(),
+            'newestGrowouts' => $newestGrowouts,
             'thumbs'         => $thumbs,
+            // The most voted photo everyone may see of each Growout and its plants (D176).
+            'growoutThumbs'  => $this->app->photoReader()->topOfGrowouts(
+                array_map(static fn (Growout $growout): int => $growout->id, $newestGrowouts)
+            ),
             // A signed-in member's own numbers ("Your registry"); null for a visitor.
             'member'         => $user === null ? null : $reader->memberSummary($user),
             // Requests and suggested corrections waiting for a decision (as the menu's

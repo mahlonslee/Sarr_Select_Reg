@@ -74,6 +74,11 @@ final class DirectionalCrossController extends Controller
             'thumbs'      => $this->app->photoReader()->topOfDirectionalCrosses(
                 array_map(static fn (array $row): int => $row['cross']->id, $found['rows'])
             ),
+            // Each parent's plant record's main photo, beside its name (D176).
+            'parentThumbs' => $this->app->photoReader()->mainOfParents(array_combine(
+                array_map(static fn (array $row): int => $row['cross']->id, $found['rows']),
+                array_map(static fn (array $row): array => $row['cross']->parentPlantIds(), $found['rows'])
+            )),
             'idMatches'   => $search->idMatchesOf($query),
             // Digits can name a plant too: the page offers the same search on /plants.
             'plantsToo'   => RecordIdSearch::from($query)?->covers(Plant::CODE_PREFIX) ?? false,

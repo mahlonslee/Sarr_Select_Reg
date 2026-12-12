@@ -197,6 +197,18 @@ final class Plant
     }
 
     /**
+     * The plant records whose photos stand for the two parents in a list
+     * (D176): [pod, pollen], null where no record is linked. The pollen side
+     * of a plant from a self is shown as "Self", with no record of its own (D98).
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    public function parentPlantIds(): array
+    {
+        return [$this->podParentPlantId(), $this->isFromSelf ? null : $this->pollenParentPlantId()];
+    }
+
+    /**
      * What a linked parent is to this plant, in words for a list of that
      * parent's offspring: 'pod parent', 'pollen parent', 'both parents', or
      * 'self-pollinated' for a plant from a self (D98), whose one parent it is.

@@ -15,6 +15,7 @@
  * @var list<array{plant: \SarrSelectReg\Plants\Plant, featured: bool}> $plants the newest plants, then the featured ones (HomeReader::newestAndFeatured())
  * @var list<\SarrSelectReg\Crosses\Growout>      $newestGrowouts the newest Growouts
  * @var array<int, \SarrSelectReg\Photos\Photo>   $thumbs         plant id => main photo
+ * @var array<int, \SarrSelectReg\Photos\Photo>   $growoutThumbs  Growout id => its top photo (PhotoReader::topOfGrowouts())
  * @var array{growing: int, openRequests: int}|null $member       the member's own numbers, or null for a visitor
  * @var int|null                 $reviewsWaiting stage requests and suggested corrections waiting for a decision (Moderators and Admins), or null
  */
@@ -108,11 +109,12 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                <tr><th>ID</th><th>Grower</th><th>Sown</th><th>Added</th></tr>
+                <tr><th class="table__thumb"><span class="visually-hidden">Photo</span></th><th>ID</th><th>Grower</th><th>Sown</th><th>Added</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($newestGrowouts as $growout): ?>
                     <tr>
+                        <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $growoutThumbs[$growout->id] ?? null]) ?></td>
                         <td class="nowrap"><a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a></td>
                         <td><?= $this->partial('partials/grower-name', ['id' => $growout->growerUserId, 'name' => $growout->grower()]) ?></td>
                         <td class="nowrap"><?= $this->e($growout->sownDate->format()) ?></td>
