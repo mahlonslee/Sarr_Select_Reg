@@ -112,6 +112,24 @@ abstract class ControllerTestCase extends FieldsTestCase
     }
 
     /**
+     * Send a request in a session that lasts from one request to the next, as
+     * a browser's does (send() starts a new one each time).
+     *
+     * @param array<string, mixed> $post
+     */
+    protected function sendWith(Session $session, string $method, string $path, array $post = []): Response
+    {
+        $app = new App($this->app()->config(), $this->db, $session);
+        if ($method === 'POST') {
+            $post[Csrf::FIELD_NAME] = $app->csrf()->token();
+        } else {
+            $post = [];
+        }
+
+        return $app->handle(new Request($method, $path, [], $post, [], '', false, ['User-Agent' => self::BROWSER]));
+    }
+
+    /**
      * A fresh App on the test database, with $user signed in (or nobody).
      *
      * @param array<string, mixed> $settings further parts of the configuration, by their top-level

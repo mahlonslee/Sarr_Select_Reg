@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Tests\Users;
 
 use SarrSelectReg\Core\App;
-use SarrSelectReg\Core\Csrf;
 use SarrSelectReg\Core\HttpException;
-use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\Session;
 use SarrSelectReg\Core\ValidationException;
@@ -280,24 +278,6 @@ final class TemporaryPasswordTest extends ControllerTestCase
     private function signIn(Session $session, string $password): Response
     {
         return $this->sendWith($session, 'POST', '/sign-in', ['email' => 'fay@example.org', 'password' => $password]);
-    }
-
-    /**
-     * Send a request in a session that lasts from one request to the next, as
-     * a browser's does (send() starts a new one each time).
-     *
-     * @param array<string, mixed> $post
-     */
-    private function sendWith(Session $session, string $method, string $path, array $post = []): Response
-    {
-        $app = new App($this->app()->config(), $this->db, $session);
-        if ($method === 'POST') {
-            $post[Csrf::FIELD_NAME] = $app->csrf()->token();
-        } else {
-            $post = [];
-        }
-
-        return $app->handle(new Request($method, $path, [], $post, [], '', false, ['User-Agent' => self::BROWSER]));
     }
 
     /** @return list<array<string, mixed>> the change log's entries about accounts made by these tests' actions */
