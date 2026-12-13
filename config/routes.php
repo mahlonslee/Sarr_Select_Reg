@@ -45,6 +45,7 @@ return static function (Router $router): void {
     // Public information pages.
     $router->get('/', [PageController::class, 'home']);
     $router->get('/about', [PageController::class, 'about']);
+    $router->get('/privacy', [PageController::class, 'privacy']);
 
     // Signing in and out, registering.
     $router->get('/sign-in', [AccountController::class, 'signInForm']);
@@ -203,6 +204,7 @@ return static function (Router $router): void {
     $router->post('/admin/users/{id}/approve', [UserAdminController::class, 'approve']);
     $router->post('/admin/users/{id}/decline', [UserAdminController::class, 'decline']);
     $router->post('/admin/users/{id}/temporary-password', [UserAdminController::class, 'temporaryPassword']);
+    $router->post('/admin/users/{id}/close', [UserAdminController::class, 'close']);
 
     // Admin: the change log, every entry. The history of one record is for
     // Moderators too, so it is not under /admin; {kind} is the kind of record

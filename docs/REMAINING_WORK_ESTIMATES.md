@@ -108,7 +108,7 @@ Best done **when no other job is changing the same files**: before the import, o
 | # | What | Est. | Owner input |
 |---|---|---|---|
 | 5a | `tools\backup.php restore <name> --to=<folder>`: restore a backup to a folder, with tests. **Done 2026-12-10, about 3 points** (`agent-reports/2026-12-10-5a.md`) | 3–4 | yes |
-| 5b | Waiting accounts pile up and a declined address is kept forever: an Admin "clear old waiting accounts" action and a time limit for declined addresses | 2–3 | how long to keep them |
+| 5b | ~~Waiting accounts pile up and a declined address is kept forever~~ **Done 2026-12-13 (D186):** declined accounts cleared after 6 months, waiting ones after 60 days | 2–3 | answered |
 | 5c | Make all line endings one way (LF, as the rule says), with a test that keeps them so. **Done 2026-12-10, under 1 point** (`agent-reports/2026-12-10-line-endings.md`) | 1–2 | yes |
 | 5d | A database integrity check (orphaned photos, broken links between records), read-only, run as a tool | 4–6 | approved 2026-12-10 (D161); now 8d, done 2026-12-10 |
 | 5e | Delete the restore-rehearsal folder and the paused scheduled task | no cost | the owner does it, or says yes |
@@ -122,9 +122,9 @@ None of this is needed while the site stays on this PC.
 | 6a | The owner reads `HOSTING_CHECKLIST.md` and answers its section 3 | no usage | decisions |
 | 6b | **Done 2026-12-13 (D179), off unless switched on.** `http` to `https` redirect in the site itself (else at the host) | 1–2 | which |
 | 6c | **Done 2026-12-13 (D179).** A start-up check of `proxy.trusted_addresses` | 1–2 | yes |
-| 6d | Email of any kind (address check, notices, reset links): a mail setting, a sender class, templates, tests | 10–15 | whether and which |
+| 6d | Email of any kind (address check, notices, reset links): a mail setting, a sender class, templates, tests. The texts are agreed (`EMAIL_TEXTS.md`, D186) | 10–15 | when, and a mail service |
 | 6e | Off-site backups: depends on the host chosen | 2–5 | the host |
-| 6f | Privacy page, problem-report route, a second Admin | 2–4 | words and choices |
+| 6f | Privacy page (**done 2026-12-13, D186**, with closing an account), problem-report route, a second Admin | 1–3 | the contact route and the second Admin |
 
 ## 7. Decisions to confirm (no building; the owner reads)
 

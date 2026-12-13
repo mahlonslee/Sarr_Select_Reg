@@ -13,6 +13,7 @@ use SarrSelectReg\Settings\Setting;
 use SarrSelectReg\Settings\SettingsAdminService;
 use SarrSelectReg\Settings\SettingsRepository;
 use SarrSelectReg\Users\AccountPreferenceService;
+use SarrSelectReg\Users\AccountRetention;
 use SarrSelectReg\Users\AccountService;
 use SarrSelectReg\Users\MemberVisitRepository;
 use SarrSelectReg\Users\MemberVisits;
@@ -89,6 +90,12 @@ trait AccountWiring
     public function userAdminService(): UserAdminService
     {
         return new UserAdminService($this->db(), $this->users(), $this->requestCloser(), $this->changeLog());
+    }
+
+    /** How long accounts never let in are kept, and their clearing (D186). */
+    public function accountRetention(): AccountRetention
+    {
+        return new AccountRetention($this->db(), $this->users(), $this->changeLog());
     }
 
     /** When each member was last on the site, for the "new" tag on photos (D182). */

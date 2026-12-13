@@ -191,6 +191,11 @@ $count = static fn (int $number, string $one, string $many): string => $number .
         <dd>Records are not deleted: a plant record that is removed or merged keeps its ID, so its
             history and its links survive. Changes to shared records are logged.</dd>
     </dl>
+    <?php /* D186: the full page. */ ?>
+    <p>
+        The <a href="<?= $this->e($this->url('/privacy')) ?>">Privacy</a> page says what the site
+        keeps about you, for how long, and how to close your account.
+    </p>
 </section>
 
 <section class="card">

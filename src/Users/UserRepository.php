@@ -136,13 +136,17 @@ final class UserRepository
 
     /**
      * The accounts that stand one way with the Admins (waiting, declined),
-     * the one that registered first at the top.
+     * the one that registered first at the top. An account whose details
+     * have been cleared (D186) is left out: there is nothing left to decide.
      *
      * @return list<User>
      */
     public function withApproval(Approval $approval): array
     {
-        $rows = $this->db->fetchAll('SELECT * FROM users WHERE approval = ? ORDER BY created_at, id', [$approval->value]);
+        $rows = $this->db->fetchAll(
+            'SELECT * FROM users WHERE approval = ? AND erased_at IS NULL ORDER BY created_at, id',
+            [$approval->value]
+        );
 
         return array_map([User::class, 'fromRow'], $rows);
     }
@@ -179,6 +183,70 @@ final class UserRepository
     {
         $changes['updated_at'] = Clock::now();
         $this->db->updateById('users', $id, $changes);
+    }
+
+    /**
+     * Save where an account stands with the Admins, and when that was decided
+     * (approval_changed_at, from which a declined account's time runs, D186).
+     */
+    public function setApproval(int $id, Approval $approval): void
+    {
+        $this->update($id, ['approval' => $approval->value, 'approval_changed_at' => Clock::now()]);
+    }
+
+    /**
+     * The ids of the accounts never let in whose time is up (D186): declined
+     * before $declinedBefore, or still waiting after registering before
+     * $waitingBefore. Accounts already cleared are left out.
+     *
+     * @param string $declinedBefore a UTC time in the database's format
+     * @param string $waitingBefore  the same
+     * @return list<int>
+     */
+    public function idsPastRetention(string $declinedBefore, string $waitingBefore): array
+    {
+        return array_map('intval', $this->db->fetchColumn(
+            'SELECT id FROM users
+              WHERE erased_at IS NULL
+                AND ((approval = ? AND approval_changed_at < ?) OR (approval = ? AND created_at < ?))
+              ORDER BY id',
+            [Approval::Declined->value, $declinedBefore, Approval::Waiting->value, $waitingBefore]
+        ));
+    }
+
+    /**
+     * Delete an account's personal details, keeping its row (D186): the
+     * change log and the member's records point at it by its number.
+     *
+     * The name becomes $name; the email address becomes one that cannot
+     * receive mail (".invalid" is reserved for that, RFC 2606), so the real
+     * address may register again; the password becomes the hash of random
+     * bytes nobody knows; where they grow, their zone and time zone are
+     * emptied; the account is taken off the Growers list; and every
+     * sign-in it has ends (session_epoch). The time is kept in erased_at.
+     * When the member last visited is deleted too.
+     *
+     * The caller decides what else changes (approval, blocked) and logs it.
+     */
+    public function erase(int $id, string $name): void
+    {
+        $this->db->run(
+            'UPDATE users
+                SET display_name = ?, email = ?, password_hash = ?,
+                    location = NULL, show_location = 0, growing_zone = NULL, time_zone = NULL,
+                    list_on_growers = 0, must_change_password = 0, session_epoch = session_epoch + 1,
+                    erased_at = ?, updated_at = ?
+              WHERE id = ?',
+            [
+                $name,
+                'erased-' . $id . '@erased.invalid',
+                password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),
+                Clock::now(),
+                Clock::now(),
+                $id,
+            ]
+        );
+        $this->db->run('DELETE FROM member_visits WHERE user_id = ?', [$id]);
     }
 
     public function recordSignIn(int $id): void

@@ -13,8 +13,9 @@ use SarrSelectReg\Stages\RequestCloser;
 /**
  * What an Admin can do to other people's accounts: change their role, block
  * and unblock them, issue a temporary password for a member who has
- * forgotten theirs, and approve or decline a new account that waits (D148).
- * Every action is recorded in the change log.
+ * forgotten theirs, approve or decline a new account that waits (D148), and
+ * close an account at its member's request (D186). Every action is recorded
+ * in the change log.
  *
  * Rules:
  * - Only Admins may use these actions.
@@ -32,6 +33,11 @@ use SarrSelectReg\Stages\RequestCloser;
  *   suggestions about an ICPS designation are closed, and a first approval
  *   they gave on a request still waiting for its second lapses (D123). A
  *   Moderator made an Admin, or an Admin made a Moderator, keeps both.
+ * - Closing an account (D186) deletes its personal details and blocks it for
+ *   good, with what blocking closes; it cannot be undone, and a closed
+ *   account cannot be unblocked or given a role. Not for an Admin (make them
+ *   a Moderator or Grower first) nor for an account never let in, which is
+ *   declined instead and cleared in time (AccountRetention).
  */
 final class UserAdminService
 {
@@ -48,6 +54,15 @@ final class UserAdminService
     public const APPROVAL_LAPSED_ROLE_NOTE = 'The first approver is no longer a Moderator';
     public const APPROVAL_LAPSED_BLOCK_NOTE = "The first approver's account was blocked";
 
+    /** The note on what blocking closes when the account was closed instead (D186). */
+    public const CLOSED_NOTE = "The member's account was closed";
+
+    /** The name a closed account is shown under on its records (D186). */
+    public const CLOSED_NAME = 'Former member';
+
+    /** The reason kept for a closed account, shown on Admin > Users. */
+    public const CLOSED_REASON = "Account closed at the member's request";
+
     /** The change log's action for a temporary password issued by an Admin (D146). */
     public const TEMPORARY_PASSWORD_ACTION = 'temporary_password';
 
@@ -63,6 +78,7 @@ final class UserAdminService
     {
         $target = $this->target($actor, $targetId);
         $this->requireApproved($target);
+        $this->requireNotErased($target);
 
         if ($target->role !== $newRole) {
             $this->db->transaction(function () use ($actor, $target, $newRole): void {
@@ -84,6 +100,7 @@ final class UserAdminService
     {
         $target = $this->target($actor, $targetId);
         $this->requireApproved($target);
+        $this->requireNotErased($target);
         $reason = trim($reason);
 
         if ($target->isAdmin()) {
@@ -107,6 +124,7 @@ final class UserAdminService
     public function unblock(User $actor, int $targetId): User
     {
         $target = $this->target($actor, $targetId);
+        $this->requireNotErased($target);
 
         $this->users->update($target->id, ['is_blocked' => 0, 'blocked_reason' => null]);
         $this->changeLog->record($actor->id, 'unblock', 'user', $target->id, 'is_blocked', '1', '0');
@@ -122,6 +140,7 @@ final class UserAdminService
     public function approve(User $actor, int $targetId): User
     {
         $target = $this->target($actor, $targetId, 'Your own account is approved already.');
+        $this->requireNotErased($target);
 
         if ($target->isApproved()) {
             throw new ValidationException(['form' => $target->displayName . "'s account is approved already."]);
@@ -153,8 +172,50 @@ final class UserAdminService
     private function setApproval(User $actor, User $target, Approval $approval, string $action): User
     {
         $this->db->transaction(function () use ($actor, $target, $approval, $action): void {
-            $this->users->update($target->id, ['approval' => $approval->value]);
+            $this->users->setApproval($target->id, $approval);
             $this->changeLog->record($actor->id, $action, 'user', $target->id, 'approval', $target->approval->value, $approval->value);
+        });
+
+        return $this->users->findById($target->id);
+    }
+
+    /**
+     * Close an account at its member's request (D186). The member asks an
+     * Admin, who does it here; it cannot be undone. In one transaction:
+     * - the account's personal details are deleted (UserRepository::erase()):
+     *   its name becomes CLOSED_NAME on every record it added, its email
+     *   address and password go, and every sign-in it has ends;
+     * - the change log's copies of its earlier names, addresses, location
+     *   and zone are emptied (ChangeLog::forgetAccountDetails());
+     * - it is blocked, with CLOSED_REASON, and what blocking closes is closed
+     *   with CLOSED_NOTE: its open requests and corrections, and a first
+     *   approval it gave (D109, D123, D162 (8)).
+     *
+     * What the member added stays, as every record does (other growers'
+     * records depend on it): crosses, plants, holdings, reports and photos.
+     * A name drawn onto a photo stays in the picture; the photo can be taken
+     * down if the member asks.
+     */
+    public function close(User $actor, int $targetId): User
+    {
+        $target = $this->target($actor, $targetId, 'You cannot close your own account here. Ask another Admin.');
+        $this->requireNotErased($target);
+
+        if ($target->isAdmin()) {
+            throw new ValidationException(['form' => 'An Admin account cannot be closed. Change their role first.']);
+        }
+        if (!$target->isApproved()) {
+            throw new ValidationException(['form' => 'This account was never let in. Decline it instead: its details are deleted after ' . AccountRetention::DECLINED_KEPT . '.']);
+        }
+
+        $this->db->transaction(function () use ($actor, $target): void {
+            $this->users->erase($target->id, self::CLOSED_NAME);
+            $this->users->update($target->id, ['is_blocked' => 1, 'blocked_reason' => self::CLOSED_REASON]);
+            $this->changeLog->forgetAccountDetails($target->id);
+            $this->changeLog->record($actor->id, 'close', 'user', $target->id);
+            $this->requestCloser->forRequester($target->id, $actor->id, self::CLOSED_NOTE);
+            $this->requestCloser->correctionsBy($target->id, $actor->id, self::CLOSED_NOTE);
+            $this->requestCloser->firstApprovalsOf($target->id, $actor->id, self::CLOSED_NOTE);
         });
 
         return $this->users->findById($target->id);
@@ -186,6 +247,7 @@ final class UserAdminService
     {
         $target = $this->target($actor, $targetId, 'You cannot issue a temporary password for your own account. Change your password on the My account page.');
 
+        $this->requireNotErased($target);
         if ($target->isBlocked) {
             throw new ValidationException(['form' => 'A blocked account cannot sign in. Unblock it first, then issue the temporary password.']);
         }
@@ -218,6 +280,14 @@ final class UserAdminService
     {
         if (!$target->isApproved()) {
             throw new ValidationException(['form' => $target->displayName . "'s account has not been approved. Approve it first, or decline it."]);
+        }
+    }
+
+    /** Refuse any change to an account whose details were deleted (D186): it is closed for good. */
+    private function requireNotErased(User $target): void
+    {
+        if ($target->isErased()) {
+            throw new ValidationException(['form' => 'This account was closed and its details deleted. It cannot be changed or opened again.']);
         }
     }
 

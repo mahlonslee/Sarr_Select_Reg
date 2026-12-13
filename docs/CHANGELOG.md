@@ -3,6 +3,30 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — Privacy page, account retention, closing an account (D186)
+
+The owner accepted the drafts of `plans/drafts-email-privacy-retention.md` as written ("accept
+your default for now"). **One migration, `0050` (`users.approval_changed_at`, `users.erased_at`):
+run `tools\migrate.php` on the owner's copy.**
+
+- **Privacy page** at `/privacy` (`PageController::privacy()`, `templates/pages/privacy.php`):
+  what a visitor and a member leave with the site, who sees it, how long it is kept, and how to
+  close an account. Linked from every page's footer and from About. Quotes the periods from the
+  code; says it is not legal advice.
+- **Accounts never let in are cleared** (`Users\AccountRetention`): a declined account 6 months
+  after the decline, a waiting one 60 days after registering. Its name, email address and
+  password are deleted and the address may register again. Runs when an Admin opens Admin >
+  Users, which now shows a "Cleared on" date in the Waiting and Declined lists.
+- **Close account** on Admin > Users (`UserAdminService::close()`, `POST /admin/users/{id}/close`),
+  for a member who asks: name, email, password, location and zone deleted, blocked for good,
+  records kept under "Former member". The change log's copies of the old details are emptied
+  (`ChangeLog::forgetAccountDetails()`, the one edit of a log row).
+- **Email texts** for when the site sends email are in `docs/EMAIL_TEXTS.md`; the site still
+  sends none.
+- Tests: `tests/Users/AccountRetentionTest.php`, `tests/Users/CloseAccountTest.php`,
+  `tests/Pages/PrivacyPageTest.php`; `/privacy` added to the visitor pages of
+  `tests/Pages/AccessibilityTest.php`.
+
 ## 2026-12-13 — Wave 4a: the browser review's fixes (D180 to D185)
 
 The 33 accepted findings of the browser review (`agent-reports/2026-12-13-wave3-W3.md`; plan

@@ -35,7 +35,11 @@ final class User
         /** Whether an Admin has let the account in; only an approved account can sign in (D147, D148). */
         public readonly Approval $approval = Approval::Approved,
         /** False when the member has switched off "List me on the Growers page" (D149 choice 5); the page has further rules (Growers\GrowerRepository). */
-        public readonly bool $listOnGrowers = true
+        public readonly bool $listOnGrowers = true,
+        /** When the site deleted the account's personal details (D186), or null; see isErased(). */
+        public readonly ?string $erasedAt = null,
+        /** When an Admin last approved or declined the account, or null; a declined account's time runs from it (D186). */
+        public readonly ?string $approvalChangedAt = null
     ) {
     }
 
@@ -59,7 +63,9 @@ final class User
             (bool) ($row['must_change_password'] ?? false),
             (int) ($row['session_epoch'] ?? 0),
             Approval::from((string) ($row['approval'] ?? Approval::Approved->value)),
-            (bool) ($row['list_on_growers'] ?? true)
+            (bool) ($row['list_on_growers'] ?? true),
+            isset($row['erased_at']) ? (string) $row['erased_at'] : null,
+            isset($row['approval_changed_at']) ? (string) $row['approval_changed_at'] : null
         );
     }
 
@@ -71,6 +77,17 @@ final class User
     public function isApproved(): bool
     {
         return $this->approval === Approval::Approved;
+    }
+
+    /**
+     * True when the site has deleted the account's personal details (D186):
+     * a declined or waiting account cleared after its time (AccountRetention),
+     * or an account closed at its member's request (UserAdminService::close()).
+     * Such an account can never sign in again.
+     */
+    public function isErased(): bool
+    {
+        return $this->erasedAt !== null;
     }
 
     /**

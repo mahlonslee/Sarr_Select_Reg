@@ -88,7 +88,8 @@ use SarrSelectReg\Pages\Navigation;
 <footer class="site-footer">
     <p>
         <?= $this->e($siteName) ?> · a community record of <em>Sarracenia</em> in cultivation ·
-        <a href="<?= $this->e($this->url('/about')) ?>">About</a>
+        <a href="<?= $this->e($this->url('/about')) ?>">About</a> ·
+        <a href="<?= $this->e($this->url('/privacy')) ?>">Privacy</a>
     </p>
 </footer>
 </body>
