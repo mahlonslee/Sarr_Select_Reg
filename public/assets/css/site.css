@@ -1900,18 +1900,22 @@ select.input--short {
     }
 
     /* Lists in blocks (.list-blocks): the Crosses and Growers lists (D181,
-       W3-10). On a phone each row is a block, as in the Plants list: the cell
-       that names the row (.list-blocks__title) first and in bold, then one
-       cell under another, each with its column's name in front of it
+       W3-10), and the tables of the record pages and My collection (D188,
+       R2-7, R2-8). On a phone each row is a block, as in the Plants list: the
+       cell that names the row (.list-blocks__title) first and in bold, then
+       one cell under another, each with its column's name in front of it
        (data-label), since the headings are no longer above it. The numbers
-       (.list-blocks__count) share one line. A cell with only a dash
-       (.list-blocks__empty) and a column the record's own page has
-       (.list-blocks__lesser) are left out. The sortable headings stand as one
-       line of links above the list, so it can still be sorted (D178); the
-       others are hidden from view but still read out.
+       and short dates (.list-blocks__count) share one line. A cell with only
+       a dash (.list-blocks__empty) and a column the record's own page has
+       (.list-blocks__lesser) are left out. A row's main link, when it is not
+       the title (.list-blocks__main: "My record" on My collection), stands at
+       the end of the title's line. The sortable headings stand as one line of
+       links above the list, so it can still be sorted (D178); the others are
+       hidden from view but still read out.
 
-       .list-blocks--thumb (the Crosses list) has a photo in its first cell:
-       it takes a column of its own, on the left, beside the rest. */
+       .list-blocks--thumb (the Crosses list, the cross pages' tables, My
+       collection) has a photo in its first cell: it takes a column of its
+       own, on the left, beside the rest. */
 
     /* Undo the wide table's sideways scroll (above): the same weight of
        selector, later in the file. */
@@ -1949,6 +1953,12 @@ select.input--short {
         clip: rect(0 0 0 0);
     }
 
+    /* A table that cannot be sorted (a record page's) has no line of
+       headings to leave room under. */
+    .list-blocks thead tr:not(:has(.table__sortable)) {
+        padding: 0;
+    }
+
     .list-blocks,
     .list-blocks tbody {
         display: block;
@@ -1972,12 +1982,38 @@ select.input--short {
         border-bottom: 0;
     }
 
+    /* A short date may wrap here (on a wide screen its column keeps it on
+       one line, .nowrap), so two of them fit beside a photo. */
     .list-blocks td.list-blocks__count {
+        flex: 0 0 auto;
+        white-space: normal;
+    }
+
+    /* The title comes first even when its column is not the first one (a
+       grower's "Records added" starts with the kind). */
+    .list-blocks td.list-blocks__title {
+        order: -2;
+        font-weight: 600;
+    }
+
+    .list-blocks td.list-blocks__main {
+        order: -1;
+        flex: 0 0 auto;
+        margin-left: auto;
+        font-weight: 600;
+    }
+
+    /* A main link shares the title's line, so the title takes only its own
+       width there. */
+    .list-blocks tr:has(.list-blocks__main) td.list-blocks__title {
         flex: 0 0 auto;
     }
 
-    .list-blocks td.list-blocks__title {
-        font-weight: 600;
+    /* A link standing alone is at least 24 px tall to tap (WCAG 2.5.8). */
+    .list-blocks td.list-blocks__main a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
     }
 
     .list-blocks td[data-label]::before {
@@ -2011,6 +2047,24 @@ select.input--short {
 
     .list-blocks--thumb td.list-blocks__count {
         grid-column: auto;
+    }
+
+    /* The first number of a line starts beside the photo, never under it,
+       when the block is taller than the photo's four rows. */
+    .list-blocks--thumb td:not(.list-blocks__count) + td.list-blocks__count {
+        grid-column-start: 2;
+    }
+
+    /* Beside the photo the title's line is one cell across the block; the
+       main link sits at the end of that same line. */
+    .list-blocks--thumb tr:has(.list-blocks__main) td.list-blocks__title {
+        grid-row: 1;
+    }
+
+    .list-blocks--thumb td.list-blocks__main {
+        grid-column: 2 / -1;
+        grid-row: 1;
+        justify-self: end;
     }
 }
 

@@ -10,6 +10,8 @@
  * @var string                   $action   where the form is sent
  * @var string                   $backPath the page the photos will be shown on
  * @var string                   $about    what the photos are added to, e.g. "SARR-000017 · Big Red"
+ * @var \SarrSelectReg\Collections\GrowerCopy|null $copy the collection record they are added to, or null
+ * @var \SarrSelectReg\Users\User|null $currentUser (shared) the signed-in member, or null
  * @var list<\SarrSelectReg\Collections\GrowerCopyClone> $clones
  * @var array<string, mixed>     $input
  * @var array<string, string>    $errors
@@ -18,9 +20,11 @@
  */
 $megabytes = (int) ($maxBytes / 1024 / 1024);
 ?>
-<?= $this->partial('partials/breadcrumb', ['crumbs' => [
-    ['label' => $about, 'path' => $backPath],
-]]) ?>
+<?php // A collection record's photos: the trail of its other pages (R2-19). ?>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $copy !== null
+    ? \SarrSelectReg\Collections\CopyBreadcrumb::throughRecord($copy, $currentUser?->id)
+    : [['label' => $about, 'path' => $backPath]],
+]) ?>
 <h1>Add photos</h1>
 
 <section class="card">

@@ -32,6 +32,8 @@
  * @var string|null                                 $reportAddPath where the viewer adds one, or null
  */
 
+use SarrSelectReg\Core\Text;
+
 $alive = $growout->aliveNow();
 $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
 ?>
@@ -58,14 +60,14 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
         <dt>Sown</dt>
         <dd><?= $this->e($growout->sownDate->format()) ?></dd>
         <dt>Seeds sown</dt>
-        <dd><?= $growout->seedsSown !== null ? $this->e((string) $growout->seedsSown) : '<span class="muted">Not counted</span>' ?></dd>
+        <dd><?= $growout->seedsSown !== null ? $this->e(Text::number($growout->seedsSown)) : '<span class="muted">Not counted</span>' ?></dd>
         <dt>Germinated</dt>
-        <dd><?= $growout->germinated !== null ? $this->e((string) $growout->germinated) : '<span class="muted">Not counted</span>' ?></dd>
+        <dd><?= $growout->germinated !== null ? $this->e(Text::number($growout->germinated)) : '<span class="muted">Not counted</span>' ?></dd>
         <dt>Lost</dt>
-        <dd><?= $this->e((string) $growout->totalLost) ?></dd>
+        <dd><?= $this->e(Text::number($growout->totalLost)) ?></dd>
         <?php if ($alive !== null): ?>
             <dt>Alive now</dt>
-            <dd><?= $this->e((string) $alive) ?></dd>
+            <dd><?= $this->e(Text::number($alive)) ?></dd>
         <?php endif; ?>
         <dt>Added by</dt>
         <dd><?= $this->partial('partials/grower-name', ['id' => $growout->createdBy, 'name' => $growout->createdByName]) ?>, <?= $this->e($this->localDate($growout->createdAt)) ?></dd>
@@ -103,7 +105,7 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
     <p class="muted">
         A seedling worth following gets its own Individual Plant Record, with a permanent SARR- ID.
         <?php if ($growout->germinated !== null): ?>
-            <?= $this->e((string) $morePlants->total) ?> of the <?= $this->e((string) $growout->germinated) ?> that germinated
+            <?= $this->e(Text::number($morePlants->total)) ?> of the <?= $this->e(Text::number($growout->germinated)) ?> that germinated
             <?= $morePlants->total === 1 ? 'has' : 'have' ?> a record.
         <?php endif; ?>
     </p>
@@ -111,22 +113,27 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
         <p class="muted">None yet.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each plant is a block (R2-7, D188); who added it is on its own page. ?>
+            <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
                         <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
-                        <th>ID</th><th>Name</th><th>Stage</th><th>Picked out</th><th>Added by</th>
+                        <th>ID</th><th>Name</th><th>Stage</th><th>Picked out</th><th class="list-blocks__lesser">Added by</th>
                     </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($plants as $plant): ?>
                     <tr>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $plantThumbs[$plant->id] ?? null]) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a></td>
-                        <td><?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">—</span>' ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a></td>
+                        <td<?= $plant->name === null ? ' class="list-blocks__empty"' : '' ?>><?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">—</span>' ?></td>
                         <td><span class="stage-pill stage-pill--<?= $plant->stage->rank() ?>"><?= $this->e($plant->stage->label()) ?></span></td>
-                        <td class="nowrap"><?= $plant->pickedDate !== null ? $this->e($plant->pickedDate->format()) : '<span class="muted">—</span>' ?></td>
-                        <td><?= $this->partial('partials/grower-name', ['id' => $plant->createdBy, 'name' => $plant->createdByName]) ?>, <?= $this->e($this->localDate($plant->createdAt)) ?></td>
+                        <?php if ($plant->pickedDate !== null): ?>
+                            <td class="nowrap" data-label="Picked out"><?= $this->e($plant->pickedDate->format()) ?></td>
+                        <?php else: ?>
+                            <td class="list-blocks__empty"><span class="muted">—</span></td>
+                        <?php endif; ?>
+                        <td class="list-blocks__lesser"><?= $this->partial('partials/grower-name', ['id' => $plant->createdBy, 'name' => $plant->createdByName]) ?>, <?= $this->e($this->localDate($plant->createdAt)) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -146,18 +153,20 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
         <p class="muted">None recorded.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each entry is a block, the strike-out form across its width (R2-7, D188). ?>
+            <table class="table list-blocks">
                 <thead>
                     <tr><th>Date</th><th>Lost</th><th>Note</th><th>Added by</th><th>Struck out</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($losses as $loss): ?>
                     <tr class="loss-row<?= $loss->isStruck() ? ' loss-row--struck' : '' ?>">
-                        <td class="nowrap loss-row__value"><?= $this->e($loss->date->format()) ?></td>
-                        <td class="loss-row__value"><?= $this->e((string) $loss->lost) ?></td>
-                        <td class="loss-row__value"><?= $loss->note !== null ? $this->e($loss->note) : '<span class="muted">—</span>' ?></td>
-                        <td><?= $this->e($loss->createdByName) ?>, <?= $this->e($this->localDate($loss->createdAt)) ?></td>
-                        <td>
+                        <td class="nowrap loss-row__value list-blocks__title"><?= $this->e($loss->date->format()) ?></td>
+                        <td class="loss-row__value list-blocks__count" data-label="Lost"><?= $this->e(Text::number($loss->lost)) ?></td>
+                        <td class="loss-row__value<?= $loss->note === null ? ' list-blocks__empty' : '' ?>"><?= $loss->note !== null ? $this->e($loss->note) : '<span class="muted">—</span>' ?></td>
+                        <td data-label="Added by"><?= $this->e($loss->createdByName) ?>, <?= $this->e($this->localDate($loss->createdAt)) ?></td>
+                        <?php // On a phone: the label only before a strike-out, the form alone, a dash left out. ?>
+                        <td<?= $loss->isStruck() ? ' data-label="Struck out"' : (!$canStrike ? ' class="list-blocks__empty"' : '') ?>>
                             <?php if ($loss->isStruck()): ?>
                                 <?= $this->e((string) $loss->struckByName) ?>, <?= $this->e($this->localDate($loss->struckAt)) ?>:
                                 <?= $this->e((string) $loss->struckReason) ?>

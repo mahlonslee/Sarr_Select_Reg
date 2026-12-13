@@ -23,6 +23,8 @@
  * @var bool                                           $isOwnPage   the viewer is this grower
  * @var bool                                           $seesPrivate the viewer is this grower, a Moderator or an Admin
  */
+
+use SarrSelectReg\Core\Text;
 ?>
 <?= $this->partial('partials/breadcrumb', ['crumbs' => [
     ['label' => 'Growers', 'path' => '/growers'],
@@ -42,13 +44,13 @@
         <dt>Joined</dt>
         <dd><?= $this->e($grower->joinedMonth()) ?></dd>
         <dt>Records added</dt>
-        <dd><?= $this->e(number_format($grower->records)) ?></dd>
+        <dd><?= $this->e(Text::number($grower->records)) ?></dd>
         <dt>Plants held</dt>
-        <dd><?= $this->e(number_format($grower->holdings)) ?></dd>
+        <dd><?= $this->e(Text::number($grower->holdings)) ?></dd>
         <dt>Reports</dt>
-        <dd><?= $this->e(number_format($grower->reports)) ?></dd>
+        <dd><?= $this->e(Text::number($grower->reports)) ?></dd>
         <dt>Photos</dt>
-        <dd><?= $this->e(number_format($grower->photos)) ?></dd>
+        <dd><?= $this->e(Text::number($grower->photos)) ?></dd>
     </dl>
     <p class="muted small">
         Counted and listed here: the crosses, Growouts and plant records this member added, the plants they hold
@@ -68,7 +70,8 @@
         <h2>Records added</h2>
         <p class="muted">The crosses, Growouts and plant records this member entered, newest first.</p>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each record is a block, its ID first (R2-7, D188). ?>
+            <table class="table list-blocks">
                 <thead>
                     <tr><th>Kind</th><th>ID</th><th>What</th><th>Added</th></tr>
                 </thead>
@@ -76,9 +79,9 @@
                 <?php foreach ($records as $record): ?>
                     <tr>
                         <td class="nowrap"><?= $this->e($record->kind->label()) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($record->path())) ?>"><?= $this->e($record->code()) ?></a></td>
-                        <td><?= $record->description !== null ? $this->e($record->description) : '<span class="muted">—</span>' ?></td>
-                        <td class="nowrap"><?= $this->e($this->localDate($record->createdAt)) ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($record->path())) ?>"><?= $this->e($record->code()) ?></a></td>
+                        <td<?= $record->description === null ? ' class="list-blocks__empty"' : '' ?>><?= $record->description !== null ? $this->e($record->description) : '<span class="muted">—</span>' ?></td>
+                        <td class="nowrap" data-label="Added"><?= $this->e($this->localDate($record->createdAt)) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -93,17 +96,18 @@
         <h2>Plants held</h2>
         <p class="muted">The plants this member grows now and shows their name on, by plant ID.</p>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each plant is a block, "Their record" beside its ID (R2-7, D188). ?>
+            <table class="table list-blocks">
                 <thead>
                     <tr><th>Plant</th><th>Name</th><th>Stage</th><th>In their collection</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($plants as $copy): ?>
                     <tr>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($copy->plantPath())) ?>"><?= $this->e($copy->plantCode()) ?></a></td>
-                        <td><?= $copy->plantName !== null ? $this->e($copy->plantName) : '<span class="muted">—</span>' ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($copy->plantPath())) ?>"><?= $this->e($copy->plantCode()) ?></a></td>
+                        <td<?= $copy->plantName === null ? ' class="list-blocks__empty"' : '' ?>><?= $copy->plantName !== null ? $this->e($copy->plantName) : '<span class="muted">—</span>' ?></td>
                         <td><span class="stage-pill stage-pill--<?= $copy->plantStage->rank() ?>"><?= $this->e($copy->plantStage->label()) ?></span></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($copy->path())) ?>" aria-label="Their record of <?= $this->e($copy->plantCode()) ?>">Their record</a></td>
+                        <td class="nowrap list-blocks__main"><a href="<?= $this->e($this->url($copy->path())) ?>" aria-label="Their record of <?= $this->e($copy->plantCode()) ?>">Their record</a></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

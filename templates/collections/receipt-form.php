@@ -13,15 +13,14 @@
  * @var array<string, mixed>                           $old      the values in form shape
  * @var array<string, string>                          $errors
  * @var array<string, string>                          $receivedAsChoices the "Received as" choices, key => label
+ * @var \SarrSelectReg\Users\User|null                      $currentUser (shared) the signed-in member, or null
  */
+
+use SarrSelectReg\Collections\CopyBreadcrumb;
 
 $action = $receipt === null ? $copy->path() . '/receipts/new' : $receipt->path() . '/edit';
 ?>
-<?= $this->partial('partials/breadcrumb', ['crumbs' => [
-    ['label' => 'Plants', 'path' => '/plants'],
-    ['label' => $copy->plantCode(), 'path' => $copy->plantPath()],
-    ['label' => 'Collection record', 'path' => $copy->path()],
-]]) ?>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => CopyBreadcrumb::throughRecord($copy, $currentUser?->id)]) ?>
 <h1>
     <?= $receipt === null ? 'Add a later receipt' : 'Change a later receipt' ?>:
     <?= $this->e($copy->plantCode()) ?><?= $copy->plantName !== null ? ' · ' . $this->e($copy->plantName) : '' ?>
