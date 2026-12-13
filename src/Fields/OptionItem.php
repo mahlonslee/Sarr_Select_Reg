@@ -13,6 +13,9 @@ namespace SarrSelectReg\Fields;
  *
  * $inheritance is set only on a choice of the trait list: how the trait is
  * inherited, a Plants\TraitInheritance value (option_items.inheritance, 0046).
+ *
+ * $description is a sentence about the choice (option_items.description,
+ * 0051), kept for the trait list and shown on a plant's Traits card.
  */
 final class OptionItem
 {
@@ -24,7 +27,8 @@ final class OptionItem
         public readonly int $sortOrder,
         public readonly bool $isActive,
         public readonly ?string $systemKey = null,
-        public readonly ?string $inheritance = null
+        public readonly ?string $inheritance = null,
+        public readonly ?string $description = null
     ) {
     }
 
@@ -39,7 +43,8 @@ final class OptionItem
             (int) $row['sort_order'],
             (bool) $row['is_active'],
             isset($row['system_key']) ? (string) $row['system_key'] : null,
-            isset($row['inheritance']) ? (string) $row['inheritance'] : null
+            isset($row['inheritance']) ? (string) $row['inheritance'] : null,
+            isset($row['description']) && $row['description'] !== '' ? (string) $row['description'] : null
         );
     }
 }

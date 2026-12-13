@@ -157,7 +157,7 @@ final class SearchSuggestTest extends ControllerTestCase
     private function plant(string $name): Plant
     {
         return $this->app()->plantService()->createDirect($this->grower, [
-            'no_cross' => true, 'name' => $name, 'makeup' => ['class' => '', 'share' => []], 'traits' => [],
+            'no_cross' => true, 'name' => $name, 'makeup' => ['class' => '', 'rows' => []], 'traits' => [],
         ], []);
     }
 

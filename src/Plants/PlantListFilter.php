@@ -13,11 +13,12 @@ use SarrSelectReg\Crosses\CrossSearch;
 /**
  * What the Plants list (/plants) is narrowed by: the search text, a stage,
  * and the filters of D159 answer i: a hybrid class, a species ("every plant
- * with Flava in it") and a trait the plant shows, carries, or either. It also
+ * with Flava in it", or with one variety of it, D193) and a trait the plant
+ * shows, carries, or either. It also
  * carries the order the list is sorted in (D175), which narrows nothing.
  *
  * Every part is optional and they all apply together. The values travel in
- * the address (?q=…&stage=…&class=…&species=…&trait=…&trait_is=…&sort=…), so
+ * the address (?q=…&stage=…&class=…&species=…&variety=…&trait=…&trait_is=…&sort=…), so
  * a filtered, sorted list can be linked to and paged: fromQuery() reads them
  * and toQuery() writes them back. A value the site does not know (a stage that
  * does not exist, a species id not in the list) is ignored, as the stage
@@ -29,7 +30,7 @@ use SarrSelectReg\Crosses\CrossSearch;
 final class PlantListFilter
 {
     /** The address names of the values, in the order they are written. */
-    public const PARAMS = ['q', 'stage', 'class', 'species', 'trait', 'trait_is', 'sort'];
+    public const PARAMS = ['q', 'stage', 'class', 'species', 'variety', 'trait', 'trait_is', 'sort'];
 
     /** The list's own order, newest plant first, in the form of SortOrder::toText(). */
     public const DEFAULT_SORT = '-id';
@@ -42,6 +43,7 @@ final class PlantListFilter
      * @param Species|null     $species list only plants with a share of this species
      * @param PlantTrait|null  $trait   list only plants with this trait, as $traitMatch says
      * @param SortOrder|null   $sort    the order of the list; null for the default, newest first
+     * @param Variety|null     $variety list only plants with a share of $species with this variety
      */
     public function __construct(
         public readonly string $query = '',
@@ -50,7 +52,8 @@ final class PlantListFilter
         public readonly ?Species $species = null,
         public readonly ?PlantTrait $trait = null,
         public readonly TraitMatch $traitMatch = TraitMatch::Either,
-        ?SortOrder $sort = null
+        ?SortOrder $sort = null,
+        public readonly ?Variety $variety = null
     ) {
         $this->sort = $sort ?? self::sortFrom('');
     }
@@ -86,8 +89,14 @@ final class PlantListFilter
      * @param array<string, string> $values the address values named in PARAMS (a missing one counts as '')
      * @param list<Species>         $species every species of the list, retired ones included
      * @param list<PlantTrait>      $traits  every trait of the list, retired ones included
+     * @param list<Variety>         $varieties every variety of the list, retired ones included
+     *
+     * A variety is kept only with its own species (a variety alone brings its
+     * species). A species that became a variety in 0051 ("Purpurea Venosa",
+     * Species::FORMS_MOVED_TO_VARIETIES) is read as its species and that
+     * variety, so an old address lists the same plants as before (D193).
      */
-    public static function fromQuery(array $values, array $species, array $traits): self
+    public static function fromQuery(array $values, array $species, array $traits, array $varieties = []): self
     {
         $value = static fn (string $name): string => trim($values[$name] ?? '');
         $byId = static function (array $choices, string $id): ?object {
@@ -100,14 +109,36 @@ final class PlantListFilter
             return null;
         };
 
+        /** @var Species|null $chosenSpecies */
+        $chosenSpecies = $byId($species, $value('species'));
+        /** @var Variety|null $variety */
+        $variety = $byId($varieties, $value('variety'));
+        if ($variety === null && $chosenSpecies !== null && $chosenSpecies->becameVariety()) {
+            $varietyKey = Species::FORMS_MOVED_TO_VARIETIES[(string) $chosenSpecies->key];
+            foreach ($varieties as $one) {
+                if ($one->key === $varietyKey) {
+                    $variety = $one;
+                    $chosenSpecies = null;
+                    break;
+                }
+            }
+        }
+        if ($variety !== null && $chosenSpecies === null) {
+            $chosenSpecies = $byId($species, (string) $variety->speciesId);
+        }
+        if ($variety !== null && $variety->speciesId !== $chosenSpecies?->id) {
+            $variety = null;
+        }
+
         return new self(
             $value('q'),
             Stage::tryFrom($value('stage')),
             HybridClass::tryFrom($value('class')),
-            $byId($species, $value('species')),
+            $chosenSpecies,
             $byId($traits, $value('trait')),
             TraitMatch::tryFrom($value('trait_is')) ?? TraitMatch::Either,
-            self::sortFrom($value('sort'))
+            self::sortFrom($value('sort')),
+            $variety
         );
     }
 
@@ -135,6 +166,7 @@ final class PlantListFilter
             'stage'   => $this->stage?->value ?? '',
             'class'   => $this->class?->value ?? '',
             'species' => $this->species === null ? '' : (string) $this->species->id,
+            'variety' => $this->variety === null ? '' : (string) $this->variety->id,
             'trait'   => $this->trait === null ? '' : (string) $this->trait->id,
             // "Either" is what a trait means without a choice, so it is left out.
             'trait_is' => $this->trait === null || $this->traitMatch === TraitMatch::Either ? '' : $this->traitMatch->value,
@@ -162,7 +194,7 @@ final class PlantListFilter
      */
     public function usesSecondLine(): bool
     {
-        return $this->species !== null || $this->trait !== null;
+        return $this->species !== null || $this->variety !== null || $this->trait !== null;
     }
 
     /** True when any part narrows the list. The sort order narrows nothing. */
@@ -224,7 +256,7 @@ final class PlantListFilter
             $parts[] = $this->class->label();
         }
         if ($this->species !== null) {
-            $parts[] = 'with ' . $this->species->name . ' in their makeup';
+            $parts[] = 'with ' . $this->species->name . ($this->variety === null ? '' : ' ' . $this->variety->inName()) . ' in their makeup';
         }
         if ($this->trait !== null) {
             $parts[] = $this->traitMatch->describe($this->trait->name);

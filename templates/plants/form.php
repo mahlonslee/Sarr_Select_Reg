@@ -13,13 +13,15 @@
  * @var \SarrSelectReg\Crosses\Growout|null                  $growout
  * @var \SarrSelectReg\Crosses\SeedCross|null                $seedCross         set with $growout
  * @var \SarrSelectReg\Crosses\DirectionalCross|null         $directionalCross  set with $growout
- * @var array<string, mixed>                                 $old      built-in values in form shape, with makeup[class], makeup[share][…] and traits[…]
+ * @var array<string, mixed>                                 $old      built-in values in form shape, with makeup[class], makeup[rows][…] and traits[…]
  * @var array{species_or_hybrid: list<string>, variety: list<string>} $namePartsInUse what other plants have, suggested in the Identity group
  * @var list<\SarrSelectReg\Fields\FieldDefinition>          $fields
  * @var array<int, list<\SarrSelectReg\Fields\OptionItem>>   $options
  * @var array<string, mixed>                                 $custom
  * @var list<\SarrSelectReg\Plants\Species>                  $species  the species of the Makeup group; none when picking out
+ * @var list<\SarrSelectReg\Plants\Variety>                  $varieties the varieties offered beside them, each under its species
  * @var list<\SarrSelectReg\Plants\PlantTrait>               $traits   the traits of the Traits group; none when picking out
+ * @var list<int>                                            $recordedTraits the ids of the traits recorded on the plant (never hidden)
  * @var array<string, string>                                $errors
  * @var string                                               $heading
  * @var bool                                                 $needsReason true for a Moderator or Admin changing someone else's record (D61)
@@ -141,11 +143,11 @@ if ($plant !== null) {
         <?php endif; ?>
 
         <?= $this->partial('plants/form-makeup', [
-            'species' => $species, 'input' => (array) ($old['makeup'] ?? []), 'errors' => $errors,
+            'species' => $species, 'varieties' => $varieties, 'input' => (array) ($old['makeup'] ?? []), 'errors' => $errors,
         ]) ?>
 
         <?= $this->partial('plants/form-traits', [
-            'traits' => $traits, 'input' => (array) ($old['traits'] ?? []), 'errors' => $errors,
+            'traits' => $traits, 'recorded' => $recordedTraits, 'input' => (array) ($old['traits'] ?? []), 'errors' => $errors,
         ]) ?>
 
         <?= $this->partial('partials/custom-fields-form', [

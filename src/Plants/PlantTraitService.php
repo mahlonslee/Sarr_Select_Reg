@@ -17,6 +17,10 @@ use SarrSelectReg\Users\User;
  * - The traits are the choices of a list an Admin keeps. A retired trait
  *   stays on the plants that have it, and can be changed or taken off there,
  *   but is not offered for a plant that does not have it.
+ * - A trait occurs in some species (PlantTrait::$speciesIds, D193). A trait
+ *   can be newly recorded on a plant only when it occurs in a species of the
+ *   plant's makeup, or the makeup has no species recorded. A trait already
+ *   recorded is never refused or hidden for that reason, whatever the species.
  * - Nothing is worked out: a carrier is a carrier because someone said so.
  * - Every change is in the plant's history with the old and the new value in
  *   words.
@@ -119,11 +123,12 @@ final class PlantTraitService
      * Check the submitted traits. A problem uses the key traits.<trait id>,
      * so it never clashes with the form's other fields.
      *
-     * @param mixed       $raw     the submitted traits[trait id] values: a state's value, or '' for "Not recorded"
-     * @param PlantTraits $current the plant's traits on record (none() for a new plant)
+     * @param mixed       $raw        the submitted traits[trait id] values: a state's value, or '' for "Not recorded"
+     * @param PlantTraits $current    the plant's traits on record (none() for a new plant)
+     * @param list<int>   $speciesIds the species of the makeup being saved with them (PlantMakeup::speciesIds())
      * @throws ValidationException
      */
-    public function read(mixed $raw, PlantTraits $current): PlantTraits
+    public function read(mixed $raw, PlantTraits $current, array $speciesIds = []): PlantTraits
     {
         $raw = is_array($raw) ? $raw : [];
         $errors = [];
@@ -138,6 +143,11 @@ final class PlantTraitService
             $state = TraitState::tryFrom($chosen);
             if ($state === null) {
                 $errors['traits.' . $trait->id] = 'Choose one of the choices in the list, or leave it at "' . TraitState::NOT_RECORDED . '".';
+                continue;
+            }
+            if ($current->stateOf($trait) === null && !$trait->appliesTo($speciesIds)) {
+                $errors['traits.' . $trait->id] = $trait->name . ' is not known in the species of this plant\'s makeup. Leave it at "'
+                    . TraitState::NOT_RECORDED . '", or add the species first.';
                 continue;
             }
             $states[$trait->id] = $state;

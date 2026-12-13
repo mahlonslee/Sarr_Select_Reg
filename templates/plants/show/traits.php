@@ -11,7 +11,8 @@
  * The card ends with a short line listing the seven choices a trait can have
  * (TraitState, in its own words), so a reader knows what the states mean
  * (D160, item 15), and a line for each inheritance type of the traits listed
- * saying what it means (TraitInheritance, 0046).
+ * saying what it means (TraitInheritance, 0046), and a line for each trait
+ * listed that has a description (option_items.description, 0051).
  *
  * @var \SarrSelectReg\Core\View           $this
  * @var \SarrSelectReg\Plants\Plant        $plant
@@ -52,6 +53,11 @@ if ($traits->isEmpty() && $rows === [] && !$canEdit) {
     <?php if (!$traits->isEmpty()): ?>
         <?php foreach ($traits->inheritanceTypes() as $type): ?>
             <p class="muted small"><?= $this->e($type->label()) ?>: <?= $this->e($type->meaning()) ?></p>
+        <?php endforeach; ?>
+        <?php foreach ($traits->traits as $trait): ?>
+            <?php if ($trait->description !== null): ?>
+                <p class="muted small"><?= $this->e($trait->name) ?>: <?= $this->e($trait->description) ?></p>
+            <?php endif; ?>
         <?php endforeach; ?>
     <?php endif; ?>
 </section>

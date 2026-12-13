@@ -17,6 +17,12 @@ final class OptionList
     /** The system key of the species list, read by Plants\PlantMakeupRepository. */
     public const SPECIES = 'species';
 
+    /**
+     * The system key of the variety list, which depends on the species list
+     * (each variety under one species), read by Plants\PlantMakeupRepository (D193).
+     */
+    public const VARIETIES = 'varieties';
+
     /** The system key of the trait list, read by Plants\PlantTraitRepository. */
     public const TRAITS = 'traits';
 
@@ -50,7 +56,8 @@ final class OptionList
     {
         return match ($this->systemKey) {
             self::SPECIES => 'these are the species of the Makeup group on a plant\'s form and of the Makeup card on its page.',
-            self::TRAITS  => 'these are the traits of the Traits group on a plant\'s form, of the Traits card on its page and of the trait pills beside its name.',
+            self::VARIETIES => 'these are the varieties of each species, offered after the species on each share of a plant\'s makeup. A share keeps its variety when its label is changed.',
+            self::TRAITS  => 'these are the traits of the Traits group on a plant\'s form, of the Traits card on its page and of the trait pills beside its name. A plant\'s form offers the traits of the species in its makeup; a trait with no species ticked applies to all.',
             self::RECEIVED_AS => 'these are the choices of "Received as" on a collection record and its later receipts. A record keeps the choice it has when its label is changed.',
             default       => null,
         };

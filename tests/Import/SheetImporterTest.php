@@ -88,6 +88,20 @@ final class SheetImporterTest extends ControllerTestCase
         }
     }
 
+    public function testTheAlabamensisColumnBecomesRubraWithItsVariety(): void
+    {
+        $planned = self::plan(SheetRowMapperTest::row(['hybridClass' => 'SH', 'species' => ['Alabamensis' => '0.5', 'Rubra' => '0.25', 'Flava' => '0.25']]));
+
+        $made = $this->made($planned);
+
+        $plantId = (int) $this->db->fetchValue('SELECT plant_id FROM grower_copies WHERE id = ?', [$made->copyId]);
+        $this->assertSame(
+            'Primary Hybrid: Flava 25%, Rubra 25%, Rubra var. Alabamensis 50%',
+            $this->app()->plantMakeupService()->of($plantId)->line()
+        );
+        $this->assertSame([], $this->importer->missingOnSite(), 'Nothing the mapping names is missing.');
+    }
+
     public function testASeedRowIsReceivedAsSeedAndMakesNoCross(): void
     {
         $before = $this->recordCounts();

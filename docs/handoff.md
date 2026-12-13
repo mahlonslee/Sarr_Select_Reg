@@ -11,7 +11,7 @@ documents it needs (`ARCHITECTURE.md`, `DECISIONS.md`, a plan); no session shoul
 
 ## Start here (a new conversation)
 
-**2026-12-13 update (D171 to D191, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
+**2026-12-13 update (D171 to D193, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
 walk-through has begun; the plan and its state are `WALKTHROUGH_FIX_PLAN.md` in the project's
 shared folder. **Built and merged:** round 1 of the owner's notes (D171 to D176); wave 3 (D177
 tests on every pull request and PHP 8.4, D178 sortable Crosses and Growers lists, D179 proxy
@@ -23,7 +23,10 @@ fixes from the second browser review** (D187 to D190; the reviews are
 runs the whole suite, photo tests included, on PHP 8.4 and 8.5, and it must be green before a
 merge. **On the owner's PC:** bring `C:\xampp\htdocs\Sarr_Select_Reg` up to `main`, back up, then
 run `tools\migrate.php` (**migrations `0049`, `member_visits`, and `0050`, account retention**;
-the next is `0051`), and run the whole suite there once.
+the next is `0052`), and run the whole suite there once. **Migration `0051` (D193: eight species,
+25 varieties on the makeup's shares, traits by species) is merged but must first be rehearsed
+on a copy of the real database (`tools\test-env.php`), after a backup, and then run by the
+owner.** Next in that work: K2 and K3 of plan section 10.6.
 **Next:** the owner's round 2 notes: the Growout page, a plant's page, Parts B and C of the
 sheet, and the rest of About (which quotes only the Cultivar guidelines; the Registered
 Cultivar ones now exist, D184).

@@ -38,7 +38,7 @@ final class PlantSearch
      */
     public function filterFrom(array $values): PlantListFilter
     {
-        return PlantListFilter::fromQuery($values, $this->makeups->allSpecies(), $this->traits->allTraits());
+        return PlantListFilter::fromQuery($values, $this->makeups->allSpecies(), $this->traits->allTraits(), $this->makeups->allVarieties());
     }
 
     /**
@@ -96,14 +96,18 @@ final class PlantSearch
     }
 
     /**
-     * The choices of the species filter: every species, retired ones included
-     * (a retired species may still be on plants).
+     * The choices of the species filter: every species, and a retired one
+     * that may still be on plants. The six forms that became varieties in 0051
+     * are not offered (D193): their plants are under their species now.
      *
      * @return list<Species>
      */
     public function speciesChoices(): array
     {
-        return $this->makeups->allSpecies();
+        return array_values(array_filter(
+            $this->makeups->allSpecies(),
+            static fn (Species $species): bool => !$species->becameVariety()
+        ));
     }
 
     /**

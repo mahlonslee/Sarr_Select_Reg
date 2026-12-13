@@ -180,7 +180,7 @@ to the trait of its area, rather than creating services inside controllers.
   in the code, chosen by the grower) and its species shares, held together as a
   `Plants\PlantMakeup`. The rules are `Plants\PlantMakeupService` (`App::plantMakeupService()`),
   and nowhere else: `read()` checks what the form sent (errors under `makeup.class`,
-  `makeup.share.<species id>`, `makeup.total`), `save()` writes and logs each change, `of()`
+  `makeup.row.<n>.species|variety|percent`, `makeup.total`), `save()` writes and logs each change, `of()`
   reads. `PlantService` calls `read()` with its other checks and `save()` inside its
   transaction, as it does for custom fields; picking out of a Growout reads no makeup. The
   species are the choices of the system list `OptionList::SPECIES` (below, "Custom fields").
@@ -188,6 +188,16 @@ to the trait of its area, rather than creating services inside controllers.
   `templates/plants/show/makeup.php` draws as an SVG: the Content-Security-Policy allows no
   inline style, so a width cannot be written in a `style` attribute. A species' colour is
   its place in the list, modulo `PlantMakeup::BAR_COLOURS` (`--species-1` … in `site.css`).
+  **A share is a species and an optional variety** (D193): `Plants\Variety`, the choices of
+  the system list `OptionList::VARIETIES`, which depends on the species list (each variety
+  under one species). The form sends `makeup[rows][n][species|variety|percent]`;
+  `SpeciesShare::slot()` is a share's key, `name()` its words ("Purpurea var. Venosa") and
+  `colour()` its colour (the variety's when it has one). "Pure Species" counts species, so
+  two varieties of one species are allowed. `Species::FORMS_MOVED_TO_VARIETIES` is the one
+  record of migration `0051`'s move of the six old species forms, read by the Plants list
+  filter and the integrity check. On the form the variety dropdown follows its species
+  (`dependent-select.js`, which hides an element marked `data-hide-when-empty` when the
+  species has no varieties).
 - **A plant's traits** (D159) follow the makeup's shape. `Plants\TraitState` is the seven
   choices (D164: "Not present (0%)" added in `0046`), fixed in the code, with their words
   carrying the percentage (`label()`: "Homozygous (200%)" … "? (Unsure)") and the words of
@@ -199,6 +209,14 @@ to the trait of its area, rather than creating services inside controllers.
   (errors under `traits.<trait id>`), `save()` writes and logs each change as
   `trait:<name>`. `PlantService` calls it beside the makeup; picking out of a Growout reads
   no traits. The traits are the choices of the system list `OptionList::TRAITS`.
+  **A trait occurs in some species** (D193): `PlantTrait::$speciesIds` (table `trait_species`;
+  none means every species), `appliesTo()`, `$description` and `shortName()`
+  (`SHORT_NAMES` by key: AF, VL, WDwarf). `PlantTraitService::read()` takes the makeup's
+  species (`PlantMakeup::speciesIds()`) and refuses only a trait newly set outside them; a
+  trait already recorded is never hidden or removed. `trait-species.js` hides the others on
+  the form. `PlantTraits::pills()` returns short and full words, drawn by
+  `templates/plants/trait-pills.php`. An Admin sets a trait's species and description on
+  its list page.
   Each carries an inheritance type, `Plants\TraitInheritance` (Recessive, Dominant,
   Incompletely dominant; `option_items.inheritance`, `0046`): required by
   `OptionItemService::addItems()` / `updateItem()` for that list only
@@ -249,7 +267,8 @@ to the trait of its area, rather than creating services inside controllers.
   `partials/form-field`. The card is `templates/plants/show/identity.php`
   (`Plant::nameParts()`).
 - **The Plants list** (`/plants`, D159 step 7). What it is narrowed by is a
-  `Plants\PlantListFilter`: search text, stage, hybrid class, species, trait and
+  `Plants\PlantListFilter`: search text, stage, hybrid class, species (and a variety of it,
+  `variety=`, D193; an old address of a species form is read as its species and variety), trait and
   `Plants\TraitMatch` (shows, carries, or either; a possible carrier never counts). The
   filter is read from the address (`fromQuery()`, unknown values ignored) and written back
   into page links (`toQuery()`, only the parts in use); `describe()` is the line "N plants
