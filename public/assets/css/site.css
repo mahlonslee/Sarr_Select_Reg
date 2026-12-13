@@ -1336,6 +1336,12 @@ textarea {
     padding: 0;
 }
 
+/* A group's own help (the paragraph under its legend) is set apart from the
+   first field of the group, so the two do not read as one. */
+.form-field__group > .form-field__help:not(:last-child) {
+    margin-bottom: 12px;
+}
+
 .check-list {
     display: flex;
     flex-wrap: wrap;

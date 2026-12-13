@@ -10,6 +10,8 @@ use SarrSelectReg\Core\Pagination;
 use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ValidationException;
+use SarrSelectReg\Corrections\CorrectionTarget;
+use SarrSelectReg\Plants\CultivarNameRule;
 use SarrSelectReg\Plants\Plant;
 
 /**
@@ -208,7 +210,9 @@ final class StageRequestController extends Controller
 
     /**
      * The page that asks for a stage. When nobody can ask for one right now
-     * it says why and shows no form.
+     * it says why and shows no form, with what the member can do about it:
+     * a link to the open request, or, about the plant's name, its Edit page
+     * for whoever may edit it and a suggested correction for anyone else.
      *
      * @param array{reason: string, changed_since: string} $input
      * @param array<string, string>                        $errors
@@ -216,16 +220,43 @@ final class StageRequestController extends Controller
     private function formPage(Plant $plant, array $input, array $errors, int $status = 200): Response
     {
         $reader = $this->app->stageRequestReader();
+        $user = $this->currentUser();
+        $blockers = $reader->blockers($plant);
+        $nameFix = null;
+        if ($reader->nameProblem($plant) !== null) {
+            $nameFix = $this->app->plantService()->canEdit($user, $plant)
+                ? 'edit'
+                : ($this->app->correctionReader()->linkFor($user, CorrectionTarget::Plant, $plant->id)['canSuggest'] ? 'suggest' : null);
+            if ($nameFix !== 'edit') {
+                // The rule's own sentence sends the reader to the Edit page, which this member does not have.
+                $blockers = [self::nameProblemForOthers($plant)];
+            }
+        }
 
         return $this->render('stages/request-form', [
-            'plant'    => $plant,
-            'target'   => $reader->target($plant),
-            'blockers' => $reader->blockers($plant),
-            'declined' => $reader->declineToAnswer($plant),
-            'evidence' => $this->app->evidenceService()->summary($plant),
-            'old'      => $input,
-            'errors'   => $errors,
+            'plant'       => $plant,
+            'target'      => $reader->target($plant),
+            'blockers'    => $blockers,
+            'openRequest' => $reader->open($plant),
+            'nameFix'     => $nameFix,
+            'declined'    => $reader->declineToAnswer($plant),
+            'evidence'    => $this->app->evidenceService()->summary($plant),
+            'old'         => $input,
+            'errors'      => $errors,
         ], "Ask for a stage: {$plant->code()}", $status);
+    }
+
+    /**
+     * The name blocker for a member who cannot edit the plant: what is
+     * missing and who can change it, without the Edit page.
+     */
+    private static function nameProblemForOthers(Plant $plant): string
+    {
+        $from = CultivarNameRule::FROM->label();
+
+        return "Before a stage can be asked for, {$plant->code()} needs a clone name that its name holds once: "
+            . "from {$from} upward the site puts the clone name in quotation marks. "
+            . 'Only the member who added the plant, a Moderator or an Admin can change its name.';
     }
 
     /** @param array<string, string> $params */
