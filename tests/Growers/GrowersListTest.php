@@ -263,6 +263,22 @@ final class GrowersListTest extends GrowersTestCase
         $this->assertSame(['Gus Grower'], $this->listedNames());
     }
 
+    public function testEachRowIsMarkedUpForItsPhoneBlock(): void
+    {
+        // D181, W3-10: on a phone each member is a block (.list-blocks in site.css; see tests/Crosses/CrossListBlocksTest.php).
+        $this->db->run("UPDATE users SET growing_zone = 'USDA 7b', location = NULL, show_location = 1 WHERE id = ?", [$this->grower->id]);
+        $body = $this->send('GET', '/growers')->body();
+
+        $this->assertTrue(str_contains($body, '<table class="table list-blocks">'));
+        $this->assertTrue((bool) preg_match('#<td class="list-blocks__title"><a href="/growers/\d+">Gus Grower</a></td>#', $body));
+        $this->assertTrue(str_contains($body, '<td data-label="Growing zone">USDA 7b</td>'));
+        // No location: the dash keeps the column in line, and the block leaves the line out.
+        $this->assertTrue(str_contains($body, '<td class="list-blocks__empty" data-label="Where they grow"><span class="muted">—</span></td>'));
+        foreach (['Records added', 'Plants held', 'Reports', 'Photos'] as $label) {
+            $this->assertTrue(str_contains($body, '<td class="list-blocks__count" data-label="' . $label . '">'), $label);
+        }
+    }
+
     // ---- Helpers
 
     /**
