@@ -6,6 +6,7 @@ namespace SarrSelectReg\Core\Wiring;
 
 use SarrSelectReg\Pages\HomeReader;
 use SarrSelectReg\Pages\HomeRepository;
+use SarrSelectReg\Plants\ClassificationGuide;
 use SarrSelectReg\Plants\ClassificationReader;
 use SarrSelectReg\Plants\ClassificationRepository;
 use SarrSelectReg\Plants\CultivarNameRule;
@@ -67,6 +68,14 @@ trait PlantWiring
             $this->plantMakeupService(),
             $this->plantTraitService()
         );
+    }
+
+    /** The classification as About explains it (D196): species, their varieties and their traits, from the lists. */
+    public function classificationGuide(): ClassificationGuide
+    {
+        $makeups = $this->plantMakeupService();
+
+        return ClassificationGuide::from($makeups->allSpecies(), $makeups->allVarieties(), $this->plantTraitService()->allTraits());
     }
 
     public function plantFamily(): PlantFamily

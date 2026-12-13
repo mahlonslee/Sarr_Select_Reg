@@ -8,8 +8,9 @@ use SarrSelectReg\Tests\Crosses\ControllerTestCase;
 
 /**
  * The About page (D149 choice 8, D174): its parts and their order, the
- * group-level pills, the numbers it takes from the settings, and the link to
- * it at the foot of every page.
+ * group-level pills, the numbers it takes from the settings, the
+ * classification read from the lists (D196), and the link to it at the foot
+ * of every page.
  */
 final class AboutPageTest extends ControllerTestCase
 {
@@ -21,7 +22,7 @@ final class AboutPageTest extends ControllerTestCase
         $this->assertSame(200, $response->status());
         foreach ([
             'What this is for', 'Stages', 'How records fit together', 'How a plant moves up', 'How to join',
-            'What is public and what is private', 'Who runs the registry',
+            'How plants are classified', 'What is public and what is private', 'Who runs the registry',
         ] as $heading) {
             $this->assertTrue(str_contains($page, "<h2>$heading</h2>"), "About has the part \"$heading\".");
         }
@@ -90,6 +91,76 @@ final class AboutPageTest extends ControllerTestCase
         }
     }
 
+    public function testClassificationShowsTheLevelsAndLinksToBrowse(): void
+    {
+        $section = self::classificationSection($this->send('GET', '/about')->body());
+
+        $this->assertTrue(str_contains($section, '<ol class="classification-levels">'));
+        $at = 0;
+        foreach (['All plants', 'class-pill">Pure Species', 'class-pill">Primary Hybrid', 'class-pill">Complex Hybrid', 'species', 'var.', 'trait-pill">traits'] as $level) {
+            $found = strpos($section, $level, $at);
+            $this->assertTrue($found !== false, "The level \"$level\" comes in order.");
+            $at = (int) $found;
+        }
+        $this->assertTrue(str_contains($section, 'href="/classification">Browse by classification</a>'));
+    }
+
+    public function testClassificationListsTheEightSpeciesWithTheirVarietiesAndTraits(): void
+    {
+        $text = self::oneLine(strip_tags(self::classificationSection($this->send('GET', '/about')->body())));
+
+        // The lists as migration 0051 left them (D193), in the list's order.
+        $this->assertTrue(str_contains($text, 'Alata Varieties: Alata, Atrorubra, Cuprea, Nigropurpurea, Ornata, Rubrioperculata.'));
+        $this->assertTrue(str_contains($text, 'Purpurea Varieties: Rosea, Montana, Venosa, Purpurea.'));
+        $this->assertTrue(str_contains($text, 'Leucophylla No varieties listed.'));
+        $this->assertTrue(str_contains($text, 'Oreophila No varieties listed. No traits listed yet.'));
+        $this->assertFalse(str_contains($text, 'Purpurea Venosa'), 'The forms that became varieties are not species here.');
+
+        // Traits by their short names, the full name for a screen reader; WDwarf under Flava only.
+        $section = self::classificationSection($this->send('GET', '/about')->body());
+        $flava = substr($section, (int) strpos($section, '<dt>Flava</dt>'));
+        $flava = substr($flava, 0, (int) strpos($flava, '</dd>'));
+        $this->assertTrue(str_contains($flava, 'title="WDwarf (Waccamaw Dwarf)"><span aria-hidden="true">WDwarf</span>'));
+        $this->assertTrue(str_contains($flava, '>Lidless</span>'));
+        $this->assertSame(1, substr_count($section, 'aria-hidden="true">WDwarf</span>'));
+    }
+
+    public function testWaccamawDwarfIsExplainedFromTheTraitsDescription(): void
+    {
+        $text = self::oneLine(strip_tags($this->send('GET', '/about')->body()));
+
+        $this->assertTrue(str_contains(
+            $text,
+            'WDwarf (Waccamaw Dwarf): The only proven dwarf in Sarracenia so far. It comes from Flava Atropurpurea Waccamaw, which is heterozygous for it.'
+        ));
+    }
+
+    public function testAnAdminsChangeToTheListsShowsOnAbout(): void
+    {
+        // As Admin > Lists would: a variety renamed, one retired, a trait given another species, a description changed.
+        $this->db->run("UPDATE option_items SET label = 'Big Leaf' WHERE system_key = 'flava_maxima'");
+        $this->db->run("UPDATE option_items SET is_active = 0 WHERE system_key = 'minor_okefenokeensis'");
+        $this->db->run(
+            "INSERT INTO trait_species (trait_item_id, species_item_id)
+             SELECT t.id, s.id
+             FROM option_items t JOIN option_lists tl ON tl.id = t.list_id AND tl.system_key = 'traits',
+                  option_items s JOIN option_lists sl ON sl.id = s.list_id AND sl.system_key = 'species'
+             WHERE t.system_key = 'lidless' AND s.system_key = 'oreophila'"
+        );
+        $this->db->run("UPDATE option_items SET description = 'Dwarf from Waccamaw.' WHERE system_key = 'waccamaw_dwarf'");
+
+        $text = self::oneLine(strip_tags(self::classificationSection($this->send('GET', '/about')->body())));
+
+        $this->assertTrue(str_contains($text, 'Cuprea, Big Leaf, Ornata'));
+        $this->assertTrue(str_contains($text, 'Minor Varieties: Minor.'));
+        $this->assertTrue(str_contains($text, 'Oreophila No varieties listed. Traits: Lidless'));
+        $this->assertTrue(str_contains($text, 'WDwarf (Waccamaw Dwarf): Dwarf from Waccamaw.'));
+
+        // A retired WDwarf is not explained.
+        $this->db->run("UPDATE option_items SET is_active = 0 WHERE system_key = 'waccamaw_dwarf'");
+        $this->assertFalse(str_contains($this->send('GET', '/about')->body(), 'Dwarf from Waccamaw.'));
+    }
+
     public function testWhoRunsTheRegistrySaysTheCommunityHelpsRunIt(): void
     {
         $text = self::oneLine(strip_tags($this->send('GET', '/about')->body()));
@@ -143,6 +214,14 @@ final class AboutPageTest extends ControllerTestCase
 
             $this->assertTrue(str_contains($footer, '<a href="/about">About</a>'), $path);
         }
+    }
+
+    /** The "How plants are classified" card of the page. */
+    private static function classificationSection(string $page): string
+    {
+        $section = substr($page, (int) strpos($page, '<h2>How plants are classified</h2>'));
+
+        return substr($section, 0, (int) strpos($section, '</section>'));
     }
 
     /** The text with every run of spaces and line breaks as one space, so a wrapped sentence can be looked for. */

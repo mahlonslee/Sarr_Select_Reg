@@ -82,21 +82,23 @@ final class PageController extends Controller
         return $this->render('pages/about', [
             // The numbers the page quotes are settings an Admin can change, so they are read, not typed in.
             // The guidelines for a Cultivar (D84):
-            'guidelines'   => [
+            'guidelines'     => [
                 'collections'   => $settings->int(Setting::EvidenceCollections),
                 'reportGrowers' => $settings->int(Setting::EvidenceReportGrowers),
                 'photos'        => $settings->int(Setting::EvidencePhotos),
             ],
             // Who approves a Registered Cultivar (D86).
-            'approval'     => ApprovalRule::fromSettings([
+            'approval'       => ApprovalRule::fromSettings([
                 'moderator_approvals' => $settings->int(Setting::ModeratorApprovals),
                 'admin_alone'         => $settings->bool(Setting::AdminAlone),
             ]),
             // Whether a new account waits for an Admin (D147); "How to join" says which.
-            'accountsWait' => $settings->bool(Setting::ApproveNewAccounts),
+            'accountsWait'   => $settings->bool(Setting::ApproveNewAccounts),
+            // The species, their varieties and their traits, read from the lists an Admin keeps (D196).
+            'classification' => $this->app->classificationGuide(),
         ], 'About', 200, PageMeta::open(
             'What the registry is for, how its records fit together, how a plant moves up through the stages,'
-            . ' how to join, and what is public and what stays private.'
+            . ' how plants are classified, how to join, and what is public and what stays private.'
         ));
     }
 

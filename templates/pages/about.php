@@ -1,7 +1,8 @@
 <?php
 /**
  * About page: what the registry is for, its stages, how its records fit
- * together, how a plant moves up, how to join, what is public, and who runs the site.
+ * together, how a plant moves up, how plants are classified, how to join,
+ * what is public, and who runs the site.
  *
  * The wording follows the owner's project text (CLAUDE.md) and the owner
  * decisions in docs/DECISIONS.md; the decision behind each part is named in
@@ -16,7 +17,12 @@
  * @var array{collections: int, reportGrowers: int, photos: int} $guidelines the guidelines for a Cultivar
  * @var \SarrSelectReg\Stages\ApprovalRule $approval    who approves a Registered Cultivar
  * @var bool                               $accountsWait true while a new account waits for an Admin's approval
+ * @var \SarrSelectReg\Plants\ClassificationGuide $classification the species, their varieties and traits, from the lists (D196)
  */
+
+use SarrSelectReg\Plants\HybridClass;
+use SarrSelectReg\Plants\PlantTrait;
+use SarrSelectReg\Plants\Variety;
 
 /** "1 collection", "3 collections": a number with its word, in the singular for one. */
 $count = static fn (int $number, string $one, string $many): string => $number . ' ' . ($number === 1 ? $one : $many);
@@ -140,6 +146,70 @@ $count = static fn (int $number, string $one, string $many): string => $number .
             “ICPS” here and counts as a Registered Cultivar. An Admin sets that label; a Moderator
             can suggest it.</dd>
     </dl>
+</section>
+
+<?php /* D196: the classification (D193), read from the lists; the counts are on /classification (D194). */ ?>
+<section class="card">
+    <h2>How plants are classified</h2>
+    <p>Beside its stage, every plant has a place in the classification, from the widest level to the narrowest:</p>
+    <ol class="classification-levels">
+        <li>All plants</li>
+        <li>
+            <?php foreach (HybridClass::cases() as $i => $class): ?><?= $i > 0 ? ' / ' : '' ?><span class="class-pill"><?= $this->e($class->label()) ?></span><?php endforeach; ?>
+        </li>
+        <li>species</li>
+        <li>var.</li>
+        <li><span class="trait-pill">traits</span></li>
+    </ol>
+    <dl class="facts">
+        <dt>Class</dt>
+        <dd>The grower says whether the plant is a Pure Species, a Primary Hybrid of two species, or a
+            Complex Hybrid of more.</dd>
+
+        <dt>Species</dt>
+        <dd>The species in the plant's makeup, each with its share. A hybrid has more than one.</dd>
+
+        <dt>Variety</dt>
+        <dd>Recorded on each species of the makeup and written after it, as in “Purpurea var. Venosa”.
+            A hybrid can hold two varieties of one species.</dd>
+
+        <dt>Traits</dt>
+        <dd>The last level, and not a branch: a plant may show or carry several traits, or none.
+            Each trait occurs in some species, as listed below.</dd>
+    </dl>
+
+    <h3>The species, their varieties and their traits</h3>
+    <dl class="facts facts--compact">
+        <?php foreach ($classification->species as $entry): ?>
+            <dt><?= $this->e($entry['species']->name) ?></dt>
+            <dd>
+                <?php if ($entry['varieties'] === []): ?>
+                    No varieties listed.
+                <?php else: ?>
+                    Varieties: <?= $this->e(implode(', ', array_map(static fn (Variety $variety): string => $variety->name, $entry['varieties']))) ?>.
+                <?php endif; ?>
+                <br>
+                <?php if ($entry['traits'] === []): ?>
+                    No traits listed yet.
+                <?php else: ?>
+                    Traits: <?= $this->partial('plants/trait-pills', ['pills' => array_map(
+                        static fn (PlantTrait $trait): array => ['short' => $trait->shortName(), 'full' => $trait->name],
+                        $entry['traits']
+                    )]) ?>
+                <?php endif; ?>
+            </dd>
+        <?php endforeach; ?>
+    </dl>
+    <?php if ($classification->waccamawDwarf !== null && $classification->waccamawDwarf->description !== null): ?>
+        <p>
+            <strong><?= $this->e($classification->waccamawDwarf->name) ?>:</strong>
+            <?= $this->e($classification->waccamawDwarf->description) ?>
+        </p>
+    <?php endif; ?>
+    <p>
+        <a href="<?= $this->e($this->url('/classification')) ?>">Browse by classification</a> shows how many
+        plants stand at each level, and lists them.
+    </p>
 </section>
 
 <section class="card">

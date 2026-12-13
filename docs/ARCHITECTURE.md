@@ -274,7 +274,9 @@ to the trait of its area, rather than creating services inside controllers.
   branch. `Plants\ClassificationLine::of()` is the line under a plant's name ("Pure Species ›
   Purpurea › var. Venosa"), from its makeup alone; the class pill leads that line, not the
   pill row. The Plants list's Variety dropdown (`PlantSearch::varietyChoices()`) follows the
-  species through `dependent-select.js`.
+  species through `dependent-select.js`. About's card "How plants are classified" (D196) is
+  `Plants\ClassificationGuide` (no database), built by `App::classificationGuide()` from the
+  species, variety and trait lists, so an Admin's change to a list shows there.
 - **Varieties from names** (`/admin/variety-matches`, D195): `Plants\VarietyMatcher` reads a
   name (no database); `VarietyMatchRow` is one share with what was found (a proposal, or
   unclear with `problem()`); `VarietyMatchService` (`App::varietyMatchService()`) gives the
