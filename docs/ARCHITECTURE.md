@@ -276,7 +276,11 @@ to the trait of its area, rather than creating services inside controllers.
   pill row. The Plants list's Variety dropdown (`PlantSearch::varietyChoices()`) follows the
   species through `dependent-select.js`. About's card "How plants are classified" (D196) is
   `Plants\ClassificationGuide` (no database), built by `App::classificationGuide()` from the
-  species, variety and trait lists, so an Admin's change to a list shows there.
+  species, variety and trait lists, so an Admin's change to a list shows there. Both pages
+  share the key to the trait pills, `templates/plants/trait-key.php`, fed the traits
+  (`ClassificationGuide::$traits`; `PlantTrait::spelledOut()` is what a short name stands
+  for); a trait count's `ClassificationBranch` carries its `PlantTrait`; on `/classification`
+  each species' varieties and traits fold into a `<details>` whose summary holds no link (D197).
 - **Varieties from names** (`/admin/variety-matches`, D195): `Plants\VarietyMatcher` reads a
   name (no database); `VarietyMatchRow` is one share with what was found (a proposal, or
   unclear with `problem()`); `VarietyMatchService` (`App::varietyMatchService()`) gives the
@@ -284,7 +288,24 @@ to the trait of its area, rather than creating services inside controllers.
   `PlantMakeupService::save()`, so nothing is set without a tick and each change is logged;
   strikes are kept by `VarietyMatchRepository` (`variety_match_strikes`). The page is
   `VarietyMatchAdminController`; `tools/suggest-varieties.php` prints the same list from a
-  temporary copy and never writes the real database.
+  temporary copy and never writes the real database. The page shows `ROWS_SHOWN` (50)
+  proposals a strength, then "Show more" (`VarietyMatchStrength::sectionName()` names the
+  group in the address), each group with its own save button in the one form;
+  `js/choose-all.js` ticks Set on a group's rows; its tables are `.list-blocks` on a phone
+  (D199).
+- **A change of variety alone is one row in a plant's history** (D199):
+  `PlantMakeupService::save()` pairs a share that goes with one that comes when they are of
+  the same species and size and are the only such pair; a change of species or size stays two.
+- **The plant form's share rows** are a grid of three areas (species, variety, share), so the
+  Share boxes line up; `js/makeup-total.js` writes the running total under them (hidden
+  without JavaScript; the server's check stays). An option's `data-short-label` gives its
+  words once `dependent-select.js` has narrowed the list (D198).
+- **Lists on a tablet held upright** (701 to 980 px): the Plants list's `.table__lesser` and
+  the Crosses list's (`cross-list`) `.list-blocks__lesser` columns are hidden (D199). A
+  heading that may wrap is `.table__wrap-heading`, on both lists.
+- **The test copy's seed data** (`tools/seed-test-data.php`) gives plants classes, shares,
+  varieties and traits within `trait_species`, and some names that name a variety, at both
+  sizes; the normal size picks 400 plants out of its Growouts (D199).
 - **The Plants list** (`/plants`, D159 step 7). What it is narrowed by is a
   `Plants\PlantListFilter`: search text, stage, hybrid class, species (and a variety of it,
   `variety=`, D193; an old address of a species form is read as its species and variety), trait and
