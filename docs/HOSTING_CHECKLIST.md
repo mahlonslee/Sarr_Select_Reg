@@ -18,7 +18,7 @@ the same commands are `php tools/migrate.php run` and so on, run from the site's
 
 | # | Needed | Why | How to check |
 |---|---|---|---|
-| 1.1 | **PHP 8.3 or newer** | `docs/README.md` states 8.3. The site is built and tested on 8.5 only; **8.3 and 8.4 are not checked.** | `php -v` on the host. Then upload the site and run `php tests/run.php` there: it must end with every test passing (662 on 2026-12-07). The tests use an empty database held in memory, never the real one. |
+| 1.1 | **PHP 8.4 or newer** | `docs/README.md` states 8.4: the backups, the integrity check and the test copy use `Pdo\Sqlite`, which is new in 8.4 (D177). The site is built on 8.5; every pull request runs the tests on 8.4 and 8.5 on Linux (`.github/workflows/tests.yml`). | `php -v` on the host. Then upload the site and run `php tests/run.php` there: it must end with every test passing. The tests use an empty database held in memory, never the real one. |
 | 1.2 | PHP extension **`pdo_sqlite`** | The database is one SQLite file. | `php -m` lists `pdo_sqlite`. |
 | 1.3 | PHP extension **`mbstring`** | Names and text lengths. | `php -m` lists `mbstring`. |
 | 1.4 | PHP extension **`gd`, with JPEG, PNG and WebP support** | Every uploaded photo is opened and saved again as a JPEG, and a thumbnail is made (`src/Photos/ImageResizer.php`). | `php -m` lists `gd`. Then `php -r "var_dump(function_exists('imagecreatefromwebp'), function_exists('imagecreatefromjpeg'), function_exists('imagecreatefrompng'));"` must print `true` three times. |

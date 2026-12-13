@@ -77,6 +77,85 @@ final class DatabaseTest extends TestCase
         $this->assertSame(0, $this->db->fetchValue('SELECT COUNT(*) FROM items'));
     }
 
+    public function testTransactionSavesItsWorkAndReturnsItsResult(): void
+    {
+        $id = $this->db->transaction(
+            fn (Database $db): int => $db->insert('items', ['name' => 'Saved', 'active' => 1])
+        );
+
+        $this->assertSame(1, $id);
+        $this->assertSame('Saved', $this->db->fetchValue('SELECT name FROM items WHERE id = ?', [$id]));
+    }
+
+    /** An inner transaction() joins the outer one: when the outer one fails, nothing is kept. */
+    public function testATransactionInsideAnotherIsPartOfTheOuterOne(): void
+    {
+        $this->assertThrows(\RuntimeException::class, function (): void {
+            $this->db->transaction(function (Database $db): void {
+                $db->transaction(fn (Database $inner): int => $inner->insert('items', ['name' => 'Inner', 'active' => 1]));
+                throw new \RuntimeException('The outer work failed after the inner work finished.');
+            });
+        });
+
+        $this->assertSame(0, $this->db->fetchValue('SELECT COUNT(*) FROM items'));
+    }
+
+    public function testATransactionCanFollowOneThatFailed(): void
+    {
+        $this->assertThrows(\RuntimeException::class, function (): void {
+            $this->db->transaction(fn () => throw new \RuntimeException('First one fails.'));
+        });
+
+        $this->db->transaction(fn (Database $db): int => $db->insert('items', ['name' => 'Second', 'active' => 1]));
+
+        $this->assertSame(1, $this->db->fetchValue('SELECT COUNT(*) FROM items'));
+    }
+
+    /**
+     * When SQLite has already undone the transaction by itself, the caller still
+     * sees the error that caused it, not "no transaction is active".
+     */
+    public function testTheFirstErrorIsKeptWhenTheTransactionIsAlreadyUndone(): void
+    {
+        $error = $this->assertThrows(\RuntimeException::class, function (): void {
+            $this->db->transaction(function (Database $db): void {
+                $db->executeScript('ROLLBACK');
+                throw new \RuntimeException('The real error.');
+            });
+        });
+
+        $this->assertSame('The real error.', $error->getMessage());
+    }
+
+    /**
+     * BEGIN IMMEDIATE: the write lock is held from the start, so a second
+     * connection cannot write even before the first one has written anything.
+     */
+    public function testATransactionTakesTheWriteLockAtTheStart(): void
+    {
+        $path = sys_get_temp_dir() . '/sarr-database-test-' . bin2hex(random_bytes(4)) . '.sqlite';
+        try {
+            $first = new Database($path);
+            $first->executeScript('CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)');
+            $second = new Database($path);
+            $second->executeScript('PRAGMA busy_timeout = 0');
+
+            $first->transaction(function () use ($second): void {
+                $this->assertThrows(\PDOException::class, fn () => $second->insert('items', ['name' => 'Too soon']));
+            });
+
+            $second->insert('items', ['name' => 'After']);
+            $this->assertSame(1, $second->fetchValue('SELECT COUNT(*) FROM items'));
+        } finally {
+            unset($first, $second);
+            foreach ([$path, $path . '-wal', $path . '-shm'] as $file) {
+                if (is_file($file)) {
+                    unlink($file);
+                }
+            }
+        }
+    }
+
     public function testUnsafeColumnNamesAreRefused(): void
     {
         $this->assertThrows(
