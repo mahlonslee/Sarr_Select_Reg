@@ -200,6 +200,8 @@ $count = static fn (int $number, string $one, string $many): string => $number .
             </dd>
         <?php endforeach; ?>
     </dl>
+    <?php /* D197: what each pill stands for, as a phone shows no hover title. */ ?>
+    <?= $this->partial('plants/trait-key', ['lead' => 'The trait pills stand for:', 'traits' => $classification->traits]) ?>
     <?php if ($classification->waccamawDwarf !== null && $classification->waccamawDwarf->description !== null): ?>
         <p>
             <strong><?= $this->e($classification->waccamawDwarf->name) ?>:</strong>

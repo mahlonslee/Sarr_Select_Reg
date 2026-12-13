@@ -125,6 +125,36 @@ final class AboutPageTest extends ControllerTestCase
         $this->assertSame(1, substr_count($section, 'aria-hidden="true">WDwarf</span>'));
     }
 
+    public function testTheCardHasAKeyToTheTraitPills(): void
+    {
+        $section = self::classificationSection($this->send('GET', '/about')->body());
+        $key = substr($section, (int) strpos($section, '<p class="trait-key">'));
+        $key = substr($key, 0, (int) strpos($key, '</p>'));
+
+        // Each pill, then what it stands for; a phone shows no hover title (D197).
+        $this->assertTrue(str_contains($key, '<span class="trait-pill">AF</span> Anthocyanin-free'));
+        $this->assertTrue(str_contains($key, '<span class="trait-pill">VL</span> Veinless'));
+        $this->assertTrue(str_contains($key, '<span class="trait-pill">WDwarf</span> Waccamaw Dwarf'));
+        $this->assertTrue(str_contains($key, '<span class="trait-pill">Lidless</span></span>'), 'Lidless needs no words after it.');
+        $this->assertTrue(str_contains($key, '<span class="trait-key__sep" aria-hidden="true">·</span>'));
+        $this->assertSame(
+            'The trait pills stand for: AF Anthocyanin-free · Lidless · VL Veinless · WDwarf Waccamaw Dwarf',
+            self::oneLine(strip_tags($key))
+        );
+        // It comes after the species, before the WDwarf line.
+        $this->assertTrue(strpos($section, '<p class="trait-key">') > strpos($section, '<dt>Oreophila</dt>'));
+    }
+
+    public function testTheLevelsAreSeparatedLikeThePlantPagesLine(): void
+    {
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+
+        // "›" as in "Pure Species › Purpurea › var. Venosa" (D197); the group levels keep their arrow.
+        $this->assertSame(1, preg_match('/\.classification-levels li \+ li::before \{[^}]*content: "\\\\203A" \/ "";/', $css));
+        $this->assertSame(0, preg_match('/\.classification-levels li \+ li::before[^{]*\{[^}]*2192/', $css));
+        $this->assertSame(1, preg_match('/\.group-levels li \+ li::before \{[^}]*content: "\\\\2192" \/ "";/', $css));
+    }
+
     public function testWaccamawDwarfIsExplainedFromTheTraitsDescription(): void
     {
         $text = self::oneLine(strip_tags($this->send('GET', '/about')->body()));

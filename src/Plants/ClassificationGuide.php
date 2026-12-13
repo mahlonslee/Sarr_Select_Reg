@@ -6,8 +6,8 @@ namespace SarrSelectReg\Plants;
 
 /**
  * The classification as the About page explains it (D196): each species in
- * use, with its varieties and the traits that occur in it, and the WDwarf
- * trait with its description.
+ * use, with its varieties and the traits that occur in it, the key to the
+ * trait pills (D197), and the WDwarf trait with its description.
  *
  * Read from the site's own lists (species, varieties, traits and
  * trait_species, D193), never typed into the page, so a change an Admin
@@ -25,10 +25,12 @@ final class ClassificationGuide
      * @param list<array{species: Species, varieties: list<Variety>, traits: list<PlantTrait>}> $species
      *        each species in use, in the list's order, with its varieties in use and the traits in use
      *        that occur in it (a trait set for no species occurs in every species, PlantTrait::appliesTo())
+     * @param list<PlantTrait> $traits      every trait in use, in the list's order: the key to the pills (D197)
      * @param PlantTrait|null $waccamawDwarf the WDwarf trait, or null when it is retired or not in the list
      */
     private function __construct(
         public readonly array $species,
+        public readonly array $traits,
         public readonly ?PlantTrait $waccamawDwarf
     ) {
     }
@@ -74,6 +76,6 @@ final class ClassificationGuide
             }
         }
 
-        return new self($entries, $dwarf);
+        return new self($entries, array_values($traits), $dwarf);
     }
 }

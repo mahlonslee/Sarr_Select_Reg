@@ -25,6 +25,7 @@ final class ClassificationBranch
      * @param list<ClassificationBranch> $children the next level down, in list order, only those with plants
      * @param list<ClassificationBranch> $traits   per trait, how many of these plants show or carry it, only those with any
      * @param list<ClassificationBranch> $pairs    Primary Hybrid only: its plants by their two species, either direction
+     * @param PlantTrait|null            $trait    a trait's count only: the trait, whose short name the page shows (D197)
      */
     public function __construct(
         public readonly string $label,
@@ -32,7 +33,8 @@ final class ClassificationBranch
         public readonly ?array $query,
         public readonly array $children = [],
         public readonly array $traits = [],
-        public readonly array $pairs = []
+        public readonly array $pairs = [],
+        public readonly ?PlantTrait $trait = null
     ) {
     }
 }
