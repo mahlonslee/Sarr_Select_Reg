@@ -9,7 +9,9 @@ use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantListFilter;
 use SarrSelectReg\Plants\PlantMakeup;
 use SarrSelectReg\Plants\Species;
+use SarrSelectReg\Plants\SpeciesShare;
 use SarrSelectReg\Plants\Stage;
+use SarrSelectReg\Plants\Variety;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
 
 /**
@@ -36,7 +38,7 @@ final class PlantListTest extends ControllerTestCase
     {
         parent::setUp();
         $this->alpha = $this->plant('Alpha', 'simple_hybrid', ['Flava' => '50', 'Leucophylla' => '50'], ['Lidless' => 'shows']);
-        $this->beta = $this->plant('Beta', 'complex_hybrid', ['Flava' => '25', 'Purpurea' => '50'], ['Lidless' => 'carrier', 'Dwarf' => 'possible_50']);
+        $this->beta = $this->plant('Beta', 'complex_hybrid', ['Flava' => '25', 'Purpurea' => '50'], ['Lidless' => 'carrier', 'WDwarf (Waccamaw Dwarf)' => 'possible_50']);
         $this->gamma = $this->plant('Gamma', 'pure_species', ['Leucophylla' => '100'], ['Anthocyanin-free' => 'shows']);
         $this->delta = $this->plant('Delta', '', [], []);
         $this->db->run('UPDATE plants SET stage = ? WHERE id = ?', [Stage::Candidate->value, $this->gamma->id]);
@@ -66,19 +68,19 @@ final class PlantListTest extends ControllerTestCase
         $this->assertSame(['Alpha'], $this->listed(['trait' => $lidless, 'trait_is' => 'shows']));
         $this->assertSame(['Beta'], $this->listed(['trait' => $lidless, 'trait_is' => 'carries']));
         // A possible carrier is a chance, not a fact: never listed, as it earns no pill.
-        $this->assertSame([], $this->listed(['trait' => $this->trait('Dwarf')]));
+        $this->assertSame([], $this->listed(['trait' => $this->trait('WDwarf (Waccamaw Dwarf)')]));
         // "Shows or carries" with no trait chosen narrows nothing.
         $this->assertSame(['Delta', 'Gamma', 'Beta', 'Alpha'], $this->listed(['trait_is' => 'shows']));
     }
 
     public function testPossibleCarriersTooWidensCarriesButNeverToUnsure(): void
     {
-        $dwarf = $this->trait('Dwarf');
-        $this->plant('Epsilon', '', [], ['Dwarf' => 'unsure']);
-        $this->plant('Zeta', '', [], ['Dwarf' => 'possible_25']);
-        $this->plant('Eta', '', [], ['Dwarf' => 'possible_66']);
-        $this->plant('Theta', '', [], ['Dwarf' => 'carrier']);
-        $this->plant('Iota', '', [], ['Dwarf' => 'shows']);
+        $dwarf = $this->trait('WDwarf (Waccamaw Dwarf)');
+        $this->plant('Epsilon', '', [], ['WDwarf (Waccamaw Dwarf)' => 'unsure']);
+        $this->plant('Zeta', '', [], ['WDwarf (Waccamaw Dwarf)' => 'possible_25']);
+        $this->plant('Eta', '', [], ['WDwarf (Waccamaw Dwarf)' => 'possible_66']);
+        $this->plant('Theta', '', [], ['WDwarf (Waccamaw Dwarf)' => 'carrier']);
+        $this->plant('Iota', '', [], ['WDwarf (Waccamaw Dwarf)' => 'shows']);
 
         $this->assertSame(['Theta'], $this->listed(['trait' => $dwarf, 'trait_is' => 'carries']));
         // Carriers and the 66%, 50% and 25% pHet.s; not "Unsure", not "shows".
@@ -86,7 +88,7 @@ final class PlantListTest extends ControllerTestCase
         $this->assertSame(['Beta'], $this->listed(['trait' => $this->trait('Lidless'), 'trait_is' => 'carries_possible']));
 
         $body = $this->list(['trait' => $dwarf, 'trait_is' => 'carries_possible']);
-        $this->assertTrue(str_contains($body, '4 plants match: carrying or possibly carrying Dwarf.'));
+        $this->assertTrue(str_contains($body, '4 plants match: carrying or possibly carrying WDwarf (Waccamaw Dwarf).'));
         $this->assertTrue(str_contains($body, '<option value="carries_possible" selected>carries (possible carriers too)</option>'));
     }
 
@@ -224,11 +226,11 @@ final class PlantListTest extends ControllerTestCase
     public function testTheFiltersKeepTheirChoicesInTheForm(): void
     {
         $flava = $this->species('Flava');
-        $body = $this->list(['species' => $flava, 'class' => 'complex_hybrid', 'trait' => $this->trait('Dwarf'), 'trait_is' => 'carries']);
+        $body = $this->list(['species' => $flava, 'class' => 'complex_hybrid', 'trait' => $this->trait('WDwarf (Waccamaw Dwarf)'), 'trait_is' => 'carries']);
 
         $this->assertTrue(str_contains($body, '<option value="complex_hybrid" selected>'));
         $this->assertTrue(str_contains($body, '<option value="' . $flava . '" selected>'));
-        $this->assertTrue(str_contains($body, '<option value="' . $this->trait('Dwarf') . '" selected>'));
+        $this->assertTrue(str_contains($body, '<option value="' . $this->trait('WDwarf (Waccamaw Dwarf)') . '" selected>'));
         $this->assertTrue(str_contains($body, '<option value="carries" selected>'));
     }
 
@@ -336,6 +338,34 @@ final class PlantListTest extends ControllerTestCase
         $this->assertSame(['Beta'], $this->listed(['species' => $this->species('Purpurea')]));
     }
 
+    public function testTheSpeciesFilterOffersTheEightSpeciesAndReadsAnOldAddressOfAFormAsItsVariety(): void
+    {
+        $venosa = (string) $this->db->fetchValue(
+            "SELECT v.id FROM option_items v JOIN option_lists l ON l.id = v.list_id WHERE l.system_key = 'varieties' AND v.system_key = 'purpurea_venosa'"
+        );
+        $this->app()->plantService()->createDirect($this->grower, [
+            'no_cross' => true, 'name' => 'Kappa',
+            'makeup' => ['class' => '', 'rows' => [['species' => $this->species('Purpurea'), 'variety' => $venosa, 'percent' => '100']]],
+        ], []);
+        $retiredVenosa = (string) $this->db->fetchValue("SELECT id FROM option_items WHERE system_key = 'purpurea_venosa' AND is_active = 0");
+
+        $body = $this->list([]);
+        $start = (int) strpos($body, 'id="plants-species"');
+        $this->assertSame(8 + 1, substr_count(substr($body, $start, (int) strpos($body, '</select>', $start) - $start), '<option'), 'The eight species and "Any species".');
+        $this->assertFalse(str_contains($body, 'Purpurea Venosa'));
+
+        // /plants?species=<the retired "Purpurea Venosa"> lists the plants of Purpurea var. Venosa.
+        $filter = $this->filter(['species' => $retiredVenosa]);
+        $this->assertSame('Purpurea', $filter->species?->name);
+        $this->assertSame('Venosa', $filter->variety?->name);
+        $this->assertSame(['species' => $this->species('Purpurea'), 'variety' => $venosa], $filter->toQuery());
+        $this->assertSame(['Kappa'], $this->names($filter));
+        $this->assertSame(['Kappa', 'Beta'], $this->listed(['species' => $this->species('Purpurea')]), 'The species alone takes every variety.');
+        $this->assertTrue(str_contains($this->list(['species' => $retiredVenosa]), '1 plant matches: with Purpurea var. Venosa in their makeup.'));
+        // A variety of another species is ignored.
+        $this->assertSame(null, $this->filter(['species' => $this->species('Flava'), 'variety' => $venosa])->variety);
+    }
+
     public function testTheMakeupColumnAndThePillsUnderTheName(): void
     {
         $body = $this->list([]);
@@ -347,7 +377,7 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<span class="class-pill">Primary Hybrid</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless Het.</span>'));
-        $this->assertFalse(str_contains($body, 'Dwarf Het.'), 'A possible carrier earns no pill.');
+        $this->assertFalse(str_contains($body, 'WDwarf Het.'), 'A possible carrier earns no pill.');
         // Every column of before but "Added by" is still there, a sortable heading (D175); the lesser ones
         // hide at phone width. "Added by" was left out so the table fits a desktop page (D180).
         $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => ' plant-list__parents', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
@@ -451,8 +481,12 @@ final class PlantListTest extends ControllerTestCase
     {
         $this->assertSame('Leuco.', PlantMakeup::shortName(new Species(1, 'Leucophylla', true, 'leucophylla')));
         $this->assertSame('Purp.', PlantMakeup::shortName(new Species(2, 'Purpurea', true, 'purpurea')));
-        $this->assertSame('R. Alabamensis', PlantMakeup::shortName(new Species(3, 'Rubra Alabamensis', true, 'alabamensis')));
-        $this->assertSame('P. Montana', PlantMakeup::shortName(new Species(4, 'Purpurea Montana', true, 'purpurea_montana')));
+        // The forms keep their short names, as retired species and as varieties (D192).
+        $this->assertSame('R. Alabamensis', PlantMakeup::shortName(new Species(3, 'Rubra Alabamensis', false, 'alabamensis')));
+        $this->assertSame('P. Montana', PlantMakeup::shortName(new Species(4, 'Purpurea Montana', false, 'purpurea_montana')));
+        $purpurea = new Species(2, 'Purpurea', true, 'purpurea');
+        $this->assertSame('P. Montana', (new SpeciesShare($purpurea, 50, new Variety(9, 2, 'Montana', true, 'purpurea_montana')))->shortName());
+        $this->assertSame('P. Spotted', (new SpeciesShare($purpurea, 50, new Variety(10, 2, 'Spotted', true)))->shortName(), 'A variety an Admin added.');
         $this->assertSame('Flava', PlantMakeup::shortName(new Species(5, 'Flava', true, 'flava')));
         // The short name follows the key, so an Admin's new label does not change it...
         $this->assertSame('Leuco.', PlantMakeup::shortName(new Species(1, 'White-top', true, 'leucophylla')));
@@ -487,9 +521,9 @@ final class PlantListTest extends ControllerTestCase
      */
     private function plant(string $name, string $class, array $shares, array $traits): Plant
     {
-        $share = [];
+        $rows = [];
         foreach ($shares as $species => $percent) {
-            $share[$this->species($species)] = $percent;
+            $rows[] = ['species' => $this->species($species), 'variety' => '', 'percent' => $percent];
         }
         $states = [];
         foreach ($traits as $trait => $state) {
@@ -498,7 +532,7 @@ final class PlantListTest extends ControllerTestCase
 
         return $this->app()->plantService()->createDirect($this->grower, [
             'no_cross' => true, 'name' => $name,
-            'makeup'   => ['class' => $class, 'share' => $share],
+            'makeup'   => ['class' => $class, 'rows' => $rows],
             'traits'   => $states,
         ], []);
     }

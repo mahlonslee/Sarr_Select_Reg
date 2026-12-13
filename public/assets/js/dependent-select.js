@@ -10,6 +10,10 @@
  * Tick-box groups work the same way: a <fieldset data-depends-on="...">
  * whose <label data-parent="..."> wrappers are shown or hidden.
  *
+ * A dropdown inside an element marked data-hide-when-empty hides that element
+ * while none of its dependent choices belongs to the parent choice (the
+ * variety of a species with no varieties, templates/plants/form-makeup.php).
+ *
  * Without JavaScript every choice is shown, and the server still rejects a
  * choice that does not belong to the parent choice.
  */
@@ -21,14 +25,20 @@
         var parentValue = parent.value;
 
         if (child.tagName === 'SELECT') {
+            var anyMatches = false;
             Array.prototype.forEach.call(child.querySelectorAll('option[data-parent]'), function (option) {
                 var matches = option.getAttribute('data-parent') === parentValue;
+                anyMatches = anyMatches || matches;
                 option.hidden = !matches;
                 option.disabled = !matches;
                 if (!matches && option.selected) {
                     child.value = '';
                 }
             });
+            var wrapper = child.closest('[data-hide-when-empty]');
+            if (wrapper) {
+                wrapper.hidden = !anyMatches;
+            }
             return;
         }
 

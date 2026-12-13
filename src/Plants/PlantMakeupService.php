@@ -11,19 +11,26 @@ use SarrSelectReg\Users\User;
 
 /**
  * Rules for a plant's makeup: its hybrid class and its species shares (D159,
- * answer c).
+ * answer c), each share with its variety when known (D192).
  *
  * - Everything is optional. The class is chosen, never worked out from the
  *   shares, and either can be recorded without the other.
- * - A share is a number above 0 and up to 100, with at most two decimals. An
- *   empty box or 0 means the plant has no share of that species.
+ * - The form sends the shares as rows: a species, a variety of that species
+ *   or none, and a share. A share is a number above 0 and up to 100, with at
+ *   most two decimals. A row with nothing in it is no share.
+ * - A variety must belong to its row's species. A plant may hold one species
+ *   twice with different varieties (Purpurea var. Venosa 25%, var. Montana
+ *   25%), never the same species and variety twice.
  * - A plant's shares may total less than 100 (the rest shows as "Unknown"),
  *   never more.
- * - "Pure Species" cannot have two species in its shares. That is the only
- *   check between the class and the shares.
- * - A retired species stays on the plants that have it, and can be changed or
- *   taken off there, but is not offered for a plant that does not have it.
- * - Every change is in the plant's history with the old and the new value.
+ * - "Pure Species" cannot have two species in its shares; two varieties of
+ *   one species are still one species. That is the only check between the
+ *   class and the shares.
+ * - A retired species or variety stays on the plants that have it, and can be
+ *   changed or taken off there, but is not offered for a plant that does not
+ *   have it.
+ * - Every change is in the plant's history with the old and the new value,
+ *   under the share's name ("species_share:Purpurea var. Venosa").
  *
  * Who may change a plant, and a Moderator's reason on someone else's record,
  * are PlantService's rules: it calls read() with its other checks and save()
@@ -36,6 +43,13 @@ final class PlantMakeupService
     /** A share as typed: "50", "12.5", "12,5", with at most two decimals. */
     private const PERCENT_PATTERN = '/^\d{1,3}([.,]\d{1,2})?$/';
 
+    /** The fewest rows the form shows, and how many empty ones follow a plant's shares. */
+    public const MIN_ROWS = 4;
+    public const SPARE_ROWS = 2;
+
+    /** The most rows read from one form; more is not a makeup. */
+    private const MAX_ROWS = 40;
+
     public function __construct(
         private readonly Database $db,
         private readonly PlantMakeupRepository $makeups,
@@ -46,12 +60,12 @@ final class PlantMakeupService
     /** The makeup on record for a plant; empty when nothing is recorded. */
     public function of(int $plantId): PlantMakeup
     {
-        return self::makeup($this->makeups->species(), $this->makeups->classOf($plantId), $this->makeups->sharesOf($plantId));
+        return self::makeup($this->makeups->species(), $this->makeups->varieties(), $this->makeups->classOf($plantId), $this->makeups->sharesOf($plantId));
     }
 
     /**
-     * The makeups of several plants at once, for the Plants list: three
-     * queries in all (the species list, the classes, the shares).
+     * The makeups of several plants at once, for the Plants list: four
+     * queries in all (the species and variety lists, the classes, the shares).
      *
      * @param list<int> $plantIds
      * @return array<int, PlantMakeup> plant id => its makeup (empty when nothing is recorded)
@@ -60,17 +74,17 @@ final class PlantMakeupService
     {
         $stored = $this->makeups->ofPlants($plantIds);
         $species = $plantIds === [] ? [] : $this->makeups->species();
+        $varieties = $plantIds === [] ? [] : $this->makeups->varieties();
         $makeups = [];
         foreach ($plantIds as $plantId) {
-            $makeups[$plantId] = self::makeup($species, $stored['classes'][$plantId] ?? null, $stored['shares'][$plantId] ?? []);
+            $makeups[$plantId] = self::makeup($species, $varieties, $stored['classes'][$plantId] ?? null, $stored['shares'][$plantId] ?? []);
         }
 
         return $makeups;
     }
 
     /**
-     * Every species of the list, retired ones included, in the list's order:
-     * the choices of the Plants list's species filter.
+     * Every species of the list, retired ones included, in the list's order.
      *
      * @return list<Species>
      */
@@ -80,21 +94,63 @@ final class PlantMakeupService
     }
 
     /**
-     * A makeup from what is stored: the shares in the order of the species list.
+     * Every variety of the list, retired ones included, in the list's order.
      *
-     * @param list<Species>      $species  the whole species list
-     * @param array<int, float>  $percents species id => percent
+     * @return list<Variety>
      */
-    private static function makeup(array $species, ?string $class, array $percents): PlantMakeup
+    public function allVarieties(): array
     {
+        return $this->makeups->varieties();
+    }
+
+    /**
+     * A makeup from what is stored: the shares in the order of the species
+     * list, and within one species in the order of the variety list (no
+     * variety first).
+     *
+     * @param list<Species>     $species   the whole species list
+     * @param list<Variety>     $varieties the whole variety list
+     * @param list<StoredShare> $stored
+     */
+    private static function makeup(array $species, array $varieties, ?string $class, array $stored): PlantMakeup
+    {
+        $varietyById = [];
+        foreach ($varieties as $variety) {
+            $varietyById[$variety->id] = $variety;
+        }
         $shares = [];
         foreach ($species as $one) {
-            if (isset($percents[$one->id])) {
-                $shares[] = new SpeciesShare($one, $percents[$one->id]);
+            foreach ($stored as $row) {
+                if ($row->speciesId === $one->id) {
+                    $shares[] = new SpeciesShare($one, $row->percent, $row->varietyId === null ? null : ($varietyById[$row->varietyId] ?? null));
+                }
             }
         }
 
-        return new PlantMakeup($class === null ? null : HybridClass::from($class), $shares);
+        return new PlantMakeup($class === null ? null : HybridClass::from($class), self::inListOrder($shares, $varieties));
+    }
+
+    /**
+     * Shares in the order of the species list, then the variety list.
+     *
+     * @param list<SpeciesShare> $shares already in species order
+     * @param list<Variety>      $varieties
+     * @return list<SpeciesShare>
+     */
+    private static function inListOrder(array $shares, array $varieties): array
+    {
+        $place = [];
+        foreach ($varieties as $index => $variety) {
+            $place[$variety->id] = $index + 1;
+        }
+        $speciesPlace = [];
+        foreach ($shares as $share) {
+            $speciesPlace[$share->species->id] ??= count($speciesPlace);
+        }
+        usort($shares, static fn (SpeciesShare $a, SpeciesShare $b): int => [$speciesPlace[$a->species->id], $place[$a->variety?->id ?? 0] ?? 0]
+            <=> [$speciesPlace[$b->species->id], $place[$b->variety?->id ?? 0] ?? 0]);
+
+        return $shares;
     }
 
     /**
@@ -115,26 +171,54 @@ final class PlantMakeupService
     }
 
     /**
-     * A makeup as the form's values (the opposite of read()).
+     * The varieties a form offers, in list order: every variety in use, and a
+     * retired one only when the plant already has a share with it.
      *
-     * @return array{class: string, share: array<int, string>} share: species id => percent as text
+     * @param PlantMakeup $current the plant's makeup on record (empty for a new plant)
+     * @return list<Variety>
+     */
+    public function varietiesOffered(PlantMakeup $current): array
+    {
+        $held = array_map(static fn (SpeciesShare $share): ?int => $share->variety?->id, $current->shares);
+
+        return array_values(array_filter(
+            $this->makeups->varieties(),
+            static fn (Variety $variety): bool => $variety->isActive || in_array($variety->id, $held, true)
+        ));
+    }
+
+    /**
+     * A makeup as the form's values (the opposite of read()): one row per
+     * share, then empty rows up to the form's count (rowCount()).
+     *
+     * @return array{class: string, rows: list<array{species: string, variety: string, percent: string}>}
      */
     public static function toFormInput(PlantMakeup $makeup): array
     {
-        $share = [];
+        $rows = [];
         foreach ($makeup->shares as $held) {
-            $share[$held->species->id] = PlantMakeup::formatPercent($held->percent);
+            $rows[] = [
+                'species' => (string) $held->species->id,
+                'variety' => $held->variety === null ? '' : (string) $held->variety->id,
+                'percent' => PlantMakeup::formatPercent($held->percent),
+            ];
         }
 
-        return ['class' => $makeup->class?->value ?? '', 'share' => $share];
+        return ['class' => $makeup->class?->value ?? '', 'rows' => $rows];
+    }
+
+    /** How many rows the form shows for this many filled ones. */
+    public static function rowCount(int $filled): int
+    {
+        return max(self::MIN_ROWS, $filled + self::SPARE_ROWS);
     }
 
     /**
      * Check a submitted makeup. Problems use the keys makeup.class,
-     * makeup.share.<species id> and makeup.total, so they never clash with
-     * the form's other fields.
+     * makeup.row.<n>.species, makeup.row.<n>.variety, makeup.row.<n>.percent
+     * and makeup.total, so they never clash with the form's other fields.
      *
-     * @param mixed       $raw     the submitted makeup[...] values: class, share[species id]
+     * @param mixed       $raw     the submitted makeup[...] values: class, rows[n][species|variety|percent]
      * @param PlantMakeup $current the plant's makeup on record (empty for a new plant)
      * @throws ValidationException
      */
@@ -149,29 +233,66 @@ final class PlantMakeupService
             $errors['makeup.class'] = 'Choose one of the classes in the list, or leave it empty.';
         }
 
-        $typed = is_array($raw['share'] ?? null) ? $raw['share'] : [];
-        $shares = [];
-        // Only the species the form offered are read; anything else sent is ignored.
-        foreach ($this->speciesOffered($current) as $species) {
-            $text = is_string($typed[$species->id] ?? null) ? $typed[$species->id] : '';
-            try {
-                $percent = self::percentFrom($text);
-            } catch (\InvalidArgumentException $error) {
-                $errors['makeup.share.' . $species->id] = $error->getMessage();
-                continue;
-            }
-            if ($percent !== null) {
-                $shares[] = new SpeciesShare($species, $percent);
-            }
+        $species = [];
+        foreach ($this->speciesOffered($current) as $one) {
+            $species[(string) $one->id] = $one;
+        }
+        $varieties = [];
+        foreach ($this->varietiesOffered($current) as $one) {
+            $varieties[(string) $one->id] = $one;
         }
 
-        $makeup = new PlantMakeup($class, $shares);
+        $rows = is_array($raw['rows'] ?? null) ? array_slice($raw['rows'], 0, self::MAX_ROWS, true) : [];
+        $shares = [];
+        foreach ($rows as $n => $row) {
+            $row = is_array($row) ? $row : [];
+            $text = static fn (string $name): string => is_string($row[$name] ?? null) ? trim($row[$name]) : '';
+            [$speciesId, $varietyId, $percentText] = [$text('species'), $text('variety'), $text('percent')];
+            if ($speciesId === '' && $varietyId === '' && $percentText === '') {
+                continue;
+            }
+            $key = 'makeup.row.' . $n . '.';
+
+            $one = $species[$speciesId] ?? null;
+            if ($one === null) {
+                $errors[$key . 'species'] = $speciesId === ''
+                    ? 'Choose the species of this share, or empty the row.'
+                    : 'Choose one of the species in the list.';
+                continue;
+            }
+            $variety = null;
+            if ($varietyId !== '') {
+                $variety = $varieties[$varietyId] ?? null;
+                if ($variety === null || $variety->speciesId !== $one->id) {
+                    $errors[$key . 'variety'] = 'Choose a variety of ' . $one->name . ', or "No variety recorded".';
+                    continue;
+                }
+            }
+            try {
+                $percent = self::percentFrom($percentText);
+            } catch (\InvalidArgumentException $error) {
+                $errors[$key . 'percent'] = $error->getMessage();
+                continue;
+            }
+            if ($percent === null) {
+                $errors[$key . 'percent'] = 'Type this share, such as 50. To take a share off, choose no species.';
+                continue;
+            }
+            $share = new SpeciesShare($one, $percent, $variety);
+            if (isset($shares[$share->slot()])) {
+                $errors[$key . 'species'] = $share->name() . ' is in another row too; put its whole share in one row.';
+                continue;
+            }
+            $shares[$share->slot()] = $share;
+        }
+
+        $makeup = new PlantMakeup($class, self::inListOrder(self::inSpeciesOrder(array_values($shares)), $this->makeups->varieties()));
         if ($makeup->total() > 100) {
             $errors['makeup.total'] = 'The shares add up to ' . PlantMakeup::formatPercent($makeup->total())
                 . '%. They may total less than 100 (the rest shows as "Unknown"), but not more.';
         }
-        if ($class === HybridClass::PureSpecies && count($shares) > 1) {
-            $errors['makeup.class'] = 'A pure species has one species in its shares. Choose a hybrid class, or keep one share.';
+        if ($class === HybridClass::PureSpecies && count($makeup->speciesIds()) > 1) {
+            $errors['makeup.class'] = 'A pure species has one species in its shares. Choose a hybrid class, or keep one species.';
         }
 
         if ($errors !== []) {
@@ -183,8 +304,8 @@ final class PlantMakeupService
 
     /**
      * Save a checked makeup (from read()) and log what changed: the class as
-     * its words, each share as "50%". Runs inside the caller's transaction
-     * when there is one.
+     * its words, each share as "50%" under its name. Runs inside the caller's
+     * transaction when there is one.
      *
      * @return bool true when anything changed
      */
@@ -200,25 +321,45 @@ final class PlantMakeupService
                 $changed = true;
             }
 
-            $before = self::bySpecies($old);
-            $after = self::bySpecies($new);
-            foreach ($before + $after as $speciesId => $either) {
-                $was = isset($before[$speciesId]) ? $before[$speciesId]->percent : null;
-                $now = isset($after[$speciesId]) ? $after[$speciesId]->percent : null;
+            $before = self::bySlot($old);
+            $after = self::bySlot($new);
+            foreach ($before + $after as $slot => $either) {
+                $was = isset($before[$slot]) ? $before[$slot]->percent : null;
+                $now = isset($after[$slot]) ? $after[$slot]->percent : null;
                 if ($was === $now) {
                     continue;
                 }
                 if ($now === null) {
-                    $this->makeups->deleteShare($plantId, $speciesId);
+                    $this->makeups->deleteShare($plantId, $either->species->id, $either->variety?->id);
                 } else {
-                    $this->makeups->saveShare($plantId, $speciesId, $now);
+                    $this->makeups->saveShare($plantId, $either->species->id, $either->variety?->id, $now);
                 }
-                $this->log($actor, $plantId, 'species_share:' . $either->species->name, self::percentText($was), self::percentText($now));
+                $this->log($actor, $plantId, 'species_share:' . $either->name(), self::percentText($was), self::percentText($now));
                 $changed = true;
             }
 
             return $changed;
         });
+    }
+
+    /**
+     * Shares in the order of the species list.
+     *
+     * @param list<SpeciesShare> $shares
+     * @return list<SpeciesShare>
+     */
+    private function inSpeciesOrder(array $shares): array
+    {
+        $ordered = [];
+        foreach ($this->makeups->species() as $one) {
+            foreach ($shares as $share) {
+                if ($share->species->id === $one->id) {
+                    $ordered[] = $share;
+                }
+            }
+        }
+
+        return $ordered;
     }
 
     /**
@@ -244,12 +385,12 @@ final class PlantMakeupService
         return $percent > 0 ? $percent : null;
     }
 
-    /** @return array<int, SpeciesShare> species id => share */
-    private static function bySpecies(PlantMakeup $makeup): array
+    /** @return array<string, SpeciesShare> SpeciesShare::slot() => share */
+    private static function bySlot(PlantMakeup $makeup): array
     {
         $shares = [];
         foreach ($makeup->shares as $share) {
-            $shares[$share->species->id] = $share;
+            $shares[$share->slot()] = $share;
         }
 
         return $shares;

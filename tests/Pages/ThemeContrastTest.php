@@ -98,6 +98,7 @@ final class ThemeContrastTest extends TestCase
         ['species-rubra', 'color-surface'],
         ['species-rubra-jonesii', 'color-surface'],
         ['species-alabamensis', 'color-surface'],
+        ['species-rubra-alabamensis', 'color-surface'],
         ['species-oreophila', 'color-surface'],
         ['species-other', 'color-surface'],
     ];

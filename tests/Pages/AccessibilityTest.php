@@ -78,7 +78,9 @@ final class AccessibilityTest extends ControllerTestCase
         // Its makeup filled in, so the Makeup card, its bar and the class pill are on the page (species 2 and 3 of the list),
         // and two traits, so the Traits card and a trait pill are too (the trait list's choices are 10 to 13).
         $this->app()->plantService()->update($this->grower, $plant->id, [
-            'name' => 'Big Red', 'makeup' => ['class' => 'simple_hybrid', 'share' => [2 => '50', 3 => '37.5']],
+            'name' => 'Big Red', 'makeup' => ['class' => 'simple_hybrid', 'rows' => [
+                ['species' => '2', 'variety' => '', 'percent' => '50'], ['species' => '3', 'variety' => '', 'percent' => '37.5'],
+            ]],
             'traits' => [10 => 'shows', 11 => 'possible_50'],
         ], []);
         // A later receipt, so the record's page has its table and its edit form can be opened (D159).

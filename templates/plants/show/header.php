@@ -12,7 +12,7 @@
  * @var \SarrSelectReg\Plants\Plant      $plant
  * @var \SarrSelectReg\Photos\Photo|null $mainPhoto its main photo (D48), always one everyone may see, or null
  * @var \SarrSelectReg\Plants\HybridClass|null $hybridClass its class (D159), or null when not recorded
- * @var list<string>                     $traitPills the words of its trait pills, in list order (PlantTraits::pills()): "Anthocyanin-free", "Lidless Het."
+ * @var list<array{short: string, full: string}> $traitPills its trait pills, in list order (PlantTraits::pills()): "AF", "Lidless Het."
  * @var bool                             $canEdit
  */
 ?>
@@ -40,9 +40,7 @@
             <?php if ($hybridClass !== null): ?>
                 <span class="class-pill"><?= $this->e($hybridClass->label()) ?></span>
             <?php endif; ?>
-            <?php foreach ($traitPills as $pill): ?>
-                <span class="trait-pill"><?= $this->e($pill) ?></span>
-            <?php endforeach; ?>
+            <?= $this->partial('plants/trait-pills', ['pills' => $traitPills]) ?>
         </p>
     </div>
 

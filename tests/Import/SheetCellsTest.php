@@ -100,7 +100,7 @@ final class SheetCellsTest extends TestCase
             'Alabamensis' => '0.5', 'Oreo' => '1', 'Leuco.' => '?', 'Minor' => '0',
         ]]);
 
-        $this->assertSame(['flava' => 87.49, 'purpurea' => 12.51, 'psittacina' => 6.25, 'alabamensis' => 50.0, 'oreophila' => 100.0],
+        $this->assertSame(['flava' => 87.49, 'purpurea' => 12.51, 'psittacina' => 6.25, 'rubra_alabamensis' => 50.0, 'oreophila' => 100.0],
             SheetMakeup::shares($row), 'A "?" and a 0 give no share.');
         $this->assertSame(['Leuco.'], SheetMakeup::unknownShares($row));
 
@@ -113,10 +113,10 @@ final class SheetCellsTest extends TestCase
     {
         $row = SheetRowMapperTest::row(['traits' => ['AF' => '2', 'Lidless' => '1', 'Veinless' => '0.66', 'Dwarf' => '0.50000000000000001']]);
         $this->assertSame(
-            ['Anthocyanin-free' => TraitState::Shows, 'Lidless' => TraitState::Carrier, 'Veinless' => TraitState::Possible66, 'Dwarf' => TraitState::Possible50],
+            ['Anthocyanin-free' => TraitState::Shows, 'Lidless' => TraitState::Carrier, 'Veinless' => TraitState::Possible66, 'WDwarf (Waccamaw Dwarf)' => TraitState::Possible50],
             SheetMakeup::traits($row)
         );
-        $this->assertSame(['Dwarf' => TraitState::Possible25], SheetMakeup::traits(SheetRowMapperTest::row(['traits' => ['Dwarf' => '0.25']])));
+        $this->assertSame(['WDwarf (Waccamaw Dwarf)' => TraitState::Possible25], SheetMakeup::traits(SheetRowMapperTest::row(['traits' => ['Dwarf' => '0.25']])));
         $this->assertSame(['Lidless' => TraitState::Unsure], SheetMakeup::traits(SheetRowMapperTest::row(['traits' => ['Lidless' => '?']])));
 
         foreach (['0.33', '0.75', 'yes'] as $other) {
@@ -130,7 +130,7 @@ final class SheetCellsTest extends TestCase
     {
         $row = SheetRowMapperTest::row(['traits' => ['Dwarf' => '0']]);
 
-        $this->assertSame(['Dwarf' => TraitState::NotPresent], SheetMakeup::traits($row));
+        $this->assertSame(['WDwarf (Waccamaw Dwarf)' => TraitState::NotPresent], SheetMakeup::traits($row));
         $this->assertSame(TraitState::NotPresent->value, SheetMakeup::NOT_PRESENT);
     }
 

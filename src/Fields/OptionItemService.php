@@ -23,6 +23,9 @@ final class OptionItemService
 {
     public const LABEL_MAX = 80;
 
+    /** The longest description of a trait (D192). */
+    public const DESCRIPTION_MAX = 300;
+
     public function __construct(
         private readonly Database $db,
         private readonly OptionListRepository $lists,
@@ -93,14 +96,27 @@ final class OptionItemService
      * checked against that parent (a Variety under the Species the record has),
      * and moving the item would leave the stored pair disagreeing.
      *
-     * A choice of the trait list also takes its inheritance type, required.
+     * A choice of the trait list also takes its inheritance type, required,
+     * and may take the species it occurs in (none ticked: every species) and
+     * a description (D192). Null leaves either as it is; any other list
+     * ignores both.
+     *
+     * @param list<int>|null $speciesIds ids of the species list
      */
-    public function updateItem(User $actor, int $itemId, string $label, ?int $parentItemId, ?string $inheritance = null): void
-    {
+    public function updateItem(
+        User $actor,
+        int $itemId,
+        string $label,
+        ?int $parentItemId,
+        ?string $inheritance = null,
+        ?array $speciesIds = null,
+        ?string $description = null
+    ): void {
         OptionListService::requireAdmin($actor);
         $label = Text::oneLine($label);
+        $description = $description === null ? null : Text::oneLine($description);
 
-        $this->db->transaction(function () use ($actor, $itemId, $label, $parentItemId, $inheritance): void {
+        $this->db->transaction(function () use ($actor, $itemId, $label, $parentItemId, $inheritance, $speciesIds, $description): void {
             $item = $this->existingItem($itemId);
             $list = $this->existingList($item->listId);
 
@@ -128,7 +144,55 @@ final class OptionItemService
                 $this->lists->updateItem($item->id, [TraitInheritance::FIELD => $inheritance]);
                 $this->changeLog->record($actor->id, 'edit', 'option_item', $item->id, TraitInheritance::FIELD, $item->inheritance, $inheritance);
             }
+            if ($list->systemKey === OptionList::TRAITS) {
+                $this->updateTraitDetails($actor, $item, $speciesIds, $description);
+            }
         });
+    }
+
+    /**
+     * The species and description of a trait (D192), each logged on the
+     * choice when it changes: the species as their names ("Flava, Leucophylla",
+     * empty for every species). Runs inside updateItem()'s transaction.
+     *
+     * @param list<int>|null $speciesIds null: leave as it is
+     * @param string|null    $description null: leave as it is; '' takes it off
+     */
+    private function updateTraitDetails(User $actor, OptionItem $item, ?array $speciesIds, ?string $description): void
+    {
+        if ($description !== null) {
+            if (mb_strlen($description) > self::DESCRIPTION_MAX) {
+                throw new ValidationException(['description' => 'A description is at most ' . self::DESCRIPTION_MAX . ' characters.']);
+            }
+            $new = $description === '' ? null : $description;
+            if ($new !== $item->description) {
+                $this->lists->updateItem($item->id, ['description' => $new]);
+                $this->changeLog->record($actor->id, 'edit', 'option_item', $item->id, 'description', $item->description, $new);
+            }
+        }
+        if ($speciesIds === null) {
+            return;
+        }
+
+        $names = [];
+        foreach ($this->lists->itemsOfSystemList(OptionList::SPECIES) as $species) {
+            $names[$species->id] = $species->label;
+        }
+        $speciesIds = array_values(array_unique($speciesIds));
+        foreach ($speciesIds as $speciesId) {
+            if (!isset($names[$speciesId])) {
+                throw new ValidationException(['species' => 'Tick species of the list "Sarracenia species" only.']);
+            }
+        }
+        sort($speciesIds);
+        $old = $this->lists->traitSpecies()[$item->id] ?? [];
+        sort($old);
+        if ($speciesIds === $old) {
+            return;
+        }
+        $this->lists->replaceTraitSpecies($item->id, $speciesIds);
+        $words = static fn (array $ids): ?string => $ids === [] ? null : implode(', ', array_map(static fn (int $id): string => $names[$id], $ids));
+        $this->changeLog->record($actor->id, 'edit', 'option_item', $item->id, 'species', $words($old), $words($speciesIds));
     }
 
     /**

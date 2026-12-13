@@ -9,7 +9,11 @@ use SarrSelectReg\Fields\OptionList;
 
 /**
  * SQL for a plant's makeup: plants.hybrid_class, plant_species_shares, and
- * the species list the shares are recorded in. Contains no rules.
+ * the species and variety lists the shares are recorded in. Contains no
+ * rules.
+ *
+ * A share is one row per plant, species and variety (variety_item_id NULL
+ * for none, 0051); a stored share is given back as a StoredShare.
  */
 final class PlantMakeupRepository
 {
@@ -42,6 +46,34 @@ final class PlantMakeupRepository
         return $species;
     }
 
+    /**
+     * Every variety of the list, retired ones included, in the list's order.
+     *
+     * @return list<Variety>
+     */
+    public function varieties(): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT i.id, i.parent_item_id, i.label, i.is_active, i.system_key
+             FROM option_items i
+             JOIN option_lists l ON l.id = i.list_id
+             WHERE l.system_key = ? AND i.parent_item_id IS NOT NULL
+             ORDER BY i.sort_order, i.id',
+            [OptionList::VARIETIES]
+        );
+
+        return array_map(
+            static fn (array $row): Variety => new Variety(
+                (int) $row['id'],
+                (int) $row['parent_item_id'],
+                (string) $row['label'],
+                (bool) $row['is_active'],
+                $row['system_key'] === null ? null : (string) $row['system_key']
+            ),
+            $rows
+        );
+    }
+
     /** The stored hybrid class of a plant (a value of HybridClass), or null. */
     public function classOf(int $plantId): ?string
     {
@@ -50,12 +82,13 @@ final class PlantMakeupRepository
         return $class === null ? null : (string) $class;
     }
 
-    /** @return array<int, float> species id => percent */
+    /** @return list<StoredShare> */
     public function sharesOf(int $plantId): array
     {
-        $rows = $this->db->fetchAll('SELECT species_item_id, percent FROM plant_species_shares WHERE plant_id = ?', [$plantId]);
-
-        return array_map('floatval', array_column($rows, 'percent', 'species_item_id'));
+        return array_map(
+            [self::class, 'storedShare'],
+            $this->db->fetchAll('SELECT species_item_id, variety_item_id, percent FROM plant_species_shares WHERE plant_id = ?', [$plantId])
+        );
     }
 
     /**
@@ -63,9 +96,9 @@ final class PlantMakeupRepository
      * queries, whatever the number of plants.
      *
      * @param list<int> $plantIds
-     * @return array{classes: array<int, string>, shares: array<int, array<int, float>>}
+     * @return array{classes: array<int, string>, shares: array<int, list<StoredShare>>}
      *         plant id => its stored class (a plant without one is left out);
-     *         plant id => (species id => percent) (a plant without shares is left out)
+     *         plant id => its shares (a plant without shares is left out)
      */
     public function ofPlants(array $plantIds): array
     {
@@ -81,9 +114,9 @@ final class PlantMakeupRepository
         }
 
         $shares = [];
-        $rows = $this->db->fetchAll("SELECT plant_id, species_item_id, percent FROM plant_species_shares WHERE plant_id IN ($marks)", $plantIds);
+        $rows = $this->db->fetchAll("SELECT plant_id, species_item_id, variety_item_id, percent FROM plant_species_shares WHERE plant_id IN ($marks)", $plantIds);
         foreach ($rows as $row) {
-            $shares[(int) $row['plant_id']][(int) $row['species_item_id']] = (float) $row['percent'];
+            $shares[(int) $row['plant_id']][] = self::storedShare($row);
         }
 
         return ['classes' => $classes, 'shares' => $shares];
@@ -94,18 +127,36 @@ final class PlantMakeupRepository
         $this->db->run('UPDATE plants SET hybrid_class = ? WHERE id = ?', [$class, $plantId]);
     }
 
-    /** Set a plant's share of one species, whether or not it had one. */
-    public function saveShare(int $plantId, int $speciesId, float $percent): void
+    /** Set a plant's share of one species and variety (null: none), whether or not it had one. */
+    public function saveShare(int $plantId, int $speciesId, ?int $varietyId, float $percent): void
+    {
+        $updated = $this->db->run(
+            'UPDATE plant_species_shares SET percent = ? WHERE plant_id = ? AND species_item_id = ? AND variety_item_id IS ?',
+            [$percent, $plantId, $speciesId, $varietyId]
+        )->rowCount();
+        if ($updated === 0) {
+            $this->db->run(
+                'INSERT INTO plant_species_shares (plant_id, species_item_id, variety_item_id, percent) VALUES (?, ?, ?, ?)',
+                [$plantId, $speciesId, $varietyId, $percent]
+            );
+        }
+    }
+
+    public function deleteShare(int $plantId, int $speciesId, ?int $varietyId): void
     {
         $this->db->run(
-            'INSERT INTO plant_species_shares (plant_id, species_item_id, percent) VALUES (?, ?, ?)
-             ON CONFLICT (plant_id, species_item_id) DO UPDATE SET percent = excluded.percent',
-            [$plantId, $speciesId, $percent]
+            'DELETE FROM plant_species_shares WHERE plant_id = ? AND species_item_id = ? AND variety_item_id IS ?',
+            [$plantId, $speciesId, $varietyId]
         );
     }
 
-    public function deleteShare(int $plantId, int $speciesId): void
+    /** @param array<string, mixed> $row */
+    private static function storedShare(array $row): StoredShare
     {
-        $this->db->run('DELETE FROM plant_species_shares WHERE plant_id = ? AND species_item_id = ?', [$plantId, $speciesId]);
+        return new StoredShare(
+            (int) $row['species_item_id'],
+            $row['variety_item_id'] === null ? null : (int) $row['variety_item_id'],
+            (float) $row['percent']
+        );
     }
 }

@@ -313,7 +313,7 @@ final class PlantService
 
         $traits = $currentTraits;
         try {
-            $traits = $this->traits->read($input['traits'] ?? [], $currentTraits);
+            $traits = $this->traits->read($input['traits'] ?? [], $currentTraits, $makeup->speciesIds());
         } catch (ValidationException $error) {
             $errors += $error->errors();
         }

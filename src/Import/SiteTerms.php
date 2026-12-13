@@ -14,8 +14,9 @@ use SarrSelectReg\Plants\PlantTraitService;
  * record's makeup, traits and custom fields as the plant form's input, which
  * is what PlantService::createDirect() reads.
  *
- * - a species, by its fixed key in "Sarracenia species" (SheetMakeup::SPECIES)
- * - a trait, by its label in "Plant traits", capitals not mattering (SheetMakeup::TRAITS)
+ * - a species, by its fixed key in "Sarracenia species", and a variety by its
+ *   fixed key in "Sarracenia varieties" (SheetMakeup::SPECIES, VARIETY_SPECIES)
+ * - a trait, by its fixed key in "Plant traits" (SheetMakeup::TRAIT_KEYS)
  * - a custom field of plants, by its label: "Wild locale" and "Lineage note"
  *   (LocaleCell), which the owner makes under Admin > Fields
  *
@@ -24,7 +25,7 @@ use SarrSelectReg\Plants\PlantTraitService;
  */
 final class SiteTerms
 {
-    /** @var array{species: array<string, int>, traits: array<string, int>, fields: array<string, string>}|null */
+    /** @var array{species: array<string, int>, varieties: array<string, int>, traits: array<string, int>, fields: array<string, string>}|null */
     private ?array $found = null;
 
     public function __construct(
@@ -43,14 +44,18 @@ final class SiteTerms
     {
         $found = $this->found();
         $missing = [];
-        foreach (array_diff(SheetMakeup::SPECIES, array_keys($found['species'])) as $key) {
-            $missing[] = 'The list "Sarracenia species" has no species in use with the key "' . $key . '".';
+        foreach (SheetMakeup::SPECIES as $key) {
+            $speciesKey = SheetMakeup::VARIETY_SPECIES[$key] ?? $key;
+            if (!isset($found['species'][$speciesKey])) {
+                $missing[] = 'The list "Sarracenia species" has no species in use with the key "' . $speciesKey . '".';
+            } elseif ($speciesKey !== $key && !isset($found['varieties'][$key])) {
+                $missing[] = 'The list "Sarracenia varieties" has no variety in use with the key "' . $key . '".';
+            }
         }
         foreach (SheetMakeup::TRAITS as $label) {
-            if (isset($found['traits'][mb_strtolower($label)])) {
-                continue;
+            if (!isset($found['traits'][SheetMakeup::TRAIT_KEYS[$label]])) {
+                $missing[] = 'The list "Plant traits" has no trait in use with the key "' . SheetMakeup::TRAIT_KEYS[$label] . '" ("' . $label . '").';
             }
-            $missing[] = 'The list "Plant traits" has no trait in use named "' . $label . '".';
         }
         foreach ([LocaleCell::WILD_LOCALE, LocaleCell::LINEAGE_NOTE] as $label) {
             if (!isset($found['fields'][mb_strtolower($label)])) {
@@ -62,18 +67,24 @@ final class SiteTerms
     }
 
     /**
-     * The makeup as the form sends it.
+     * The makeup as the form sends it: one row per share.
      *
-     * @return array{class: string, share: array<int, string>} share: species id => percent
+     * @return array{class: string, rows: list<array{species: string, variety: string, percent: string}>}
      */
     public function makeupInput(PlannedPlant $planned): array
     {
-        $share = [];
+        $found = $this->found();
+        $rows = [];
         foreach ($planned->shares as $key => $percent) {
-            $share[$this->found()['species'][$key]] = SheetMakeup::number((string) $percent);
+            $speciesKey = SheetMakeup::VARIETY_SPECIES[$key] ?? $key;
+            $rows[] = [
+                'species' => (string) $found['species'][$speciesKey],
+                'variety' => $speciesKey === $key ? '' : (string) $found['varieties'][$key],
+                'percent' => SheetMakeup::number((string) $percent),
+            ];
         }
 
-        return ['class' => $planned->hybridClass?->value ?? '', 'share' => $share];
+        return ['class' => $planned->hybridClass?->value ?? '', 'rows' => $rows];
     }
 
     /**
@@ -85,7 +96,7 @@ final class SiteTerms
     {
         $input = [];
         foreach ($planned->traits as $label => $state) {
-            $input[$this->found()['traits'][mb_strtolower($label)]] = $state->value;
+            $input[$this->found()['traits'][SheetMakeup::TRAIT_KEYS[$label]]] = $state->value;
         }
 
         return $input;
@@ -106,7 +117,7 @@ final class SiteTerms
         ];
     }
 
-    /** @return array{species: array<string, int>, traits: array<string, int>, fields: array<string, string>} */
+    /** @return array{species: array<string, int>, varieties: array<string, int>, traits: array<string, int>, fields: array<string, string>} */
     private function found(): array
     {
         if ($this->found !== null) {
@@ -119,16 +130,23 @@ final class SiteTerms
                 $species[$one->key] = $one->id;
             }
         }
-        // Keyed by the label in small letters; the mapping's labels are looked up the same way.
+        $varieties = [];
+        foreach ($this->makeups->allVarieties() as $one) {
+            if ($one->isActive && $one->key !== null) {
+                $varieties[$one->key] = $one->id;
+            }
+        }
         $traits = [];
         foreach ($this->traits->none()->traits as $trait) {
-            $traits[mb_strtolower($trait->name)] = $trait->id;
+            if ($trait->key !== null) {
+                $traits[$trait->key] = $trait->id;
+            }
         }
         $fields = [];
         foreach ($this->fieldValues->formFields(RecordType::Plant) as $field) {
             $fields[mb_strtolower($field->label)] = $field->key;
         }
 
-        return $this->found = ['species' => $species, 'traits' => $traits, 'fields' => $fields];
+        return $this->found = ['species' => $species, 'varieties' => $varieties, 'traits' => $traits, 'fields' => $fields];
     }
 }

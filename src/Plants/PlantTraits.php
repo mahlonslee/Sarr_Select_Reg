@@ -42,17 +42,22 @@ final class PlantTraits
 
     /**
      * The words of the header pills, in list order: one for each trait the
-     * plant shows or carries (TraitState::pillLabel()).
+     * plant shows or carries (TraitState::pillLabel()), with the trait's short
+     * name ("AF Het.", PlantTrait::shortName()) and its full name
+     * ("Anthocyanin-free Het."), which templates/plants/trait-pills.php gives
+     * as the pill's title and to screen readers.
      *
-     * @return list<string>
+     * @return list<array{short: string, full: string}>
      */
     public function pills(): array
     {
         $pills = [];
         foreach ($this->traits as $trait) {
-            $label = $this->stateOf($trait)?->pillLabel($trait->name);
-            if ($label !== null) {
-                $pills[] = $label;
+            $state = $this->stateOf($trait);
+            $short = $state?->pillLabel($trait->shortName());
+            $full = $state?->pillLabel($trait->name);
+            if ($short !== null && $full !== null) {
+                $pills[] = ['short' => $short, 'full' => $full];
             }
         }
 

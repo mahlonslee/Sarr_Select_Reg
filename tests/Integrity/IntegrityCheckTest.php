@@ -99,6 +99,29 @@ final class IntegrityCheckTest extends ControllerTestCase
         $this->assertSame(1, count(preg_grep('/^copy_receipts row \d+ points at a missing row of grower_copies$/', $problems)));
     }
 
+    public function testASharesSpeciesAndVarietyAreChecked(): void
+    {
+        $item = fn (string $list, string $key): int => (int) $this->db->fetchValue(
+            'SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id WHERE l.system_key = ? AND i.system_key = ?',
+            [$list, $key]
+        );
+        $share = 'INSERT INTO plant_species_shares (plant_id, species_item_id, variety_item_id, percent) VALUES (?, ?, ?, ?)';
+        // A share still on a form that became a variety, a variety of another species, a trait as a species.
+        $this->db->run($share, [1, $item('species', 'purpurea_venosa'), null, 50]);
+        $this->db->run($share, [1, $item('species', 'flava'), $item('varieties', 'purpurea_venosa'), 50]);
+        $this->db->run($share, [2, $item('traits', 'lidless'), null, 10]);
+        $this->db->run('INSERT INTO trait_species (trait_item_id, species_item_id) VALUES (?, ?)', [$item('species', 'flava'), $item('species', 'alata')]);
+
+        $found = $this->check();
+        $shares = $found['Species shares, their species and their variety'];
+        $this->assertSame(3, count($shares));
+        $all = implode(' | ', $shares);
+        foreach (["'purpurea_venosa' became a variety in 0051", 'belongs to another species', 'plant 2, share of choice ' . $item('traits', 'lidless') . ': that choice is not in the species list'] as $expected) {
+            $this->assertTrue(str_contains($all, $expected), $expected);
+        }
+        $this->assertSame(1, count($found['The species of each trait']));
+    }
+
     public function testStageValuesOutsideTheListAreFound(): void
     {
         // As a hand edit made before migration 0044's guards could do.

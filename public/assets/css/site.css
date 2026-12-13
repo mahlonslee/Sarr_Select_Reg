@@ -83,6 +83,7 @@
     --species-rubra: #b3261e;
     --species-rubra-jonesii: #7a2e22;
     --species-alabamensis: #c2571a;
+    --species-rubra-alabamensis: #c2571a;
     --species-oreophila: #3d7a2a;
     --species-other: #6b6b6b;
 }
@@ -146,6 +147,7 @@
     --species-rubra: #ef6b5e;
     --species-rubra-jonesii: #d98a70;
     --species-alabamensis: #e8853f;
+    --species-rubra-alabamensis: #e8853f;
     --species-oreophila: #7cc46a;
     --species-other: #a0a0a0;
 }
@@ -792,6 +794,8 @@ p:last-child { margin-bottom: 0; }
 .makeup-bar__part--rubra { fill: var(--species-rubra); }
 .makeup-bar__part--rubra_jonesii { fill: var(--species-rubra-jonesii); }
 .makeup-bar__part--alabamensis { fill: var(--species-alabamensis); }
+/* Rubra var. Alabamensis (a variety since 0051, D192) keeps the shade it had as a species. */
+.makeup-bar__part--rubra_alabamensis { fill: var(--species-rubra-alabamensis); }
 .makeup-bar__part--oreophila { fill: var(--species-oreophila); }
 .makeup-bar__part--other { fill: var(--species-other); }
 
@@ -819,20 +823,31 @@ p:last-child { margin-bottom: 0; }
     font-weight: 400;
 }
 
-/* The species boxes of the plant form's Makeup group: small boxes that wrap. */
-.makeup-shares {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 18px;
+/* The share rows of the plant form's Makeup group (D192): species, variety and
+   share side by side, wrapping on a narrow screen; an error goes under its row. */
+.makeup-rows {
+    display: grid;
+    gap: 10px;
     margin-top: 8px;
 }
 
-.makeup-shares__one label {
+.makeup-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px 12px;
+}
+
+.makeup-row .form-field__error {
+    flex-basis: 100%;
+}
+
+.makeup-row__part label {
     display: block;
     font-weight: 400;
 }
 
-.makeup-shares__one input[type="text"] {
+.makeup-row__percent input[type="text"] {
     width: 6em;
 }
 

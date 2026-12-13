@@ -162,8 +162,8 @@ final class OptionListServiceTest extends FieldsTestCase
         $after = $this->listRepository->findList($list->id);
         $this->assertSame('Colour', $after->name);
         $this->assertTrue($after->isActive);
-        // The list made here and the site's own species, trait and "Received as" lists: "Shape" was not added.
-        $this->assertSame(4, count($this->listRepository->allLists()));
+        // The list made here and the site's own species, variety, trait and "Received as" lists: "Shape" was not added.
+        $this->assertSame(5, count($this->listRepository->allLists()));
         $this->assertSame(['red', 'green'], array_keys($this->itemsByLabel($list)));
         $this->assertTrue($this->listRepository->findItem($items['red']->id)->isActive);
     }

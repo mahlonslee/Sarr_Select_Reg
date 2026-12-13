@@ -198,12 +198,18 @@ final class OptionListAdminController extends Controller
     public function updateItem(Request $request, array $params): Response
     {
         return $this->itemAction($request, $params, function (User $admin, OptionItem $item) use ($request): string {
+            // A trait's form sends its species and description (D192), marked so
+            // that no box ticked reads as "every species", not as "not sent".
+            $traitDetails = $request->post('trait_details') === '1';
+            $species = $request->postValue('species');
             $this->app->optionItemService()->updateItem(
                 $admin,
                 $item->id,
                 $request->post('label'),
                 self::optionalId($request->post('parent_item_id')),
-                $request->post('inheritance')
+                $request->post('inheritance'),
+                $traitDetails ? array_map('intval', array_filter(is_array($species) ? $species : [], 'is_string')) : null,
+                $traitDetails ? $request->post('description') : null
             );
 
             return 'Saved the choice "' . $request->post('label') . '".';
@@ -298,8 +304,13 @@ final class OptionListAdminController extends Controller
             }
         }
 
+        // For the trait list: the species a trait may be ticked for, and those it has (D192).
+        $isTraitList = $list->systemKey === OptionList::TRAITS;
+
         return $this->render('admin/lists/show', [
             'list'        => $list,
+            'species'     => $isTraitList ? $repository->itemsOfSystemList(OptionList::SPECIES) : [],
+            'traitSpecies' => $isTraitList ? $repository->traitSpecies() : [],
             'parentList'  => $parentList,
             'parentItems' => $parentItems,
             'items'       => $repository->items($list->id, false),

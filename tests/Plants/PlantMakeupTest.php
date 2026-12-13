@@ -11,8 +11,10 @@ use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantMakeup;
 use SarrSelectReg\Plants\PlantMakeupRepository;
+use SarrSelectReg\Plants\PlantMakeupService;
 use SarrSelectReg\Plants\Species;
 use SarrSelectReg\Plants\SpeciesShare;
+use SarrSelectReg\Plants\Variety;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
 
 /**
@@ -37,12 +39,12 @@ final class PlantMakeupTest extends ControllerTestCase
 
     // ---- The migration -------------------------------------------------------
 
-    public function testTheSpeciesListHasTheOwnersFourteenSpeciesInOrder(): void
+    public function testTheSpeciesListOffersTheOwnersEightSpeciesInOrder(): void
     {
         $names = array_map(static fn (Species $species): string => $species->name, $this->offered());
 
-        // 0036's nine, with 0042's five forms added and "Alabamensis" renamed (D160, item 12).
-        $this->assertSame(['Alata', 'Flava', 'Leucophylla', 'Minor', 'Psittacina', 'Purpurea', 'Purpurea Purpurea', 'Purpurea Venosa', 'Purpurea Montana', 'Purpurea Rosea', 'Rubra', 'Rubra Jonesii', 'Rubra Alabamensis', 'Oreophila'], $names);
+        // 0036's nine, less Alabamensis, which with 0042's five forms became a variety in 0051 (D192).
+        $this->assertSame(['Alata', 'Flava', 'Leucophylla', 'Minor', 'Psittacina', 'Purpurea', 'Rubra', 'Oreophila'], $names);
         $this->assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM option_lists WHERE system_key = ?', [OptionList::SPECIES]));
     }
 
@@ -52,9 +54,14 @@ final class PlantMakeupTest extends ControllerTestCase
             $this->db->run('UPDATE plants SET hybrid_class = ? WHERE id = 1', [$class->value]);
         }
         $this->assertThrows(\PDOException::class, fn () => $this->db->run("UPDATE plants SET hybrid_class = 'mixed' WHERE id = 1"));
-        $share = 'INSERT INTO plant_species_shares (plant_id, species_item_id, percent) VALUES (1, ?, ?)';
-        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), 100.5]));
-        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), 0]));
+        $share = 'INSERT INTO plant_species_shares (plant_id, species_item_id, variety_item_id, percent) VALUES (1, ?, ?, ?)';
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), null, 100.5]));
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), null, 0]));
+        // One share per species and variety, "no variety" counting as one.
+        $this->db->run($share, [$this->id('Flava'), null, 50]);
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), null, 10]));
+        $this->db->run($share, [$this->id('Flava'), $this->varietyId('Flava', 'Maxima'), 10]);
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($share, [$this->id('Flava'), $this->varietyId('Flava', 'Maxima'), 10]));
     }
 
     // ---- The rules -----------------------------------------------------------
@@ -108,16 +115,94 @@ final class PlantMakeupTest extends ControllerTestCase
     {
         foreach (['half', '-5', '12.345', '1e2', '101'] as $typed) {
             $errors = $this->refused('', ['Flava' => $typed]);
-            $this->assertTrue(isset($errors['makeup.share.' . $this->id('Flava')]), "\"$typed\" is refused.");
+            $this->assertTrue(isset($errors['makeup.row.0.percent']), "\"$typed\" is refused.");
         }
     }
 
-    public function testNoughtOrAnEmptyBoxMeansNoShare(): void
+    public function testAnEmptyRowIsNoShareAndASpeciesNeedsItsShare(): void
     {
-        $this->save('', ['Flava' => '0', 'Minor' => '', 'Rubra' => '100']);
+        $this->saveRows('', [['species' => '', 'variety' => '', 'percent' => ''], $this->row('Rubra', '100')]);
 
         $this->assertSame('Rubra 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
         $this->assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM plant_species_shares'));
+
+        foreach (['', '0'] as $typed) {
+            $errors = $this->refusedRows('', [$this->row('Flava', $typed)]);
+            $this->assertTrue(str_contains($errors['makeup.row.0.percent'], 'Type this share'), "\"$typed\" for a species is refused.");
+        }
+        $errors = $this->refusedRows('', [['species' => '', 'variety' => '', 'percent' => '50']]);
+        $this->assertTrue(str_contains($errors['makeup.row.0.species'], 'Choose the species'));
+    }
+
+    // ---- Varieties (D192) -----------------------------------------------------
+
+    public function testAShareKeepsItsVarietyAndAPlantMayHoldTwoVarietiesOfOneSpecies(): void
+    {
+        $this->save('pure_species', ['Purpurea var. Venosa' => '50', 'Purpurea var. Montana' => '50']);
+        $makeup = $this->app()->plantMakeupService()->of($this->plant->id);
+
+        $this->assertSame('Pure Species: Purpurea var. Montana 50%, Purpurea var. Venosa 50%', $makeup->line(), 'Two varieties are still one species; the variety list\'s order.');
+        $this->assertSame([$this->id('Purpurea')], $makeup->speciesIds());
+        $this->assertSame('P. Montana 50, P. Venosa 50', $makeup->shortLine());
+        $this->assertSame(['purpurea_montana', 'purpurea_venosa'], array_column($makeup->barParts(), 'colour'), 'The forms keep their shades.');
+
+        $this->save('simple_hybrid', ['Flava var. Rubricorpora' => '50', 'Minor var. Okefenokeensis' => '25', 'Minor' => '25']);
+        $makeup = $this->app()->plantMakeupService()->of($this->plant->id);
+        $this->assertSame('Primary Hybrid: Flava var. Rubricorpora 50%, Minor 25%, Minor var. Okefenokeensis 25%', $makeup->line());
+        $this->assertSame('F. Rubricorpora 50, Minor 25, M. Oke 25', $makeup->shortLine());
+        $this->assertSame(['flava', 'minor', 'minor'], array_column($makeup->barParts(), 'colour'), 'A variety with no colour of its own takes its species\'.');
+    }
+
+    public function testAVarietyMustBelongToItsRowsSpecies(): void
+    {
+        $errors = $this->refusedRows('', [['species' => (string) $this->id('Flava'), 'variety' => (string) $this->varietyId('Purpurea', 'Venosa'), 'percent' => '50']]);
+
+        $this->assertSame('Choose a variety of Flava, or "No variety recorded".', $errors['makeup.row.0.variety']);
+        $this->assertTrue($this->app()->plantMakeupService()->of($this->plant->id)->isEmpty());
+    }
+
+    public function testTheSameSpeciesAndVarietyCannotBeInTwoRows(): void
+    {
+        $errors = $this->refusedRows('', [$this->row('Purpurea var. Venosa', '30'), $this->row('Purpurea var. Venosa', '20')]);
+
+        $this->assertTrue(str_contains($errors['makeup.row.1.species'], 'Purpurea var. Venosa is in another row too'));
+    }
+
+    public function testChangingAVarietyIsLoggedAsOneShareOffAndAnotherOn(): void
+    {
+        $this->save('', ['Purpurea' => '100']);
+        $this->save('', ['Purpurea var. Venosa' => '100']);
+
+        $logged = $this->db->fetchAll("SELECT field, old_value, new_value FROM change_log WHERE entity_type = 'plant' AND action = 'edit' ORDER BY id");
+        $this->assertSame([
+            ['field' => 'species_share:Purpurea', 'old_value' => null, 'new_value' => '100%'],
+            ['field' => 'species_share:Purpurea', 'old_value' => '100%', 'new_value' => null],
+            ['field' => 'species_share:Purpurea var. Venosa', 'old_value' => null, 'new_value' => '100%'],
+        ], $logged);
+    }
+
+    public function testARetiredVarietyStaysOnPlantsThatHaveItAndIsNotOfferedToOthers(): void
+    {
+        $this->save('', ['Rubra var. Wherryi' => '100']);
+        $this->listItems->setItemActive($this->admin, $this->varietyId('Rubra', 'Wherryi'), false);
+        $makeups = $this->app()->plantMakeupService();
+
+        $this->assertSame('Rubra var. Wherryi 100%', $makeups->of($this->plant->id)->line());
+        $held = array_map(static fn ($variety): string => $variety->name, $makeups->varietiesOffered($makeups->of($this->plant->id)));
+        $this->assertTrue(in_array('Wherryi', $held, true), 'Still on its own form.');
+        $new = array_map(static fn ($variety): string => $variety->name, $makeups->varietiesOffered(new PlantMakeup(null, [])));
+        $this->assertFalse(in_array('Wherryi', $new, true), 'Not offered for a new plant.');
+        $this->assertSame(24, count($new));
+    }
+
+    public function testTheVarietyListCannotBeDeletedAndAVarietyInUseCannotMove(): void
+    {
+        $this->save('', ['Flava var. Maxima' => '100']);
+        $varietyList = (int) $this->db->fetchValue('SELECT id FROM option_lists WHERE system_key = ?', [OptionList::VARIETIES]);
+
+        $this->assertThrows(ValidationException::class, fn () => $this->lists->deleteList($this->admin, $varietyList));
+        $this->assertThrows(ValidationException::class, fn () => $this->listItems->updateItem($this->admin, $this->varietyId('Flava', 'Maxima'), 'Maxima', $this->id('Alata')));
+        $this->assertThrows(ValidationException::class, fn () => $this->listItems->deleteItem($this->admin, $this->varietyId('Alata', 'Cuprea')));
     }
 
     public function testAPureSpeciesCannotHaveTwoSpecies(): void
@@ -156,16 +241,17 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertFalse(in_array('Minor', $this->names($this->offered()), true), 'Not offered for a new plant.');
 
         // Sent for a plant that does not have it, a retired species is not read.
-        $other = $this->app()->plantService()->createDirect($this->grower, [
-            'no_cross' => true, 'makeup' => ['share' => [$this->id('Minor') => '40', $this->id('Rubra') => '60']],
-        ], []);
-        $this->assertSame('Rubra 60%, Unknown 40%', $makeups->of($other->id)->line());
+        $errors = $this->assertThrows(ValidationException::class, fn () => $this->app()->plantService()->createDirect($this->grower, [
+            'no_cross' => true, 'makeup' => ['rows' => [$this->row('Minor', '40'), $this->row('Rubra', '60')]],
+        ], []));
+        \assert($errors instanceof ValidationException);
+        $this->assertSame('Choose one of the species in the list.', $errors->errors()['makeup.row.0.species']);
     }
 
     public function testPickingOutOfAGrowoutAsksForNoMakeup(): void
     {
         $picked = $this->app()->plantService()->pickOut($this->grower, $this->growout->id, [
-            'name' => 'Big Red', 'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Flava') => '100']],
+            'name' => 'Big Red', 'makeup' => ['class' => 'pure_species', 'rows' => [$this->row('Flava', '100')]],
         ], []);
 
         $this->assertTrue($this->app()->plantMakeupService()->of($picked->id)->isEmpty());
@@ -213,7 +299,7 @@ final class PlantMakeupTest extends ControllerTestCase
 
     public function testAModeratorChangingSomeoneElsesMakeupGivesAReason(): void
     {
-        $change = ['name' => 'Old clone', 'no_cross' => '1', 'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Alata') => '100']]];
+        $change = ['name' => 'Old clone', 'no_cross' => '1', 'makeup' => ['class' => 'pure_species', 'rows' => [$this->row('Alata', '100')]]];
 
         $this->assertModeratorMustGiveAReason(self::PAGE, $this->grower, $change, 'plant');
         $this->assertSame('Pure Species: Alata 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
@@ -221,7 +307,7 @@ final class PlantMakeupTest extends ControllerTestCase
 
     // ---- The form ------------------------------------------------------------
 
-    public function testTheAddFormHasTheMakeupGroupWithABoxForEachSpecies(): void
+    public function testTheAddFormHasTheMakeupGroupWithRowsOfSpeciesVarietyAndShare(): void
     {
         $form = $this->send('GET', '/plants/new', $this->grower)->body();
 
@@ -230,18 +316,25 @@ final class PlantMakeupTest extends ControllerTestCase
         foreach (HybridClass::cases() as $class) {
             $this->assertTrue(str_contains($form, '<option value="' . $class->value . '" >' . $class->label() . '</option>'));
         }
-        $this->assertSame(14, substr_count($form, 'name="makeup[share]['));
+        $this->assertSame(PlantMakeupService::MIN_ROWS, substr_count($form, '][species]"'));
+        $this->assertSame(PlantMakeupService::MIN_ROWS, substr_count($form, '][percent]"'));
+        $form = self::oneLine($form);
+        // The variety follows its row's species, and hides for a species with none (dependent-select.js).
+        $this->assertTrue(str_contains($form, '<div class="makeup-row__part" data-hide-when-empty> <label for="field-makeup-row-0-variety">Variety</label>'));
+        $this->assertTrue(str_contains($form, 'data-depends-on="field-makeup-row-0-species"'));
+        $this->assertTrue(str_contains($form, '<option value="' . $this->varietyId('Purpurea', 'Venosa') . '" data-parent="' . $this->id('Purpurea') . '" >Venosa (Purpurea)</option>'));
+        $this->assertSame(8 + 1, substr_count(substr($form, (int) strpos($form, 'id="field-makeup-row-0-species"'), (int) strpos($form, '</select>', (int) strpos($form, 'id="field-makeup-row-0-species"')) - (int) strpos($form, 'id="field-makeup-row-0-species"')), '<option'), 'The eight species and None.');
         $this->assertTrue(str_contains($form, 'id="field-makeup-class-help"') && str_contains($form, 'id="field-makeup-shares-help"'), 'Each has a line of help.');
     }
 
     public function testAPlantIsAddedWithItsMakeupThroughTheForm(): void
     {
         $sent = $this->send('POST', '/plants/new', $this->grower, [
-            'no_cross' => '1', 'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Flava') => '100']],
+            'no_cross' => '1', 'makeup' => ['class' => 'pure_species', 'rows' => [$this->row('Flava var. Atropurpurea', '100'), $this->row('', '')]],
         ]);
 
         $this->assertRedirect($sent, '/plants/SARR-000002');
-        $this->assertSame('Pure Species: Flava 100%', $this->app()->plantMakeupService()->of(2)->line());
+        $this->assertSame('Pure Species: Flava var. Atropurpurea 100%', $this->app()->plantMakeupService()->of(2)->line());
     }
 
     public function testTheEditFormIsFilledWithTheMakeupOnRecord(): void
@@ -250,20 +343,24 @@ final class PlantMakeupTest extends ControllerTestCase
         $form = $this->send('GET', self::PAGE . '/edit', $this->grower)->body();
 
         $this->assertTrue(str_contains($form, '<option value="simple_hybrid" selected>'));
-        $this->assertTrue(str_contains(self::oneLine($form), 'name="makeup[share][' . $this->id('Flava') . ']" value="62.5"'));
+        $form = self::oneLine($form);
+        $this->assertTrue(str_contains($form, '<option value="' . $this->id('Flava') . '" selected>Flava</option>'));
+        $this->assertTrue(str_contains($form, 'name="makeup[rows][0][percent]" value="62.5"'));
+        $this->assertTrue(str_contains($form, 'name="makeup[rows][1][percent]" value="37.5"'));
+        $this->assertSame(4, substr_count($form, '][percent]"'), 'Two shares and two empty rows.');
     }
 
     public function testARefusedFormComesBackWithWhatWasTypedAndTheProblem(): void
     {
         $sent = $this->send('POST', self::PAGE . '/edit', $this->grower, [
             'name' => 'Old clone', 'no_cross' => '1',
-            'makeup' => ['class' => 'pure_species', 'share' => [$this->id('Flava') => '70', $this->id('Minor') => 'lots']],
+            'makeup' => ['class' => 'pure_species', 'rows' => [$this->row('Flava', '70'), $this->row('Minor', 'lots')]],
         ]);
         $form = self::oneLine($sent->body());
 
         $this->assertSame(422, $sent->status());
-        $this->assertTrue(str_contains($form, 'name="makeup[share][' . $this->id('Flava') . ']" value="70"'));
-        $this->assertTrue(str_contains($form, 'name="makeup[share][' . $this->id('Minor') . ']" value="lots"'));
+        $this->assertTrue(str_contains($form, 'name="makeup[rows][0][percent]" value="70"'));
+        $this->assertTrue(str_contains($form, 'name="makeup[rows][1][percent]" value="lots" aria-describedby="field-makeup-shares-help field-makeup-row-1-percent-error" aria-invalid="true"'));
         $this->assertTrue(str_contains($form, 'Type a number from 0 to 100'));
         $this->assertTrue(str_contains($form, '<option value="pure_species" selected>'));
     }
@@ -371,14 +468,18 @@ final class PlantMakeupTest extends ControllerTestCase
     public function testTheMigrationsKeyEverySpeciesAndASpeciesWithNoColourTakesThePlainOne(): void
     {
         $keys = array_map(static fn (Species $one): ?string => $one->key, (new PlantMakeupRepository($this->db))->species());
-        $this->assertSame(PlantMakeup::SPECIES_COLOURS, $keys, 'Every species has its own colour, in the list\'s order.');
+        $varietyKeys = array_filter(array_map(static fn (Variety $one): ?string => $one->key, (new PlantMakeupRepository($this->db))->varieties()));
+        $this->assertSame([], array_values(array_diff(PlantMakeup::SPECIES_COLOURS, [...$keys, ...$varietyKeys])), 'Every colour is a species or variety of the lists.');
+        foreach (['purpurea_purpurea', 'purpurea_venosa', 'purpurea_montana', 'purpurea_rosea', 'rubra_jonesii', 'rubra_alabamensis'] as $form) {
+            $this->assertTrue(in_array($form, $varietyKeys, true) && in_array($form, PlantMakeup::SPECIES_COLOURS, true), "$form keeps its shade as a variety");
+        }
         $this->assertSame(array_keys(PlantMakeup::SHORT_NAMES), $keys, 'Every species has its own short name.');
 
         // Every species of the list as it will be, with its own colour; anything else, the plain one.
         foreach (PlantMakeup::SPECIES_COLOURS as $key) {
             $this->assertSame($key, (new Species(1, 'Any', true, $key))->colour());
         }
-        $this->assertSame(14, count(PlantMakeup::SPECIES_COLOURS));
+        $this->assertSame(15, count(PlantMakeup::SPECIES_COLOURS));
         $this->assertSame(PlantMakeup::OTHER_COLOUR, (new Species(1, 'Added by an Admin', true))->colour());
         $this->assertSame(PlantMakeup::OTHER_COLOUR, (new Species(1, 'Odd', true, 'x" onclick="'))->colour());
 
@@ -409,7 +510,7 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->listItems->setItemActive($this->admin, $this->id('White form'), false);
 
         $this->assertSame(
-            ['Flava', 'Alata (pale pitcher)', 'Leucophylla', 'Minor', 'Psittacina', 'Purpurea', 'Purpurea Purpurea', 'Purpurea Venosa', 'Purpurea Montana', 'Purpurea Rosea', 'Rubra', 'Rubra Jonesii', 'Rubra Alabamensis', 'Oreophila', 'Gulf form'],
+            ['Flava', 'Alata (pale pitcher)', 'Leucophylla', 'Minor', 'Psittacina', 'Purpurea', 'Rubra', 'Oreophila', 'Gulf form'],
             $this->names($this->offered())
         );
     }
@@ -430,7 +531,7 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertThrows(ValidationException::class, fn () => $this->lists->setListActive($this->admin, $list->id, false));
         // Not even a species no plant has: a later import or restore may count on it.
         $this->assertThrows(ValidationException::class, fn () => $this->listItems->deleteItem($this->admin, $this->id('Oreophila')));
-        $this->assertSame(14, count($this->offered()));
+        $this->assertSame(8, count($this->offered()));
     }
 
     public function testTheSpeciesListIsFoundByItsKeyWhateverItIsCalled(): void
@@ -438,7 +539,7 @@ final class PlantMakeupTest extends ControllerTestCase
         $list = $this->speciesList();
         $this->lists->updateList($this->admin, $list->id, 'Species of Sarracenia', '', null);
 
-        $this->assertSame(14, count($this->offered()));
+        $this->assertSame(8, count($this->offered()));
     }
 
     public function testTheAdminPageSaysTheSiteUsesTheListAndOffersNoDelete(): void
@@ -460,24 +561,47 @@ final class PlantMakeupTest extends ControllerTestCase
     // ---- Helpers --------------------------------------------------------------
 
     /**
-     * Save a makeup on SARR-000001 as its grower, through PlantService.
+     * Save a makeup on SARR-000001 as its grower, through PlantService, one row per share.
      *
-     * @param array<string, string> $shares species name => what is typed in its box
+     * @param array<string, string> $shares "Flava" or "Purpurea var. Venosa" => what is typed as its share
      * @return bool whether anything changed
      */
     private function save(string $class, array $shares): bool
     {
-        $share = [];
+        $rows = [];
         foreach ($shares as $name => $typed) {
-            $share[$this->id($name)] = $typed;
+            $rows[] = $this->row($name, $typed);
         }
 
+        return $this->saveRows($class, $rows);
+    }
+
+    /** @param list<array{species: string, variety: string, percent: string}> $rows as the form sends them */
+    private function saveRows(string $class, array $rows): bool
+    {
         return $this->app()->plantService()->update(
             $this->grower,
             $this->plant->id,
-            ['name' => 'Old clone', 'no_cross' => true, 'makeup' => ['class' => $class, 'share' => $share]],
+            ['name' => 'Old clone', 'no_cross' => true, 'makeup' => ['class' => $class, 'rows' => $rows]],
             []
         );
+    }
+
+    /**
+     * One row of the form: "Purpurea var. Venosa" => the ids of Purpurea and
+     * its Venosa; '' => an empty species.
+     *
+     * @return array{species: string, variety: string, percent: string}
+     */
+    private function row(string $name, string $typed): array
+    {
+        [$species, $variety] = array_pad(explode(' var. ', $name, 2), 2, null);
+
+        return [
+            'species' => $species === '' ? '' : (string) $this->id($species),
+            'variety' => $variety === null ? '' : (string) $this->varietyId($species, $variety),
+            'percent' => $typed,
+        ];
     }
 
     /**
@@ -490,6 +614,28 @@ final class PlantMakeupTest extends ControllerTestCase
         \assert($error instanceof ValidationException);
 
         return $error->errors();
+    }
+
+    /**
+     * @param list<array{species: string, variety: string, percent: string}> $rows
+     * @return array<string, string> the problems the save was refused with
+     */
+    private function refusedRows(string $class, array $rows): array
+    {
+        $error = $this->assertThrows(ValidationException::class, fn () => $this->saveRows($class, $rows));
+        \assert($error instanceof ValidationException);
+
+        return $error->errors();
+    }
+
+    /** The id of a variety, by its species' first name and its own label. */
+    private function varietyId(string $species, string $variety): int
+    {
+        return (int) $this->db->fetchValue(
+            'SELECT v.id FROM option_items v JOIN option_lists l ON l.id = v.list_id
+             WHERE l.system_key = ? AND v.label = ? AND v.parent_item_id = ?',
+            [OptionList::VARIETIES, $variety, $this->id($species)]
+        );
     }
 
     /** @return list<Species> the species a new plant's form offers */
@@ -507,12 +653,13 @@ final class PlantMakeupTest extends ControllerTestCase
         return array_map(static fn (Species $one): string => $one->name, $species);
     }
 
-    /** The id of a species, by the name the list started with. */
+    /** The id of a species, by the name the list started with (an Admin's rename may add to it). */
     private function id(string $name): int
     {
         return (int) $this->db->fetchValue(
-            'SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id WHERE l.system_key = ? AND i.label LIKE ?',
-            [OptionList::SPECIES, $name . '%']
+            'SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id
+             WHERE l.system_key = ? AND (i.label = ? OR i.label LIKE ?) ORDER BY i.label = ? DESC, i.id LIMIT 1',
+            [OptionList::SPECIES, $name, $name . ' (%', $name]
         );
     }
 

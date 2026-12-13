@@ -1,24 +1,41 @@
 <?php
 /**
- * The "Makeup" group of the plant form: the hybrid class, and a small number
- * box for each species (D159). Everything is optional.
+ * The "Makeup" group of the plant form: the hybrid class, and rows of species
+ * shares (D159), each a species, a variety of it (D192) and a share in
+ * percent. Everything is optional.
+ *
+ * The variety dropdown follows its row's species (js/dependent-select.js),
+ * and is hidden for a species with no varieties; without JavaScript every
+ * variety is listed under its species' name and the server refuses a variety
+ * of another species (PlantMakeupService::read()). The form shows the
+ * plant's shares and two empty rows, at least four
+ * (PlantMakeupService::rowCount()).
  *
  * Not drawn when there is no species to offer, which is how the pick-out form
  * leaves the group out (PlantFormController::formPage()).
  *
  * @var \SarrSelectReg\Core\View              $this
- * @var list<\SarrSelectReg\Plants\Species>   $species the species offered, in list order
- * @var array<string, mixed>                  $input   class, share[species id], as typed or as stored
- * @var array<string, string>                 $errors  keys makeup.class, makeup.share.<species id>, makeup.total
+ * @var list<\SarrSelectReg\Plants\Species>   $species   the species offered, in list order
+ * @var list<\SarrSelectReg\Plants\Variety>   $varieties the varieties offered, in list order
+ * @var array<string, mixed>                  $input     class, rows[n][species|variety|percent], as typed or as stored
+ * @var array<string, string>                 $errors    keys makeup.class, makeup.row.<n>.species|variety|percent, makeup.total
  */
 
 use SarrSelectReg\Plants\HybridClass;
+use SarrSelectReg\Plants\PlantMakeupService;
 
 if ($species === []) {
     return;
 }
 $chosen = is_string($input['class'] ?? null) ? $input['class'] : '';
-$typed = is_array($input['share'] ?? null) ? $input['share'] : [];
+$typed = is_array($input['rows'] ?? null) ? array_values(array_filter($input['rows'], 'is_array')) : [];
+$filled = count(array_filter($typed, static fn (array $row): bool => implode('', array_map('strval', array_filter($row, 'is_string'))) !== ''));
+$rowCount = max(PlantMakeupService::rowCount($filled), count($typed));
+$speciesNames = [];
+foreach ($species as $one) {
+    $speciesNames[$one->id] = $one->name;
+}
+$value = static fn (array $row, string $name): string => is_string($row[$name] ?? null) ? $row[$name] : '';
 $classError = $errors['makeup.class'] ?? null;
 $totalError = $errors['makeup.total'] ?? null;
 $hasError = $totalError !== null || array_filter(array_keys($errors), static fn (string $key): bool => str_starts_with($key, 'makeup.')) !== [];
@@ -63,29 +80,60 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
     <fieldset class="form-field form-field__group<?= $totalError !== null ? ' has-error' : '' ?>">
         <legend>Species shares, in percent</legend>
         <div class="form-field__help" id="field-makeup-shares-help">
-            Each species' share, as far as you know; leave a box empty for none.
+            One row per species, with its variety if known; leave a row empty for none.
         </div>
-        <div class="makeup-shares">
-            <?php foreach ($species as $one): ?>
+        <div class="makeup-rows">
+            <?php for ($n = 0; $n < $rowCount; $n++): ?>
                 <?php
-                $id = 'field-makeup-share-' . $one->id;
-                $error = $errors['makeup.share.' . $one->id] ?? null;
-                $describedBy = 'field-makeup-shares-help' . ($error !== null ? ' ' . $id . '-error' : '');
+                $row = $typed[$n] ?? [];
+                $id = 'field-makeup-row-' . $n;
+                $rowErrors = [];
+                foreach (['species', 'variety', 'percent'] as $part) {
+                    if (isset($errors['makeup.row.' . $n . '.' . $part])) {
+                        $rowErrors[$part] = $errors['makeup.row.' . $n . '.' . $part];
+                    }
+                }
+                $describedBy = static fn (string $part): string => 'field-makeup-shares-help' . (isset($rowErrors[$part]) ? ' ' . $id . '-' . $part . '-error' : '');
+                $chosenSpecies = $value($row, 'species');
+                $chosenVariety = $value($row, 'variety');
                 ?>
-                <div class="makeup-shares__one<?= $error !== null ? ' has-error' : '' ?>">
-                    <label for="<?= $this->e($id) ?>">
-                        <?= $this->e($one->name) ?><?= $one->isActive ? '' : ' <span class="muted small">(retired)</span>' ?>
-                    </label>
-                    <input type="text" inputmode="decimal" size="6" maxlength="7"
-                           id="<?= $this->e($id) ?>" name="makeup[share][<?= $one->id ?>]"
-                           value="<?= $this->e(is_string($typed[$one->id] ?? null) ? $typed[$one->id] : '') ?>"
-                           aria-describedby="<?= $this->e($describedBy) ?>"
-                           <?= $error !== null ? 'aria-invalid="true"' : '' ?>>
-                    <?php if ($error !== null): ?>
-                        <div class="form-field__error" id="<?= $this->e($id) ?>-error"><?= $this->e($error) ?></div>
-                    <?php endif; ?>
+                <div class="makeup-row<?= $rowErrors !== [] ? ' has-error' : '' ?>">
+                    <div class="makeup-row__part">
+                        <label for="<?= $this->e($id) ?>-species">Species <?= $n + 1 ?></label>
+                        <select id="<?= $this->e($id) ?>-species" name="makeup[rows][<?= $n ?>][species]"
+                                aria-describedby="<?= $this->e($describedBy('species')) ?>"
+                                <?= isset($rowErrors['species']) ? 'aria-invalid="true"' : '' ?>>
+                            <option value="">None</option>
+                            <?php foreach ($species as $one): ?>
+                                <option value="<?= $one->id ?>" <?= $chosenSpecies === (string) $one->id ? 'selected' : '' ?>><?= $this->e($one->name) ?><?= $one->isActive ? '' : ' (retired)' ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="makeup-row__part" data-hide-when-empty>
+                        <label for="<?= $this->e($id) ?>-variety">Variety</label>
+                        <select id="<?= $this->e($id) ?>-variety" name="makeup[rows][<?= $n ?>][variety]"
+                                data-depends-on="<?= $this->e($id) ?>-species"
+                                aria-describedby="<?= $this->e($describedBy('variety')) ?>"
+                                <?= isset($rowErrors['variety']) ? 'aria-invalid="true"' : '' ?>>
+                            <option value="">No variety recorded</option>
+                            <?php foreach ($varieties as $variety): ?>
+                                <option value="<?= $variety->id ?>" data-parent="<?= $variety->speciesId ?>" <?= $chosenVariety === (string) $variety->id ? 'selected' : '' ?>><?= $this->e($variety->name) ?> (<?= $this->e($speciesNames[$variety->speciesId] ?? '') ?>)<?= $variety->isActive ? '' : ' (retired)' ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="makeup-row__part makeup-row__percent">
+                        <label for="<?= $this->e($id) ?>-percent">Share (%)</label>
+                        <input type="text" inputmode="decimal" size="6" maxlength="7"
+                               id="<?= $this->e($id) ?>-percent" name="makeup[rows][<?= $n ?>][percent]"
+                               value="<?= $this->e($value($row, 'percent')) ?>"
+                               aria-describedby="<?= $this->e($describedBy('percent')) ?>"
+                               <?= isset($rowErrors['percent']) ? 'aria-invalid="true"' : '' ?>>
+                    </div>
+                    <?php foreach ($rowErrors as $part => $error): ?>
+                        <div class="form-field__error" id="<?= $this->e($id . '-' . $part) ?>-error"><?= $this->e($error) ?></div>
+                    <?php endforeach; ?>
                 </div>
-            <?php endforeach; ?>
+            <?php endfor; ?>
         </div>
         <?php if ($totalError !== null): ?>
             <div class="form-field__error"><?= $this->e($totalError) ?></div>

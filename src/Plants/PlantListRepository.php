@@ -153,13 +153,14 @@ final class PlantListRepository
      *                ID contains its digits matches too (D171).
      *   stage        the plant is at that stage.
      *   class        plants.hybrid_class is that class.
-     *   species      the plant has a share of that species (any share).
+     *   species      the plant has a share of that species (any share);
+     *                with a variety, a share of that species and variety (D192).
      *   trait        the plant is recorded as showing it, carrying it, or either
      *                (TraitMatch); a possible carrier counts only with "possible
      *                carriers too", and "Unsure" never.
      *
      * The species and trait parts look the plants up through their tables'
-     * indexes on the species and the trait (migrations 0036, 0037), never
+     * indexes on the species, the variety and the trait (migrations 0051, 0037), never
      * row by row.
      *
      * @return array{0: string, 1: list<string|int>} SQL and its values
@@ -207,8 +208,13 @@ final class PlantListRepository
             $params[] = $filter->class->value;
         }
         if ($filter->species !== null) {
-            $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ?)';
-            $params[] = $filter->species->id;
+            if ($filter->variety === null) {
+                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ?)';
+                $params[] = $filter->species->id;
+            } else {
+                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ? AND variety_item_id = ?)';
+                array_push($params, $filter->species->id, $filter->variety->id);
+            }
         }
         if ($filter->trait !== null) {
             $states = $filter->traitMatch->states();
