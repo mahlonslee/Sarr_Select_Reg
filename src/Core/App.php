@@ -315,7 +315,7 @@ final class App
     {
         $html = $this->view()->page(
             'errors/error',
-            ['status' => $error->status(), 'message' => $error->getMessage()],
+            ['status' => $error->status(), 'message' => $error->getMessage(), 'back' => $error->backLink()],
             match ($error->status()) {
                 403     => 'Not allowed',
                 404     => 'Page not found',
