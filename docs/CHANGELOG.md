@@ -3,6 +3,28 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — Species, varieties and the traits of each species (D193)
+
+The first batch (K1, pull request 31) of the owner's classification hierarchy, plan section 10.6:
+"treat them as var rather than subspecies". **Migration `0051`.**
+
+- **Eight species.** Purpurea Purpurea, Venosa, Montana and Rosea, Rubra Jonesii and Rubra
+  Alabamensis are retired from the species list (not deleted) and are varieties now.
+- **25 varieties**, a system list under the species, in the owner's words. The variety is
+  recorded on each species share of a plant's makeup ("Purpurea var. Venosa 50%"). The
+  migration moves every share of the six forms to its species and variety; no percentage,
+  total, name, class or trait changes, and it stops with nothing changed if one would.
+- **Add / Edit a plant:** makeup rows of species, variety and share; the variety dropdown
+  offers only that species' varieties; the Traits group offers the traits of the species
+  chosen, and always a trait the plant already has.
+- **Traits by species:** AF in every species but Oreophila; VL in Alata, Flava, Purpurea,
+  Leucophylla; Lidless in Flava, Leucophylla; WDwarf in Flava. An Admin changes this under
+  Admin > Lists. **"Dwarf" is "WDwarf (Waccamaw Dwarf)"**; pills read AF, VL, WDwarf.
+- The Plants list's species filter has the eight species; old addresses of a form still work.
+  The importer and the integrity check follow.
+- Built as "D192", renumbered D193. Still to come: K2 (browse and variety filter), K3
+  (matching existing names to varieties), K4 (About).
+
 ## 2026-12-13 — "How to reach an Admin" setting (D192)
 
 - A new setting on Admin > Settings, "How to reach an Admin" (group "Reaching an Admin"), shown on

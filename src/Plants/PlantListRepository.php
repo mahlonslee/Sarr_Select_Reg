@@ -154,7 +154,7 @@ final class PlantListRepository
      *   stage        the plant is at that stage.
      *   class        plants.hybrid_class is that class.
      *   species      the plant has a share of that species (any share);
-     *                with a variety, a share of that species and variety (D192).
+     *                with a variety, a share of that species and variety (D193).
      *   trait        the plant is recorded as showing it, carrying it, or either
      *                (TraitMatch); a possible carrier counts only with "possible
      *                carriers too", and "Unsure" never.

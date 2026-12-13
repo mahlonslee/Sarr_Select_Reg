@@ -1,7 +1,7 @@
 <?php
 /**
  * The "Makeup" group of the plant form: the hybrid class, and rows of species
- * shares (D159), each a species, a variety of it (D192) and a share in
+ * shares (D159), each a species, a variety of it (D193) and a share in
  * percent. Everything is optional.
  *
  * The variety dropdown follows its row's species (js/dependent-select.js),

@@ -17,7 +17,7 @@ use SarrSelectReg\Users\User;
  * - The traits are the choices of a list an Admin keeps. A retired trait
  *   stays on the plants that have it, and can be changed or taken off there,
  *   but is not offered for a plant that does not have it.
- * - A trait occurs in some species (PlantTrait::$speciesIds, D192). A trait
+ * - A trait occurs in some species (PlantTrait::$speciesIds, D193). A trait
  *   can be newly recorded on a plant only when it occurs in a species of the
  *   plant's makeup, or the makeup has no species recorded. A trait already
  *   recorded is never refused or hidden for that reason, whatever the species.

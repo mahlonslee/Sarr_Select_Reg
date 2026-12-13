@@ -13,7 +13,7 @@ use SarrSelectReg\Crosses\CrossSearch;
 /**
  * What the Plants list (/plants) is narrowed by: the search text, a stage,
  * and the filters of D159 answer i: a hybrid class, a species ("every plant
- * with Flava in it", or with one variety of it, D192) and a trait the plant
+ * with Flava in it", or with one variety of it, D193) and a trait the plant
  * shows, carries, or either. It also
  * carries the order the list is sorted in (D175), which narrows nothing.
  *
@@ -94,7 +94,7 @@ final class PlantListFilter
      * A variety is kept only with its own species (a variety alone brings its
      * species). A species that became a variety in 0051 ("Purpurea Venosa",
      * Species::FORMS_MOVED_TO_VARIETIES) is read as its species and that
-     * variety, so an old address lists the same plants as before (D192).
+     * variety, so an old address lists the same plants as before (D193).
      */
     public static function fromQuery(array $values, array $species, array $traits, array $varieties = []): self
     {

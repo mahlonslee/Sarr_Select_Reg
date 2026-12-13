@@ -794,7 +794,7 @@ p:last-child { margin-bottom: 0; }
 .makeup-bar__part--rubra { fill: var(--species-rubra); }
 .makeup-bar__part--rubra_jonesii { fill: var(--species-rubra-jonesii); }
 .makeup-bar__part--alabamensis { fill: var(--species-alabamensis); }
-/* Rubra var. Alabamensis (a variety since 0051, D192) keeps the shade it had as a species. */
+/* Rubra var. Alabamensis (a variety since 0051, D193) keeps the shade it had as a species. */
 .makeup-bar__part--rubra_alabamensis { fill: var(--species-rubra-alabamensis); }
 .makeup-bar__part--oreophila { fill: var(--species-oreophila); }
 .makeup-bar__part--other { fill: var(--species-other); }
@@ -823,7 +823,7 @@ p:last-child { margin-bottom: 0; }
     font-weight: 400;
 }
 
-/* The share rows of the plant form's Makeup group (D192): species, variety and
+/* The share rows of the plant form's Makeup group (D193): species, variety and
    share side by side, wrapping on a narrow screen; an error goes under its row. */
 .makeup-rows {
     display: grid;

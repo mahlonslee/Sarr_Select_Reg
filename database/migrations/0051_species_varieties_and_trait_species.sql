@@ -1,4 +1,4 @@
--- 0051: Species, varieties and the traits of each species (D192, batch K1;
+-- 0051: Species, varieties and the traits of each species (D193, batch K1;
 -- WALKTHROUGH_FIX_PLAN.md section 10.6). The owner, 2026-12-12: "treat them as
 -- var rather than subspecies".
 --

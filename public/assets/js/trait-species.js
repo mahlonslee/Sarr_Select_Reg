@@ -1,6 +1,6 @@
 /*
  * The plant form's Traits group follows the species chosen in its Makeup
- * group (D192): a trait that occurs in none of them is hidden and set back to
+ * group (D193): a trait that occurs in none of them is hidden and set back to
  * "Not recorded". Loaded by templates/plants/form-traits.php.
  *
  * HTML it works with:

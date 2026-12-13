@@ -13,7 +13,7 @@ final class Species
 {
     /**
      * The six forms that were entries of the species list until migration
-     * 0051 and are varieties since (D192), by the key they had as a species
+     * 0051 and are varieties since (D193), by the key they had as a species
      * => the key of the variety they became. They are retired in the species
      * list, never deleted: an old address that names one (/plants?species=…)
      * is read as its species and variety (PlantListFilter::fromQuery()).

@@ -19,7 +19,7 @@ final class OptionList
 
     /**
      * The system key of the variety list, which depends on the species list
-     * (each variety under one species), read by Plants\PlantMakeupRepository (D192).
+     * (each variety under one species), read by Plants\PlantMakeupRepository (D193).
      */
     public const VARIETIES = 'varieties';
 

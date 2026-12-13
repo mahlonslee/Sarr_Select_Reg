@@ -4,7 +4,7 @@
  * trait list (D159), each "Not recorded" or one of the seven choices of
  * TraitState. Everything is optional.
  *
- * Each trait carries the species it occurs in (data-species, D192);
+ * Each trait carries the species it occurs in (data-species, D193);
  * js/trait-species.js hides a trait that occurs in none of the species chosen
  * in the Makeup group above, unless it is recorded on the plant
  * (data-recorded), which is never hidden. With no species chosen every trait

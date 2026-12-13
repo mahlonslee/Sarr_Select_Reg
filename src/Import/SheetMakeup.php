@@ -11,7 +11,7 @@ use SarrSelectReg\Plants\TraitState;
  * A row's makeup and traits, read from its cells into the site's own terms
  * (IMPORT_PLAN.md section 4; D163 (4) and (9)). Nothing here reads the
  * database: a share is named by the fixed key of its species in the list
- * "Sarracenia species", or of its variety in "Sarracenia varieties" (D192),
+ * "Sarracenia species", or of its variety in "Sarracenia varieties" (D193),
  * and a trait by its label in "Plant traits" with its fixed key beside it;
  * SiteTerms finds their ids on the site.
  *

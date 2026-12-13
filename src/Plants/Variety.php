@@ -8,7 +8,7 @@ namespace SarrSelectReg\Plants;
  * One variety of a species, such as Venosa of Purpurea: a choice of the
  * system list "Sarracenia varieties" (Fields\OptionList::VARIETIES), which
  * depends on the species list. It is recorded on a species share of a
- * plant's makeup (D192), so a hybrid can hold two varieties of one species.
+ * plant's makeup (D193), so a hybrid can hold two varieties of one species.
  *
  * Shown plain in a dropdown ("Venosa") and with "var." inside a name
  * ("Purpurea var. Venosa"), as the owner wrote the list.

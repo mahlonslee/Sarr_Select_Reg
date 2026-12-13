@@ -11,7 +11,7 @@ use SarrSelectReg\Users\User;
 
 /**
  * Rules for a plant's makeup: its hybrid class and its species shares (D159,
- * answer c), each share with its variety when known (D192).
+ * answer c), each share with its variety when known (D193).
  *
  * - Everything is optional. The class is chosen, never worked out from the
  *   shares, and either can be recorded without the other.

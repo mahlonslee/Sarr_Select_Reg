@@ -10,7 +10,7 @@ use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
 
 /**
- * The traits of each species (D192, trait_species): what the plant form
+ * The traits of each species (D193, trait_species): what the plant form
  * offers, what the server refuses, the short pill names, WDwarf's
  * description, and a trait's species and description under Admin > Lists.
  *

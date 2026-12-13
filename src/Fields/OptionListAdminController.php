@@ -198,7 +198,7 @@ final class OptionListAdminController extends Controller
     public function updateItem(Request $request, array $params): Response
     {
         return $this->itemAction($request, $params, function (User $admin, OptionItem $item) use ($request): string {
-            // A trait's form sends its species and description (D192), marked so
+            // A trait's form sends its species and description (D193), marked so
             // that no box ticked reads as "every species", not as "not sent".
             $traitDetails = $request->post('trait_details') === '1';
             $species = $request->postValue('species');
@@ -304,7 +304,7 @@ final class OptionListAdminController extends Controller
             }
         }
 
-        // For the trait list: the species a trait may be ticked for, and those it has (D192).
+        // For the trait list: the species a trait may be ticked for, and those it has (D193).
         $isTraitList = $list->systemKey === OptionList::TRAITS;
 
         return $this->render('admin/lists/show', [

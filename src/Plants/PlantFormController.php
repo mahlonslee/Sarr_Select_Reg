@@ -273,11 +273,11 @@ final class PlantFormController extends Controller
             'namePartsInUse'   => $this->app->plantRepository()->namePartsInUse(),
             // The species the Makeup group offers; none when picking out, which does not ask for a makeup.
             'species'          => $plant === null && $growout !== null ? [] : $this->speciesOffered($plant),
-            // The varieties offered beside them, each under its species (D192).
+            // The varieties offered beside them, each under its species (D193).
             'varieties'        => $plant === null && $growout !== null ? [] : $this->varietiesOffered($plant),
             // The same for the traits of the Traits group.
             'traits'           => $plant === null && $growout !== null ? [] : $this->traitsOffered($plant),
-            // The traits recorded on the plant, which the form never hides whatever its species (D192).
+            // The traits recorded on the plant, which the form never hides whatever its species (D193).
             'recordedTraits'   => $plant === null ? [] : array_keys($this->app->plantTraitService()->of($plant->id)->states),
             'errors'           => $errors,
             'heading'          => $title,

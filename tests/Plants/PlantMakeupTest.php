@@ -43,7 +43,7 @@ final class PlantMakeupTest extends ControllerTestCase
     {
         $names = array_map(static fn (Species $species): string => $species->name, $this->offered());
 
-        // 0036's nine, less Alabamensis, which with 0042's five forms became a variety in 0051 (D192).
+        // 0036's nine, less Alabamensis, which with 0042's five forms became a variety in 0051 (D193).
         $this->assertSame(['Alata', 'Flava', 'Leucophylla', 'Minor', 'Psittacina', 'Purpurea', 'Rubra', 'Oreophila'], $names);
         $this->assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM option_lists WHERE system_key = ?', [OptionList::SPECIES]));
     }
@@ -134,7 +134,7 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertTrue(str_contains($errors['makeup.row.0.species'], 'Choose the species'));
     }
 
-    // ---- Varieties (D192) -----------------------------------------------------
+    // ---- Varieties (D193) -----------------------------------------------------
 
     public function testAShareKeepsItsVarietyAndAPlantMayHoldTwoVarietiesOfOneSpecies(): void
     {

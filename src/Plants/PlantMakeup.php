@@ -19,7 +19,7 @@ final class PlantMakeup
      * The species and variety keys (option_items.system_key) that have a
      * colour of their own in the bar: --species-<key> in both themes of
      * site.css, checked by tests/Pages/ThemeContrastTest.php. The Purpurea and
-     * Rubra forms were species until 0051 and are varieties since (D192); they
+     * Rubra forms were species until 0051 and are varieties since (D193); they
      * keep their shades (SpeciesShare::colour()).
      */
     public const SPECIES_COLOURS = [

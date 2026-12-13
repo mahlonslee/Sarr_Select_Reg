@@ -23,7 +23,7 @@ final class OptionItemService
 {
     public const LABEL_MAX = 80;
 
-    /** The longest description of a trait (D192). */
+    /** The longest description of a trait (D193). */
     public const DESCRIPTION_MAX = 300;
 
     public function __construct(
@@ -98,7 +98,7 @@ final class OptionItemService
      *
      * A choice of the trait list also takes its inheritance type, required,
      * and may take the species it occurs in (none ticked: every species) and
-     * a description (D192). Null leaves either as it is; any other list
+     * a description (D193). Null leaves either as it is; any other list
      * ignores both.
      *
      * @param list<int>|null $speciesIds ids of the species list
@@ -151,7 +151,7 @@ final class OptionItemService
     }
 
     /**
-     * The species and description of a trait (D192), each logged on the
+     * The species and description of a trait (D193), each logged on the
      * choice when it changes: the species as their names ("Flava, Leucophylla",
      * empty for every species). Runs inside updateItem()'s transaction.
      *

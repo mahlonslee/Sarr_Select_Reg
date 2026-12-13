@@ -11,7 +11,7 @@ use SarrSelectReg\Users\Role;
 use SarrSelectReg\Users\UserRepository;
 
 /**
- * Migration 0051 (D192): the six species forms become varieties of Purpurea
+ * Migration 0051 (D193): the six species forms become varieties of Purpurea
  * and Rubra, every share keeps its percent, and the migration stops with
  * nothing changed when its self-check fails.
  */

@@ -6,7 +6,7 @@ namespace SarrSelectReg\Plants;
 
 /**
  * How much of a plant is one species, in percent (above 0, up to 100), and
- * which variety of it when that is known (D192). A plant can have two shares
+ * which variety of it when that is known (D193). A plant can have two shares
  * of one species with different varieties, never two with the same.
  */
 final class SpeciesShare

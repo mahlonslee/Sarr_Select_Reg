@@ -242,7 +242,7 @@ final class IntegrityCheck
         return new IntegrityFinding('Custom-field values and their record', $problems);
     }
 
-    // ---- Makeup and traits (D192) ----------------------------------------------
+    // ---- Makeup and traits (D193) ----------------------------------------------
 
     /**
      * Species shares whose species is not a choice of the species list, whose

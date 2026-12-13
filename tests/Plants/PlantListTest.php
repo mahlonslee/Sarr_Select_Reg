@@ -481,7 +481,7 @@ final class PlantListTest extends ControllerTestCase
     {
         $this->assertSame('Leuco.', PlantMakeup::shortName(new Species(1, 'Leucophylla', true, 'leucophylla')));
         $this->assertSame('Purp.', PlantMakeup::shortName(new Species(2, 'Purpurea', true, 'purpurea')));
-        // The forms keep their short names, as retired species and as varieties (D192).
+        // The forms keep their short names, as retired species and as varieties (D193).
         $this->assertSame('R. Alabamensis', PlantMakeup::shortName(new Species(3, 'Rubra Alabamensis', false, 'alabamensis')));
         $this->assertSame('P. Montana', PlantMakeup::shortName(new Species(4, 'Purpurea Montana', false, 'purpurea_montana')));
         $purpurea = new Species(2, 'Purpurea', true, 'purpurea');

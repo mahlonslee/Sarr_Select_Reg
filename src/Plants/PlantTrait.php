@@ -9,7 +9,7 @@ namespace SarrSelectReg\Plants;
  * the system list "Plant traits" (Fields\OptionList::TRAITS), which an Admin
  * keeps under Admin > Dropdown lists.
  *
- * A trait occurs in some species (trait_species, 0051, D192): the plant form
+ * A trait occurs in some species (trait_species, 0051, D193): the plant form
  * offers a plant the traits of the species in its makeup. A trait with no
  * species applies to every species.
  *
@@ -19,7 +19,7 @@ final class PlantTrait
 {
     /**
      * The short name of a trait on the pills beside a plant's name, by its key
-     * (option_items.system_key), as the owner writes them (D192). A trait with
+     * (option_items.system_key), as the owner writes them (D193). A trait with
      * no key, or a key not here, shows its full name.
      */
     public const SHORT_NAMES = [
