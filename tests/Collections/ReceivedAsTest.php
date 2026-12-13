@@ -61,7 +61,7 @@ final class ReceivedAsTest extends ControllerTestCase
         $this->assertSame('seed', $this->find($this->copy)->receivedAs, 'The stored key stays.');
         $page = $this->send('GET', $this->copy->path(), $this->grower)->body();
         $this->assertTrue(str_contains($page, '<dt>Received as</dt>') && str_contains($page, '<dd>Seeds</dd>'));
-        $this->assertTrue(str_contains($this->send('GET', $this->plant->path(), null)->body(), '<td>Seeds</td>'), 'On the plant page too.');
+        $this->assertTrue(str_contains($this->send('GET', $this->plant->path(), null)->body(), 'data-label="Received as">Seeds</span></td>'), 'On the plant page too (its cell names the column for a phone, D183).');
     }
 
     public function testAChoiceAnAdminAddsGetsAKeyMadeFromItsLabel(): void

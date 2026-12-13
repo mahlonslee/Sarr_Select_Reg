@@ -2,10 +2,10 @@
 /**
  * One Individual Plant Record, as a run of cards (D159, PLANT_PAGE_PLAN.md):
  * the header (photo, ID, name, stage and pills), Identity, Makeup beside
- * Traits, Origin, More details and
- * Collections, each a partial in templates/plants/show/; then Photos, Family,
- * Notes and grow reports, Used as a parent, Evidence, Stage and Moderator
- * tools; and the foot line (added by, last changed, history).
+ * Traits, Origin and More details, each a partial in templates/plants/show/;
+ * then Photos, Family, Notes and grow reports, Collections (also a partial,
+ * after the photos and reports since D183), Used as a parent, Evidence, Stage
+ * and Moderator tools; and the foot line (added by, last changed, history).
  *
  * @var \SarrSelectReg\Core\View       $this
  * @var \SarrSelectReg\Plants\Plant    $plant
@@ -29,7 +29,8 @@
  * @var bool                           $canModerate   may remove or merge the record (Moderators, Admins)
  * @var \SarrSelectReg\Plants\Plant|null $podParentPlant    the plant record the pod parent is linked to
  * @var \SarrSelectReg\Plants\Plant|null $pollenParentPlant the same for the pollen parent
- * @var array{count: int, backups: int, named: list<\SarrSelectReg\Collections\GrowerCopy>, more: \SarrSelectReg\Core\ShowMore} $holders growing copies, how many of them are not the adder's own (backups), the first of those whose holder this viewer is told (Moderators and Admins: all, D62), and how many of those there are
+ * @var array<int, \SarrSelectReg\Photos\Photo> $parentThumbs the main photos of those two records, by plant ID (D183)
+ * @var array{count: int, backups: int, named: list<\SarrSelectReg\Collections\GrowerCopy>, more: \SarrSelectReg\Core\ShowMore, sources: array<int, ?string>, receipts: array<int, list<array<string, mixed>>>, columns: array<string, bool>} $holders growing copies, how many of them are not the adder's own (backups), the first of those whose holder this viewer is told (Moderators and Admins: all, D62), and how many of those there are (GrowerCopyReader::holdersOf())
  * @var bool                           $signedIn
  * @var array<string, mixed>           $evidence the evidence summary and the Cultivar guidelines (EvidenceService::summary())
  * @var \SarrSelectReg\Stages\StageRequest|null $openRequest the request for a higher stage now waiting for a decision (D82)
@@ -83,15 +84,10 @@ use SarrSelectReg\Plants\Stage;
 
 <?= $this->partial('plants/show/origin', [
     'plant' => $plant, 'podParentPlant' => $podParentPlant, 'pollenParentPlant' => $pollenParentPlant,
-    'rows' => $cardRows[PlantCards::ORIGIN], 'canEdit' => $canEdit, 'needsReason' => $needsReason,
+    'parentThumbs' => $parentThumbs, 'rows' => $cardRows[PlantCards::ORIGIN], 'canEdit' => $canEdit, 'needsReason' => $needsReason,
 ]) ?>
 
 <?= $this->partial('plants/show/more-details', ['rows' => $cardRows[PlantCards::MORE_DETAILS]]) ?>
-
-<?= $this->partial('plants/show/collections', [
-    'plant' => $plant, 'holders' => $holders, 'myCopy' => $myCopy, 'signedIn' => $signedIn, 'moreLink' => $moreLink,
-    'receivedAs' => $receivedAs,
-]) ?>
 
 <?php
 // The Photos card's line about the main photo (D48) must be true in each case: a main photo
@@ -117,6 +113,12 @@ if ($mainPhoto !== null) {
 <?= $this->partial('partials/report-list', [
     'items' => $reports, 'heading' => 'Notes and grow reports', 'linkCopy' => true, 'more' => $moreReports, 'moreLink' => $moreLink,
     'intro' => 'From the growers who hold this plant. Each grower adds theirs on their own record of it.',
+]) ?>
+
+<?php // Below the photos and reports: on a widely grown plant it is a long list (D183). ?>
+<?= $this->partial('plants/show/collections', [
+    'plant' => $plant, 'holders' => $holders, 'myCopy' => $myCopy, 'signedIn' => $signedIn, 'moreLink' => $moreLink,
+    'receivedAs' => $receivedAs,
 ]) ?>
 
 <?php if ($childCrosses !== [] || $childPlants !== []): ?>

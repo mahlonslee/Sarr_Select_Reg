@@ -43,7 +43,7 @@ final class PlantPageCardsTest extends ControllerTestCase
 
         $marks = [
             'class="card plant-header"', '<h2>Identity</h2>', '<h2>Origin</h2>', '<h2>More details</h2>',
-            '<h2>Collections</h2>', '<h2>Evidence</h2>', '<h2>Stage</h2>', '<h2>Moderator tools</h2>', 'class="record-foot"',
+            '<h2>Photos</h2>', '<h2>Notes and grow reports</h2>', '<h2>Collections</h2>', '<h2>Evidence</h2>', '<h2>Stage</h2>', '<h2>Moderator tools</h2>', 'class="record-foot"',
         ];
         $last = -1;
         foreach ($marks as $mark) {

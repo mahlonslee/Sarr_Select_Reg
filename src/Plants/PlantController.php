@@ -148,9 +148,14 @@ final class PlantController extends Controller
             'canModerate'  => $removal->canModerate($user),
             // The words of each "Received as" choice in the Collections table (an Admin list, D160 item 21).
             'receivedAs'   => $this->app->receivedAs(),
-            // The plant records the parents are linked to, if any (a removed one is shown as removed, D35).
-            'podParentPlant'    => $this->linkedPlant($plant->podParentPlantId()),
-            'pollenParentPlant' => $this->linkedPlant($plant->pollenParentPlantId()),
+            // The plant records the parents are linked to, if any (a removed one is shown as removed, D35),
+            // and their main photos as thumbnails, as on the cross pages (D173, D183).
+            'podParentPlant'    => $podParentPlant = $this->linkedPlant($plant->podParentPlantId()),
+            'pollenParentPlant' => $pollenParentPlant = $this->linkedPlant($plant->pollenParentPlantId()),
+            'parentThumbs'      => $photos->mainOfPlants(array_values(array_filter(
+                [$podParentPlant?->id, $pollenParentPlant?->id],
+                static fn (?int $id): bool => $id !== null
+            ))),
             // Its custom fields, sorted by the card that draws them (D159); private ones only for whoever may edit.
             'cardRows'     => PlantCards::sortRows($fieldValues->displayRows(self::TYPE, $fieldValues->load(self::TYPE, $plant->id), $canEdit)),
             // Its hybrid class and species shares (D159): the Makeup card and the class pill.

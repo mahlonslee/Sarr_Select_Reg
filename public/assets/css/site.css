@@ -911,6 +911,31 @@ textarea {
     padding-left: 26px;
 }
 
+/* A plant's Collections table (templates/plants/show/collections.php, D183).
+   It is also a .table--stack, so on a phone each grower is a block: the name
+   first, then one line for each value with its column's name before it (the
+   headings themselves are hidden there). A value not recorded is left out of
+   the block; on a wider screen it keeps its column in line. */
+@media (max-width: 500px) {
+    .holders-table__value::before {
+        content: attr(data-label) ": ";
+        color: var(--color-muted);
+    }
+
+    .holders-table td:has(> .holders-table__value--none) {
+        display: none;
+    }
+
+    /* A later receipt's block sits under its grower's, set in a little. */
+    .holders-table .table__subline {
+        padding-left: 16px;
+    }
+
+    .holders-table .table__subline td:first-child {
+        padding-left: 0;
+    }
+}
+
 /* A one-word result in a table: a backup that verified, or one that failed. */
 .status-word--good { color: var(--color-success); }
 .status-word--bad { color: var(--color-error); }
