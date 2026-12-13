@@ -327,7 +327,7 @@ final class PlantListTest extends ControllerTestCase
         $body = $this->list([]);
         $this->assertTrue(str_contains($body, '<th class="table__sortable table__lesser">'));
         $this->assertTrue((bool) preg_match('#<th class="table__sortable table__lesser">\s*<a class="sort-link" href="[^"]*">From</a>#', $body));
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable plant-list__parents">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
+        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
     }
 
     public function testARetiredSpeciesStaysAChoiceMarkedRetired(): void
@@ -380,7 +380,7 @@ final class PlantListTest extends ControllerTestCase
         $this->assertFalse(str_contains($body, 'WDwarf Het.'), 'A possible carrier earns no pill.');
         // Every column of before but "Added by" is still there, a sortable heading (D175); the lesser ones
         // hide at phone width. "Added by" was left out so the table fits a desktop page (D180).
-        $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => ' plant-list__parents', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
+        $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => ' table__wrap-heading', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
         foreach ($headings as $heading => $lesser) {
             $pattern = '#<th class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
             $this->assertTrue((bool) preg_match($pattern, $body), $heading);
@@ -474,7 +474,7 @@ final class PlantListTest extends ControllerTestCase
         $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
         $this->assertTrue((bool) preg_match('#\.plant-list__stage \.stage-pill \{\s*white-space: normal;#', $css));
         // The one long heading may wrap too, so it does not set the parents column's width.
-        $this->assertTrue((bool) preg_match('#\.plant-list__parents \.sort-link \{\s*white-space: normal;#', $css));
+        $this->assertTrue((bool) preg_match('#\.table__wrap-heading \.sort-link \{\s*white-space: normal;#', $css));
     }
 
     public function testTheShortLineUsesTheFixedShortNames(): void

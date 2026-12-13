@@ -32,6 +32,18 @@ final class CrossListBlocksTest extends ControllerTestCase
         $this->assertSame(2, substr_count($body, '<td class="nowrap list-blocks__lesser">'));
     }
 
+    public function testTheListFitsA1024PxWindowAsThePlantsListDoes(): void
+    {
+        // The parents' heading may wrap and "Added" shows only the month, so the
+        // eight columns fit the 934 px a 1024 px window leaves (D187, review 3).
+        $this->db->run("UPDATE directional_crosses SET created_at = '2026-12-05 20:00:00' WHERE id = 1");
+        $body = $this->send('GET', '/crosses')->body();
+
+        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
+        $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__lesser">Dec 2026</td>'), 'Added: the month only.');
+        $this->assertFalse(str_contains($body, 'Dec 5, 2026'), 'Not the full date: that is on the cross\'s own page.');
+    }
+
     public function testAPhoneSortsWithASortByDropdown(): void
     {
         // D187, as the Plants list (D180): the headings are hidden on a phone (.table--sort-select), the dropdown sorts.

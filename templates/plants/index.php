@@ -205,7 +205,7 @@ foreach ($speciesList as $option) {
                             <th>Makeup</th>
                         <?php endif; ?>
                         <?php // The one long heading may wrap, so it does not set the column's width (site.css, D187). ?>
-                        <?= $heading('parents', ['label' => 'Pod parent × pollen parent', 'class' => 'plant-list__parents']) ?>
+                        <?= $heading('parents', ['label' => 'Pod parent × pollen parent', 'class' => 'table__wrap-heading']) ?>
                         <?= $heading('from', ['class' => 'table__lesser']) ?>
                         <?= $heading('stage') ?>
                         <?= $heading('added', ['class' => 'table__lesser']) ?>

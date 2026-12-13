@@ -1337,9 +1337,10 @@ textarea {
     padding-right: 6px;
 }
 
-/* The parents' heading, "Pod parent × pollen parent", may wrap: kept on one
-   line it would be the narrowest the column can be (D187). */
-.plant-list__parents .sort-link {
+/* A long heading that may wrap, such as "Pod parent × pollen parent" in the
+   Plants and Crosses lists: kept on one line it would be the narrowest its
+   column can be, and the list would be wider than a 1024 px window (D187). */
+.table__wrap-heading .sort-link {
     white-space: normal;
 }
 
