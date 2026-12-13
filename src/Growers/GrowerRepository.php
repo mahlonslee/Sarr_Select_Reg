@@ -6,6 +6,7 @@ namespace SarrSelectReg\Growers;
 
 use SarrSelectReg\Collections\GrowerCopyRepository;
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Core\SortOrder;
 use SarrSelectReg\Photos\PhotoListRepository;
 use SarrSelectReg\Reports\ReportRepository;
 
@@ -136,8 +137,17 @@ final class GrowerRepository
                 (SELECT COUNT(*)' . self::REPORTS . ') AS reports_listed,
                 (SELECT COUNT(*)' . self::PHOTOS . ') AS photos_listed';
 
-    /** The order of the list: by name, capitals ignored. */
-    private const BY_NAME = ' ORDER BY u.display_name COLLATE NOCASE, u.id';
+    /** The name as the list sorts it, capitals ignored. */
+    private const NAME_KEY = 'u.display_name COLLATE NOCASE';
+
+    /*
+     * The growing zone and the location as the list shows them, for sorting:
+     * null when the member keeps them private (GrowerListing::fromRow() drops
+     * them then), so the order never tells a visitor what they are; null too
+     * when blank.
+     */
+    private const SHOWN_ZONE = "(CASE WHEN u.show_location = 1 THEN NULLIF(TRIM(u.growing_zone), '') END) COLLATE NOCASE";
+    private const SHOWN_LOCATION = "(CASE WHEN u.show_location = 1 THEN NULLIF(TRIM(u.location), '') END) COLLATE NOCASE";
 
     public function __construct(private readonly Database $db)
     {
@@ -156,26 +166,32 @@ final class GrowerRepository
     }
 
     /**
-     * One page of the listed members, by name (capitals ignored).
+     * One page of the listed members, in the order $sort gives (orderBy()).
      *
      * The page's members are picked first, in the inner query, and the four
      * numbers are counted for those only: counting them for every member to
-     * show fifty would read most of the database.
+     * show fifty would read most of the database. The one exception is a sort
+     * by one of the numbers, which has to count that number for every listed
+     * member to know who comes first; it counts only that one.
      *
      * The rows carry users.location and users.show_location as stored:
      * GrowerListing::fromRow() decides what of them is shown.
      *
-     * @param string $search part of a display name; '' for everyone
+     * @param string    $search part of a display name; '' for everyone
+     * @param SortOrder $sort   the order (GrowerListOrder::from())
      * @return list<array<string, mixed>>
      */
-    public function listed(string $search, int $limit, int $offset): array
+    public function listed(string $search, int $limit, int $offset, SortOrder $sort): array
     {
         [$named, $params] = self::named($search);
+        // The same ORDER BY picks the page and then orders its rows: the inner
+        // and outer queries both call the member u, with the same columns.
+        $orderBy = self::orderBy($sort);
 
         return $this->db->fetchAll(
             self::COLUMNS . '
-               FROM (SELECT u.* FROM users u WHERE ' . self::LISTED . $named . self::BY_NAME . ' LIMIT ? OFFSET ?) u'
-            . self::BY_NAME,
+               FROM (SELECT u.* FROM users u WHERE ' . self::LISTED . $named . $orderBy . ' LIMIT ? OFFSET ?) u'
+            . $orderBy,
             [...$params, $limit, $offset]
         );
     }
@@ -229,6 +245,56 @@ final class GrowerRepository
               LIMIT ?",
             [$userId, $limit]
         );
+    }
+
+    /**
+     * The ORDER BY of listed(), built from the sort order (D178, as the Plants
+     * list's, D175). Each column the list can be sorted by
+     * (GrowerListOrder::from()) has its expression here, so only these fixed
+     * texts reach the SQL, never a value from the address. The name breaks a
+     * tie the chosen columns leave, and the member's number any tie after it,
+     * so members keep one order from page to page.
+     *
+     *   name      the display name, capitals ignored.
+     *   zone      the growing zone as shown, as text ("USDA 10a" before
+     *             "USDA 8a"); members who do not show it last, whichever way.
+     *   location  where they grow as shown; the same.
+     *   joined    when the account was made.
+     *   records, holdings, reports, photos
+     *             the four numbers of the row, counted as COLUMNS counts them.
+     */
+    private static function orderBy(SortOrder $sort): string
+    {
+        $terms = [];
+        foreach ($sort->columns() as $name => $direction) {
+            $expression = self::sortExpression($name);
+            if ($name === 'zone' || $name === 'location') {
+                // A missing value goes last either way; SQLite would put it first when ascending.
+                $terms[] = "$expression IS NULL";
+            }
+            $terms[] = $expression . ' ' . $direction->sql();
+        }
+        if ($sort->directionOf('name') === null) {
+            $terms[] = self::NAME_KEY;
+        }
+        $terms[] = 'u.id';
+
+        return ' ORDER BY ' . implode(', ', $terms);
+    }
+
+    /** The SQL a sort column sorts by (see orderBy()). */
+    private static function sortExpression(string $name): string
+    {
+        return match ($name) {
+            'name'     => self::NAME_KEY,
+            'zone'     => self::SHOWN_ZONE,
+            'location' => self::SHOWN_LOCATION,
+            'joined'   => 'u.created_at',
+            'records'  => '(SELECT COUNT(*)' . self::RECORDS . ')',
+            'holdings' => '(SELECT COUNT(*)' . self::HOLDINGS . ')',
+            'reports'  => '(SELECT COUNT(*)' . self::REPORTS . self::NOT_ENDED . ')',
+            'photos'   => '(SELECT COUNT(*)' . self::PHOTOS . self::NOT_ENDED . ')',
+        };
     }
 
     /**

@@ -8,6 +8,7 @@ use SarrSelectReg\Core\NameMarks;
 use SarrSelectReg\Core\Pagination;
 use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Core\RecordIdSearch;
+use SarrSelectReg\Core\SortOrder;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantRepository;
 
@@ -25,7 +26,8 @@ use SarrSelectReg\Plants\PlantRepository;
  *   the same way as duplicate crosses (ParentName::key()), so "FLAVA x" finds "S. flava × ...".
  *   "flava x purpurea" also finds crosses whose pod parent contains "flava" and pollen
  *   parent contains "purpurea", whatever else the stored names hold.
- * - The list is shown a page at a time, newest first.
+ * - The list is shown a page at a time, newest first unless a column heading
+ *   was clicked (D178, CrossListOrder).
  */
 final class CrossSearch
 {
@@ -76,13 +78,15 @@ final class CrossSearch
 
     /**
      * One page of the crosses whose parent names contain the text (of every
-     * cross when it is empty), newest first. When the text is an ID search,
-     * the crosses whose ID contains its digits are listed too, the one whose
-     * number they are first.
+     * cross when it is empty), in the order $sort gives (newest first when
+     * null). When the text is an ID search, the crosses whose ID contains its
+     * digits are listed too, in the default order the one whose number they
+     * are first.
      *
+     * @param SortOrder|null $sort the order (CrossListOrder::from()); null for newest first
      * @return array{rows: list<array{cross: DirectionalCross, seed_crosses: int, growouts: int}>, pagination: Pagination}
      */
-    public function crossesNamed(string $query, int $page = 1, int $perPage = self::PER_PAGE): array
+    public function crossesNamed(string $query, int $page = 1, int $perPage = self::PER_PAGE, ?SortOrder $sort = null): array
     {
         $key = self::searchKey($query);
         $nameKey = $key === '' ? null : $key;
@@ -92,7 +96,7 @@ final class CrossSearch
         $pagination = new Pagination($page, $perPage, $this->crosses->overviewCount($nameKey, $podAndPollen, $idSearch));
 
         return [
-            'rows'       => $this->crosses->overview($nameKey, $podAndPollen, $pagination->perPage, $pagination->offset(), $idSearch),
+            'rows'       => $this->crosses->overview($nameKey, $podAndPollen, $pagination->perPage, $pagination->offset(), $idSearch, $sort),
             'pagination' => $pagination,
         ];
     }

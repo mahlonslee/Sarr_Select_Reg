@@ -66,7 +66,9 @@ final class DirectionalCrossController extends Controller
 
         // The crosses that match, a page at a time; after digits or an ID that does not exist, those
         // whose ID contains the number, with the Seed Crosses and Growouts that match linked above (D171).
-        $found = $search->crossesNamed($query, Pagination::pageFrom($request->query('page')));
+        // The order chosen by clicking the column headings (D178); newest first without one.
+        $sort = CrossListOrder::from($request->query('sort'));
+        $found = $search->crossesNamed($query, Pagination::pageFrom($request->query('page')), sort: $sort);
 
         return $this->render('crosses/directional-index', [
             'rows'        => $found['rows'],
@@ -84,6 +86,7 @@ final class DirectionalCrossController extends Controller
             'plantsToo'   => RecordIdSearch::from($query)?->covers(Plant::CODE_PREFIX) ?? false,
             'pagination'  => $found['pagination'],
             'query'       => $query,
+            'sort'        => $sort,
             'missingCode' => $missingCode,
             'canAdd'      => $this->currentUser() !== null,
         ], 'Crosses', 200, PageMeta::open(

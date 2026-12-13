@@ -1,7 +1,8 @@
 <?php
 /**
  * The Growers list: members with something public under their name, by name,
- * a page at a time, with a search box. Open to everyone.
+ * a page at a time, with a search box. Open to everyone. Clicking a column
+ * heading sorts the whole list by it (D178).
  *
  * Each name links to the grower's own page (/growers/<number>).
  *
@@ -9,7 +10,13 @@
  * @var list<\SarrSelectReg\Growers\GrowerListing>       $growers     this page's members
  * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var string                                           $query       the search text ('' when not searching)
+ * @var \SarrSelectReg\Core\SortOrder                    $sort        the order the list is in (GrowerListOrder)
  */
+
+// The search and the order each stay in the address when the other changes.
+$searchQuery = $query === '' ? [] : ['q' => $query];
+$sortText = $sort->toText();
+$sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
 ?>
 <h1>Growers</h1>
 <p class="muted">
@@ -20,9 +27,13 @@
 <form method="get" action="<?= $this->e($this->url('/growers')) ?>" class="inline-form" role="search">
     <label class="visually-hidden" for="growers-search">Search growers by name</label>
     <input type="search" name="q" id="growers-search" value="<?= $this->e($query) ?>" maxlength="60" placeholder="Name">
+    <?php // A new search keeps the order the list is sorted in. ?>
+    <?php foreach ($sortQuery as $name => $value): ?>
+        <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
+    <?php endforeach; ?>
     <button type="submit" class="btn">Search</button>
     <?php if ($query !== ''): ?>
-        <a href="<?= $this->e($this->url('/growers')) ?>">Show all</a>
+        <a href="<?= $this->e($this->url('/growers', $sortQuery)) ?>">Show all</a>
     <?php endif; ?>
 </form>
 
@@ -35,18 +46,19 @@
         <?php if ($query !== ''): ?>
             <p class="muted"><?= $this->e((string) $pagination->total) ?> <?= $pagination->total === 1 ? 'grower matches' : 'growers match' ?> “<?= $this->e($query) ?>”.</p>
         <?php endif; ?>
+        <?= $this->partial('partials/sort-line', [
+            'sort' => $sort, 'path' => '/growers', 'query' => $searchQuery, 'defaultWords' => 'By name',
+        ]) ?>
         <div class="table-scroll">
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Growing zone</th>
-                        <th>Where they grow</th>
-                        <th>Joined</th>
-                        <th>Records added</th>
-                        <th>Plants held</th>
-                        <th>Reports</th>
-                        <th>Photos</th>
+                        <?php // Every column is sortable, in the order GrowerListOrder names them; each heading is a link (D178). ?>
+                        <?php foreach ($sort->offered() as $column): ?>
+                            <?= $this->partial('partials/sort-heading', [
+                                'sort' => $sort, 'column' => $column->name, 'path' => '/growers', 'query' => $searchQuery,
+                            ]) ?>
+                        <?php endforeach; ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -71,7 +83,7 @@
             private is counted.
         </p>
         <?= $this->partial('partials/pagination', [
-            'pagination' => $pagination, 'path' => '/growers', 'query' => $query === '' ? [] : ['q' => $query],
+            'pagination' => $pagination, 'path' => '/growers', 'query' => $searchQuery + $sortQuery,
         ]) ?>
     <?php endif; ?>
 </section>
