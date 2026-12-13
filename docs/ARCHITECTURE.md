@@ -283,7 +283,48 @@ to the trait of its area, rather than creating services inside controllers.
   (`CrossListOrder`, `DirectionalCrossRepository::overviewOrderBy()`) and the Growers list
   (`GrowerListOrder`, `GrowerRepository::orderBy()`, which never sorts by a location the member
   keeps private) use it (D178). `templates/partials/sort-line.php` draws the line above such a
-  list that says its order.
+  list that says its order. On a phone the Plants list sorts from a "Sort by" dropdown
+  (`PlantListFilter::sortChoices()`), a GET form that keeps the filters; the headings are
+  hidden there (D180). `GrowerRepository::orderBy()` sorts names in natural order for a
+  trailing number (`nameTerms()`, D181); Admin > Users does the same in
+  `UserRepository::inListOrder()` (D185).
+- **A list in blocks on a phone** (D181). A table with `class="table list-blocks"` (and
+  `list-blocks--thumb` when its first cell is a photo) becomes one block per row up to 700 px.
+  Mark the cell that names the row `list-blocks__title`, numbers that may share a line
+  `list-blocks__count`, a dash-only cell `list-blocks__empty`, a column to drop on a phone
+  `list-blocks__lesser`, and give a cell whose value needs its column's name a `data-label`.
+  The Crosses and Growers lists use it; the Plants list has its own `.plant-list` rules.
+- **Counts shown to people** go through `Core\Text::number()` ("10,000") (D180).
+- **Dates shown to people** go through `View::localDate()` ("Dec 12, 2026") or
+  `localDateTime()`; only the change log, histories and backups use `View::isoDateTime()`.
+  Code that needs a date's parts asks `LocalTime::isoDate()`, never splits a shown date (D185).
+- **The "new" tag on a photo** (D182) is `PhotoReader::isNewTo()`: a signed-in member only,
+  on photos others added after the member's previous visit (`Users\MemberVisits::newSince()`).
+  `Core\App::handle()` calls `MemberVisits::record()` once for each page a signed-in member
+  opens; it alone writes `member_visits` (through `MemberVisitRepository`). It is not the
+  "new" of the order (`Photo::isNew()`, 14 days, D73), which is the same for everyone. The
+  three cross pages show `PhotoSectionReader::CROSS_TOP` photos before "Show more".
+- **A plant's Collections table** (D183): `GrowerCopyReader::holdersOf()` also says
+  ('columns', `HOLDER_COLUMNS`) which of its columns have anything in the lines shown; an
+  empty one is left out. The cells are drawn by `templates/plants/show/collections-cells.php`;
+  on a phone `.holders-table` writes each value after its column's name.
+- **A refusal that knows where the visitor came from** adds
+  `->withBackLink($record->path(), $record->code())`; the error page then offers "Back to …"
+  as well as Home (D184).
+- **Guidelines for a stage** (D184): the three `evidence.registered_cultivar.*` settings join
+  `evidence.cultivar.*`. `Stages\EvidenceService` takes both sets (wired in
+  `Core\Wiring\StageWiring::evidenceService()`) and picks one with `guidelinesFor(Plant)`.
+  The evidence summary has a `guidelinesFor` key (a stage value); its keys are never renamed,
+  since summaries are kept with requests.
+- **The menu** (D185): `config/navigation.php` lists the items; an item with
+  `'menu' => 'account'` is under the member's name (`templates/layout/account-menu.php`, a
+  `<details>`; Escape closes it and returns focus to the name), the rest in the main menu
+  (`Pages\Navigation`).
+- **Theme** (D185): `theme.js` applies the visitor's saved choice, else the device's
+  `prefers-color-scheme`, before the page paints; the layout's `data-theme="dark"` is the
+  fallback without JavaScript.
+- `plant-filters.js` folds the Plants list's second line of filters on a phone when it is not
+  in use; loaded by `templates/plants/index.php` only (D180).
 - **Parent thumbnails in the lists** (D176): `PhotoReader::mainOfParents()` reads the parents'
   thumbnails of a whole list in one query, beside `mainOfPlants()`. `partials/list-parents`
   draws "pod × pollen" with a small thumbnail (`.list-thumb--small`) in front of each linked
