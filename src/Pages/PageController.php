@@ -109,6 +109,7 @@ final class PageController extends Controller
             'waitingKept'  => AccountRetention::WAITING_KEPT,
             'backupsKept'  => $this->app->backupService()->keep(),
             'closedName'   => UserAdminService::CLOSED_NAME,
+            'adminContact' => $this->app->settings()->string(Setting::AdminContact),
         ], 'Privacy', 200, PageMeta::open(
             'What the registry keeps about visitors and members, who can see it, and how long it is kept.'
         ));

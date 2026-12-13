@@ -17,6 +17,7 @@
  * @var string $waitingKept   how long an undecided account is kept, e.g. "60 days"
  * @var int    $backupsKept   how many backups are kept; 0 when every one is kept
  * @var string $closedName    the name a closed account's records show
+ * @var string $adminContact  how to reach an Admin, the setting of that name (D187)
  */
 ?>
 <h1>Privacy</h1>
@@ -111,12 +112,18 @@
     <?php /* Users\UserAdminService::close(), D186. */ ?>
     <h2>Closing your account</h2>
     <p>
-        You can ask a site Admin to close your account. Your email address, password, where you
+        You can ask a site Admin to close your account (how to reach one is below). Your email address, password, where you
         grow and your zone are then deleted, and the account can no longer be used. What you added
         to the registry stays, because other growers' records depend on it; it is shown under
         “<?= $this->e($closedName) ?>” instead of your name. A name you had drawn onto your photos
         stays in those pictures; ask, and those photos can be taken down.
     </p>
+</section>
+
+<section class="card">
+    <?php /* Setting::AdminContact, D187: set by the Admins on Admin > Settings. */ ?>
+    <h2>Questions, and reaching an Admin</h2>
+    <p><?= $this->e($adminContact) ?></p>
 </section>
 
 <p class="muted small">This page describes what the site does; it is not legal advice.</p>

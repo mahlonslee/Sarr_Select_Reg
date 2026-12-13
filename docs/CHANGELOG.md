@@ -3,6 +3,12 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — "How to reach an Admin" setting (D187)
+
+- A new setting on Admin > Settings, "How to reach an Admin" (group "Reaching an Admin"), shown on
+  the Privacy page. Plain text up to 300 characters; the default names no address. No migration.
+- Tests: `SettingTest` (its number, limits and default), `PrivacyPageTest`.
+
 ## 2026-12-13 — Privacy page, account retention, closing an account (D186)
 
 The owner accepted the drafts of `plans/drafts-email-privacy-retention.md` as written ("accept
