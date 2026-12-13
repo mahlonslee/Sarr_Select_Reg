@@ -26,9 +26,10 @@
  * The filters stand on two lines on one grid, so their boxes line up: the
  * search box, stage, class and the Search button; under them the species
  * (with its variety beside it once a species with varieties is chosen, D194)
- * and trait filters (D175, D180). On a phone every box is the screen's width and
+ * and trait filters (D175, D180). On a phone every box is the screen's width,
  * the second line is folded under "More filters" unless it is in use
- * (plant-filters.js; without JavaScript it stays open).
+ * (plant-filters.js; without JavaScript it stays open), and the Search button
+ * stands after it, under the boxes it sends (D198).
  *
  * @var \SarrSelectReg\Core\View                         $this
  * @var list<\SarrSelectReg\Plants\Plant>                $plants       this page's plants
@@ -99,7 +100,8 @@ foreach ($speciesList as $option) {
         <?php foreach ($filter->sortQuery() as $name => $value): ?>
             <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
         <?php endforeach; ?>
-        <button type="submit" class="btn">Search</button>
+        <?php // On a phone this button is hidden and the one after "More filters" is shown (D198). ?>
+        <button type="submit" class="btn plant-filters__submit">Search</button>
     </div>
     <?php
     // The second line. Open everywhere; on a phone plant-filters.js folds it when it is not in
@@ -112,8 +114,9 @@ foreach ($speciesList as $option) {
             <?php
             // The species and its variety share the species' column (site.css, .plant-filters__species).
             // The variety dropdown offers only the varieties of the species chosen and is hidden while
-            // that species has none, or none is chosen (dependent-select.js, data-hide-when-empty, D194).
-            // Without JavaScript every variety is listed with its species' name, and a variety of
+            // that species has none, or none is chosen (dependent-select.js, data-hide-when-empty, D194);
+            // it then names each variety alone, "Venosa" (data-short-label, D198). Without JavaScript
+            // every variety is listed with its species' name, "Venosa (Purpurea)", and a variety of
             // another species is ignored (PlantListFilter::fromQuery()).
             ?>
             <div class="plant-filters__species">
@@ -131,8 +134,9 @@ foreach ($speciesList as $option) {
                     <select name="variety" id="plants-variety" data-depends-on="plants-species">
                         <option value="">Any variety</option>
                         <?php foreach ($varietyList as $option): ?>
-                            <option value="<?= $this->e((string) $option->id) ?>" data-parent="<?= $this->e((string) $option->speciesId) ?>"<?= $selected($option->id === $filter->variety?->id) ?>>
-                                <?= $this->e($option->name) ?><?= isset($speciesNames[$option->speciesId]) ? ' (' . $this->e($speciesNames[$option->speciesId]) . ')' : '' ?><?= $option->isActive ? '' : ' (retired)' ?>
+                            <?php $retired = $option->isActive ? '' : ' (retired)'; ?>
+                            <option value="<?= $this->e((string) $option->id) ?>" data-parent="<?= $this->e((string) $option->speciesId) ?>" data-short-label="<?= $this->e($option->name . $retired) ?>"<?= $selected($option->id === $filter->variety?->id) ?>>
+                                <?= $this->e($option->name) ?><?= isset($speciesNames[$option->speciesId]) ? ' (' . $this->e($speciesNames[$option->speciesId]) . ')' : '' ?><?= $this->e($retired) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -156,6 +160,12 @@ foreach ($speciesList as $option) {
             </select>
         </div>
     </details>
+    <?php
+    // The Search button for a phone, under "More filters", so a member who chose a species and
+    // variety in the fold needs not scroll back up (D198). Hidden on a wider screen (site.css).
+    // Pressing Enter in the search box still uses the first button.
+    ?>
+    <button type="submit" class="btn plant-filters__submit--phone">Search</button>
 </form>
 <script src="<?= $this->e($this->asset('js/plant-filters.js')) ?>" defer></script>
 

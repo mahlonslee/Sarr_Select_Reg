@@ -510,6 +510,12 @@ p:last-child { margin-bottom: 0; }
     display: none;
 }
 
+/* The second Search button, after "More filters", is for a phone only
+   (section 5, D198). */
+.plant-filters__submit--phone {
+    display: none;
+}
+
 /* The "Sort by" dropdown of a sorted list (partials/sort-select.php), shown
    on a phone only (section 5), where the column headings of its table
    (.table--sort-select) are hidden: the Plants, Crosses and Growers lists
@@ -826,8 +832,12 @@ p:last-child { margin-bottom: 0; }
     font-weight: 400;
 }
 
-/* The share rows of the plant form's Makeup group (D193): species, variety and
-   share side by side, wrapping on a narrow screen; an error goes under its row. */
+/* The share rows of the plant form's Makeup group (D193, D198): species,
+   variety and share in three columns of the same width in every row. A row
+   whose variety is hidden (a species with no varieties, or none chosen:
+   dependent-select.js) keeps the variety's column empty, so the Share boxes
+   line up. On a phone (section 5) the species and the share share a line and
+   the variety goes under them. An error goes under its row. */
 .makeup-rows {
     display: grid;
     gap: 10px;
@@ -835,14 +845,31 @@ p:last-child { margin-bottom: 0; }
 }
 
 .makeup-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 14rem) 7em;
+    grid-template-areas: "species variety share";
+    align-items: end;
     gap: 6px 12px;
 }
 
+.makeup-row__species {
+    grid-area: species;
+}
+
+.makeup-row__variety {
+    grid-area: variety;
+}
+
+.makeup-row__percent {
+    grid-area: share;
+}
+
+.makeup-row__part select {
+    width: 100%;
+}
+
 .makeup-row .form-field__error {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
 }
 
 .makeup-row__part label {
@@ -852,6 +879,21 @@ p:last-child { margin-bottom: 0; }
 
 .makeup-row__percent input[type="text"] {
     width: 6em;
+}
+
+/* The running total under the rows (makeup-total.js): marked when the shares
+   come to less than 100 (the rest is "Unknown") or more (refused on Save). */
+.makeup-total {
+    margin: 8px 0 0;
+    font-weight: 700;
+}
+
+.makeup-total--short {
+    color: var(--color-warning);
+}
+
+.makeup-total--over {
+    color: var(--color-error);
 }
 
 /* The ICPS designation, shown directly after the stage pill (not a stage, so not a pill colour). */
@@ -2042,6 +2084,26 @@ select.input--short {
         cursor: pointer;
         color: var(--color-link);
         padding: 4px 0;
+    }
+
+    /* The Search button stands after "More filters", under the boxes it
+       sends, instead of at the end of the first line (D198). */
+    .plant-filters__submit {
+        display: none;
+    }
+
+    .plant-filters__submit--phone {
+        display: inline-block;
+        align-self: flex-start;
+    }
+
+    /* The plant form's share rows (D198): the species and the share on one
+       line, the variety under them. */
+    .makeup-row {
+        grid-template-columns: minmax(0, 1fr) 7em;
+        grid-template-areas:
+            "species share"
+            "variety variety";
     }
 
     /* A sorted list with a "Sort by" dropdown (.table--sort-select: the

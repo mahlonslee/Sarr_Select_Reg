@@ -245,7 +245,7 @@ final class PlantListTest extends ControllerTestCase
         foreach (['plants-search', 'plants-stage', 'plants-class'] as $id) {
             $this->assertTrue(str_contains($first, 'id="' . $id . '"'), $id);
         }
-        $this->assertTrue(str_contains($first, '<button type="submit" class="btn">Search</button>'));
+        $this->assertTrue(str_contains($first, '<button type="submit" class="btn plant-filters__submit">Search</button>'));
         $second = substr($lines[2], 0, (int) strpos($lines[2], '</form>'));
         foreach (['plants-species', 'plants-trait', 'plants-trait-is'] as $id) {
             $this->assertTrue(str_contains($second, 'id="' . $id . '"'), $id);
@@ -277,6 +277,32 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($css, ".plant-filters__more > summary {\n    display: none;"));
         $this->assertTrue(str_contains($phone, ".plant-filters__line {\n        grid-template-columns: minmax(0, 1fr);"));
         $this->assertTrue(str_contains($phone, ".plant-filters__more > summary {\n        display: list-item;"));
+    }
+
+    public function testOnAPhoneTheSearchButtonStandsAfterMoreFilters(): void
+    {
+        // R3-13, D198: a second Search button after the fold, the one for a phone.
+        $body = $this->list([]);
+        $afterFold = substr($body, (int) strpos($body, '</details>'), (int) strpos($body, '</form>') - (int) strpos($body, '</details>'));
+        $this->assertTrue(str_contains($afterFold, '<button type="submit" class="btn plant-filters__submit--phone">Search</button>'));
+        $this->assertSame(2, substr_count(substr($body, (int) strpos($body, 'class="plant-filters"'), (int) strpos($body, '</form>') - (int) strpos($body, 'class="plant-filters"')), '<button type="submit"'));
+
+        // Each shows at its own width only: the first line's on a wider screen, the second on a phone.
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
+        $wide = substr($css, 0, (int) strpos($css, '@media (max-width: 700px)'));
+        $this->assertTrue(str_contains($wide, ".plant-filters__submit--phone {\n    display: none;"));
+        $this->assertTrue(str_contains($phone, ".plant-filters__submit {\n        display: none;"));
+        $this->assertTrue(str_contains($phone, ".plant-filters__submit--phone {\n        display: inline-block;"));
+    }
+
+    public function testANarrowedVarietyFilterNamesTheVarietyAlone(): void
+    {
+        // R3-12, D198: "Venosa (Purpurea)" without JavaScript; dependent-select.js puts the short words in.
+        $body = $this->list([]);
+        $this->assertTrue((bool) preg_match('#data-short-label="Venosa">\s*Venosa \(Purpurea\)\s*</option>#', $body));
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/dependent-select.js');
+        $this->assertTrue(str_contains($script, "option.textContent = option.getAttribute('data-short-label');"));
     }
 
     public function testShowAllStandsInTheLineSayingWhatMatches(): void
