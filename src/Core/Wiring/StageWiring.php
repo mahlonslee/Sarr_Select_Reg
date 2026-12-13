@@ -41,11 +41,16 @@ trait StageWiring
             $this->reportRepository(),
             $this->photoSectionReader(),
             new PlantVoteRepository($this->db()),
-            // The Cultivar guidelines are settings (D84).
+            // The guidelines are settings: for a Cultivar (D84), and the higher ones for a Registered Cultivar (D184).
             [
                 'collections'    => $settings->int(Setting::EvidenceCollections),
                 'report_growers' => $settings->int(Setting::EvidenceReportGrowers),
                 'photos'         => $settings->int(Setting::EvidencePhotos),
+            ],
+            [
+                'collections'    => $settings->int(Setting::RegisteredCollections),
+                'report_growers' => $settings->int(Setting::RegisteredReportGrowers),
+                'photos'         => $settings->int(Setting::RegisteredPhotos),
             ]
         );
     }

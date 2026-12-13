@@ -23,7 +23,7 @@ if ($suggestion === null) {
         <dt>Field</dt>
         <dd><?= $this->e($suggestion->fieldLabel) ?></dd>
         <?php if ($suggestion->fieldKey !== CorrectionFields::OTHER): ?>
-            <dt>When suggested</dt>
+            <dt>Was (when suggested)</dt>
             <dd class="preserve-lines"><?= $this->e($suggestion->valueThen === '' ? '(empty)' : $suggestion->valueThen) ?></dd>
         <?php endif; ?>
         <dt>Suggested</dt>

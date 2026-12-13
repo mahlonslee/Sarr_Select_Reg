@@ -17,9 +17,12 @@
  * @var array<string, string>                    $errors
  */
 use SarrSelectReg\Plants\IcpsService;
+use SarrSelectReg\Stages\EvidenceService;
 use SarrSelectReg\Stages\RequestStatus;
 use SarrSelectReg\Stages\StageRequestService;
 
+// While it is open and nothing has changed since it was asked, the evidence is shown once (W3-30).
+$unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow, $stageRequest->evidenceAsked);
 ?>
 <p class="breadcrumb">
     <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
@@ -31,7 +34,7 @@ use SarrSelectReg\Stages\StageRequestService;
 </h1>
 
 <section class="card">
-    <dl class="facts">
+    <dl class="facts facts--compact">
         <dt>Plant</dt>
         <dd>
             <a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a>
@@ -57,11 +60,9 @@ use SarrSelectReg\Stages\StageRequestService;
         <dd><?= $this->e($stageRequest->requestedByName) ?>, <?= $this->e($this->localDate($stageRequest->createdAt)) ?></dd>
         <dt>Status</dt>
         <dd>
-            <strong><?= $this->e($stageRequest->status->label()) ?></strong>
-            <?php if ($stageRequest->awaitsSecondApproval()): ?>
-                <span class="muted">: approved once, waiting for another Moderator or an Admin to confirm</span>
-            <?php elseif ($stageRequest->isOpen()): ?>
-                <span class="muted">: waiting for <?= $stageRequest->isIcps() ? 'an Admin' : 'a Moderator or Admin' ?> to decide</span>
+            <?php /* The colon follows the status with no space (W3-30), so no line break between them. */ ?>
+            <strong><?= $this->e($stageRequest->status->label()) ?></strong><?php if ($stageRequest->awaitsSecondApproval()): ?><span class="muted">: approved once, waiting for another Moderator or an Admin to confirm</span>
+            <?php elseif ($stageRequest->isOpen()): ?><span class="muted">: waiting for <?= $stageRequest->isIcps() ? 'an Admin' : 'a Moderator or Admin' ?> to decide</span>
             <?php elseif ($stageRequest->status === RequestStatus::Withdrawn): ?>
                 by <?= $this->e((string) $stageRequest->decidedByName) ?>, <?= $this->e($this->localDate($stageRequest->decidedAt)) ?>
             <?php elseif ($stageRequest->status === RequestStatus::Closed): ?>
@@ -182,16 +183,21 @@ use SarrSelectReg\Stages\StageRequestService;
 <?php if ($evidenceNow !== null): ?>
     <section class="card">
         <h2>Evidence today</h2>
-        <p class="muted">Only what everyone may see is counted.</p>
+        <p class="muted">
+            Only what everyone may see is counted.
+            <?php if ($unchanged): ?>Unchanged since it was asked on <?= $this->e($this->localDate($stageRequest->createdAt)) ?>.<?php endif; ?>
+        </p>
         <?= $this->partial('partials/evidence-summary', ['evidence' => $evidenceNow]) ?>
     </section>
 <?php endif; ?>
 
-<section class="card">
-    <h2>Evidence when it was asked</h2>
-    <p class="muted">As it stood on <?= $this->e($this->localDate($stageRequest->createdAt)) ?>.</p>
-    <?= $this->partial('partials/evidence-summary', ['evidence' => $stageRequest->evidenceAsked, 'kept' => true]) ?>
-</section>
+<?php if (!$unchanged): ?>
+    <section class="card">
+        <h2>Evidence when it was asked</h2>
+        <p class="muted">As it stood on <?= $this->e($this->localDate($stageRequest->createdAt)) ?>.</p>
+        <?= $this->partial('partials/evidence-summary', ['evidence' => $stageRequest->evidenceAsked, 'kept' => true]) ?>
+    </section>
+<?php endif; ?>
 
 <?php if ($stageRequest->evidenceDecided !== null): ?>
     <section class="card">
