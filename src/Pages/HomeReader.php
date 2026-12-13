@@ -31,6 +31,12 @@ final class HomeReader
     public const FEATURED = 6;
 
     /**
+     * How many rows of "Newest and featured" a phone shows before its "Show
+     * more" link (D180): one screen, not two. A wider screen shows them all.
+     */
+    public const SHOWN_ON_A_PHONE = 6;
+
+    /**
      * How many of the newest plants are searched for LATEST with a photo. On
      * a site where few new plants have a public photo the list is shorter,
      * rather than reaching far back for old records.

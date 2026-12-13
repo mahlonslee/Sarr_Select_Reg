@@ -8,6 +8,7 @@ use SarrSelectReg\Core\Controller;
 use SarrSelectReg\Core\PageMeta;
 use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
+use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Settings\Setting;
@@ -36,11 +37,19 @@ final class PageController extends Controller
             array_map(static fn (array $entry): int => $entry['plant']->id, $plants)
         );
         $previewPlant = self::previewPlant($plants);
+        // A phone shows the first rows and a "Show more" link (?newest=2); a wider screen shows them all (D180).
+        $newestMore = new ShowMore(
+            'newest',
+            HomeReader::SHOWN_ON_A_PHONE,
+            ShowMore::batchesFrom($request->query('newest')),
+            count($plants)
+        );
         $newestGrowouts = $reader->newestGrowouts();
 
         return $this->render('pages/home', [
             'totals'         => $reader->totals(),
             'plants'         => $plants,
+            'newestMore'     => $newestMore,
             'newestGrowouts' => $newestGrowouts,
             'thumbs'         => $thumbs,
             // The most voted photo everyone may see of each Growout and its plants (D176).

@@ -423,9 +423,12 @@ p:last-child { margin-bottom: 0; }
     flex: none;
 }
 
-/* The Plants list's filters on two lines (D175): the search box, stage and
-   class, the search box taking what is left; under them the species and trait
-   filters with the Search button. On a narrow screen each line still wraps. */
+/* The Plants list's filters on two lines (D175, D180): the search box, stage,
+   class and the Search button; under them the species and trait filters. Both
+   lines have the same columns, so the boxes line up: the search box and the
+   species box twice as wide as the others, the button in a column of its own.
+   The second line is a <details>; its "More filters" summary is for a phone
+   only (section 5), so here the line always shows. */
 .plant-filters {
     display: flex;
     flex-direction: column;
@@ -433,14 +436,37 @@ p:last-child { margin-bottom: 0; }
     margin-bottom: 16px;
 }
 
-.plant-filters__row {
-    display: flex;
-    flex-wrap: wrap;
+.plant-filters__line {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 6.5rem;
+    gap: 6px;
+    align-items: center;
 }
 
-.plant-filters input[type="search"] {
-    flex: 1 1 14em;
+.plant-filters__line input,
+.plant-filters__line select {
+    width: 100%;
     min-width: 0;
+}
+
+.plant-filters__more > summary {
+    display: none;
+}
+
+/* The "Sort by" dropdown, shown on a phone only (section 5), where the
+   column headings are hidden (D180). */
+.plant-sort {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-bottom: 8px;
+}
+
+.plant-sort select {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 12em;
 }
 
 /* A sortable column heading (partials/sort-heading.php, D175): the heading's
@@ -1193,6 +1219,12 @@ textarea {
     margin: 0;
 }
 
+/* A plant's name in the Plants list: room for a short name on one line, so
+   the parents column does not squeeze it to a word a line (D180). */
+.plant-list__name {
+    min-width: 8em;
+}
+
 /* A plant's class and trait pills under its name in the Plants list: the
    pills of its page's header, on a line of their own, wrapping when many. */
 .plant-list__pills {
@@ -1460,6 +1492,11 @@ select.input--short {
     max-width: 420px;
 }
 
+/* The full hint under the search box, whose own example text is kept short to fit a phone (D180). */
+.home-search__hint {
+    margin: -8px 0 16px;
+}
+
 .home-join {
     display: flex;
     flex-wrap: wrap;
@@ -1481,7 +1518,18 @@ select.input--short {
 
 .home-totals strong {
     font-size: 1.5rem;
-    margin-right: 4px;
+}
+
+/* A total and its word are one link ("10,000 plants"). An underline would be drawn twice,
+   at the number's size and at the word's, with a gap between them; one line under the
+   whole link reads as one (D180). */
+.home-totals a {
+    text-decoration: none;
+    border-bottom: 1px solid currentColor;
+}
+
+.home-totals a:hover {
+    border-bottom-width: 2px;
 }
 
 .home-stages {
@@ -1525,6 +1573,28 @@ select.input--short {
 .home-mark--featured {
     border-color: var(--color-heading);
     color: var(--color-heading);
+}
+
+/* "Newest and featured" on a phone: the first rows, then a "Show more" link
+   (partials/show-more.php), so the list is one screen long, not two (D180).
+   A wider screen shows every row, so the link is hidden there. */
+.home-plants__show-more {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    /* Two classes, to beat ".home-plants li" (display: flex). */
+    .home-plants .home-plants__more {
+        display: none;
+    }
+
+    .home-plants__show-more {
+        display: block;
+    }
+
+    .home-plants__show-more .show-more {
+        margin: 0 0 16px;
+    }
 }
 
 
@@ -1573,21 +1643,55 @@ select.input--short {
         max-width: 16em;
     }
 
-    /* Columns a list can do without on a phone (the Plants list's "Added by"
+    /* Columns a list can do without on a phone (the Plants list's "From"
        and "Added"): the record's own page has them. */
     .table .table__lesser {
         display: none;
     }
 
+    /* The Plants list's filters (D180): every box the screen's width, one
+       under another, and the second line folded under "More filters" unless
+       it is in use (plant-filters.js). */
+    .plant-filters__line {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plant-filters__line .btn {
+        justify-self: start;
+    }
+
+    .plant-filters__more > summary {
+        display: list-item;
+        cursor: pointer;
+        color: var(--color-link);
+        padding: 4px 0;
+    }
+
     /* The Plants list: one block per plant, the photo on the left and, beside
        it, one under another, the ID, the name with its pills, the makeup in
-       short, the pod × pollen parents and the stage (D160, item 1). Of the
-       column headings, the sortable ones stand as one line of links above the
-       list, so it can still be sorted (D175); the others are hidden from view
-       but still read out. "From", "Added by" and "Added" stay hidden
-       (.table__lesser, above). */
+       short, the pod × pollen parents and the stage (D160, item 1). The
+       column headings are hidden from view but still read out; the "Sort by"
+       dropdown above the list sorts it instead (D180), and the line that
+       says to click a heading leaves that part out. "From" and "Added" stay
+       hidden (.table__lesser, above). */
     .plant-list thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    /* The heading links can still take the keyboard focus, so while one has
+       it they show, as a line above the list, rather than move the focus
+       out of sight. */
+    .plant-list thead:focus-within {
+        position: static;
         display: block;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
     }
 
     .plant-list thead tr {
@@ -1608,6 +1712,14 @@ select.input--short {
         height: 1px;
         overflow: hidden;
         clip: rect(0 0 0 0);
+    }
+
+    .plant-list__heading-hint {
+        display: none;
+    }
+
+    .plant-sort {
+        display: flex;
     }
 
     .plant-list,

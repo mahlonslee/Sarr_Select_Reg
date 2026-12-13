@@ -20,7 +20,8 @@
 use SarrSelectReg\Core\SortDirection;
 
 $label ??= $sort->column($column)->label;
-// .table__sortable marks a heading that is a link, for layouts that show only those (the Plants list on a phone).
+// .table__sortable marks a heading that is a link, for layouts that show only those (the Plants list on a
+// phone, while a heading link has the keyboard focus: D180).
 $class = trim('table__sortable ' . ($class ?? ''));
 $direction = $sort->directionOf($column);
 $isMain = $sort->isMain($column);

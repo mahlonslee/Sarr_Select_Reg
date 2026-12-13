@@ -111,7 +111,8 @@ final class PlantListSortTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, 'href="/plants?sort=-stage%2C-id">Stage</a>'));
         // Photo and Makeup are not sortable.
         $this->assertTrue(str_contains($body, '<th>Makeup</th>'));
-        $this->assertTrue(str_contains($body, 'Newest first. Click a column heading to sort by it, and again to reverse it.'));
+        // The hint about the headings is in a span of its own: a phone, which sorts with a dropdown instead, hides it (D180).
+        $this->assertTrue((bool) preg_match('#Newest first\.\s*<span class="plant-list__heading-hint">Click a column heading to sort by it, and again to reverse it\.</span>#u', $body));
 
         $body = $this->page(['sort' => '-stage,name']);
         $this->assertTrue((bool) preg_match('#<th class="table__sortable" aria-sort="descending">\s*<a class="sort-link" href="/plants\?sort=stage%2Cname">Stage<span class="sort-link__arrow" aria-hidden="true">▼</span>#u', $body));
@@ -134,7 +135,7 @@ final class PlantListSortTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<a href="/plants?stage=candidate">Newest first</a>'));
         // The sort narrows nothing: no "plants match" line for it alone.
         $this->assertFalse(str_contains($this->page(['sort' => 'name']), 'match:'));
-        $this->assertFalse(str_contains($this->page([]), 'name="sort"'), 'The default order adds nothing to the form.');
+        $this->assertFalse(str_contains($this->page([]), '<input type="hidden" name="sort"'), 'The default order adds nothing to the form.');
     }
 
     public function testTheSortGoesIntoThePageLinks(): void
