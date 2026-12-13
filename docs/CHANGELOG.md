@@ -3,6 +3,14 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — The classification on About (D196)
+
+Batch K4 of plan section 10.6, pull request 36; the last of the classification batches. No migration.
+
+- About has a card "How plants are classified": the levels (All plants, class, species, var.,
+  traits), each species with its varieties and traits read from the lists, WDwarf explained
+  from the trait's description, and a link to Browse by classification.
+
 ## 2026-12-13 — Browse by classification (D194) and varieties from names (D195)
 
 Batches K2 and K3 of plan section 10.6, pull requests 33 and 34, side by side. **Migration `0052`.**
