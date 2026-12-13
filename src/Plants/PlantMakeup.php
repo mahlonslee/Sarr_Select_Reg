@@ -16,15 +16,16 @@ namespace SarrSelectReg\Plants;
 final class PlantMakeup
 {
     /**
-     * The species keys (option_items.system_key) that have a colour of their
-     * own in the bar: --species-<key> in both themes of site.css, checked by
-     * tests/Pages/ThemeContrastTest.php. Some of these species are added to
-     * the list later; their colour is ready for them.
+     * The species and variety keys (option_items.system_key) that have a
+     * colour of their own in the bar: --species-<key> in both themes of
+     * site.css, checked by tests/Pages/ThemeContrastTest.php. The Purpurea and
+     * Rubra forms were species until 0051 and are varieties since (D192); they
+     * keep their shades (SpeciesShare::colour()).
      */
     public const SPECIES_COLOURS = [
         'alata', 'flava', 'leucophylla', 'minor', 'psittacina',
         'purpurea', 'purpurea_purpurea', 'purpurea_venosa', 'purpurea_montana', 'purpurea_rosea',
-        'rubra', 'rubra_jonesii', 'alabamensis', 'oreophila',
+        'rubra', 'rubra_jonesii', 'alabamensis', 'rubra_alabamensis', 'oreophila',
     ];
 
     /** The plain colour of a species with no colour of its own (--species-other). */
@@ -34,7 +35,9 @@ final class PlantMakeup
      * The short name of each species in the short line, by its key
      * (option_items.system_key), as the owner gave them (D160, item 14;
      * docs/FILL_IN_WORDS.md section 4). A species with no key, or a key not
-     * here, shows its full label.
+     * here, shows its full label. The six forms retired by 0051 keep theirs,
+     * for a plant that may still have one; as varieties their short names are
+     * Variety::SHORT_NAMES.
      */
     public const SHORT_NAMES = [
         'alata'             => 'Alata',
@@ -57,7 +60,7 @@ final class PlantMakeup
     private const BAR_GAP = 0.6;
 
     /**
-     * @param list<SpeciesShare> $shares in the order of the species list
+     * @param list<SpeciesShare> $shares in the order of the species list, then of the variety list (no variety first)
      */
     public function __construct(
         public readonly ?HybridClass $class,
@@ -69,6 +72,17 @@ final class PlantMakeup
     public function isEmpty(): bool
     {
         return $this->class === null && $this->shares === [];
+    }
+
+    /**
+     * The species in the shares, each once, in list order: two varieties of
+     * one species are one species.
+     *
+     * @return list<int>
+     */
+    public function speciesIds(): array
+    {
+        return array_values(array_unique(array_map(static fn (SpeciesShare $share): int => $share->species->id, $this->shares)));
     }
 
     /** The shares added up, rounded as they are stored (two decimals). */
@@ -84,7 +98,7 @@ final class PlantMakeup
     }
 
     /**
-     * The makeup in one line: "Primary Hybrid: Flava 50%, Leucophylla 50%".
+     * The makeup in one line: "Primary Hybrid: Flava 50%, Purpurea var. Venosa 50%".
      * With only a class, "Pure Species"; with only shares, the shares; the
      * part of 100 the shares leave reads "Unknown 25%". Empty for an empty makeup.
      */
@@ -106,7 +120,7 @@ final class PlantMakeup
     /**
      * The coloured parts of the bar, left to right, on a bar 100 long: where
      * each starts, how long it is drawn (a thin gap is left after it), and
-     * which colour it takes (Species::colour()). A species keeps its colour
+     * which colour it takes (SpeciesShare::colour()). A species keeps its colour
      * on every plant and whatever the list's order. The unknown part is not
      * drawn: the bar's own background shows there.
      *
@@ -121,7 +135,7 @@ final class PlantMakeup
                 'x'      => round($start, 2),
                 // A very small share is still drawn as a sliver.
                 'width'  => round(max($share->percent - self::BAR_GAP, self::BAR_GAP / 2), 2),
-                'colour' => $share->species->colour(),
+                'colour' => $share->colour(),
             ];
             $start += $share->percent;
         }
@@ -131,14 +145,14 @@ final class PlantMakeup
 
     /**
      * The shares in short, for the Makeup column of the Plants list:
-     * "Flava 50, Leuco. 50", and "Unknown 25" for what the shares leave of
-     * 100. Each species goes by its short name (shortName()). The class is not
+     * "Flava 50, P. Venosa 50", and "Unknown 25" for what the shares leave of
+     * 100. Each share goes by its short name (SpeciesShare::shortName()). The class is not
      * here: the list shows it as a pill. Empty when no share is recorded.
      */
     public function shortLine(): string
     {
         $parts = array_map(
-            static fn (SpeciesShare $share): string => self::shortName($share->species) . ' ' . self::formatPercent($share->percent),
+            static fn (SpeciesShare $share): string => $share->shortName() . ' ' . self::formatPercent($share->percent),
             $this->shares
         );
         if ($this->unknownPercent() > 0) {

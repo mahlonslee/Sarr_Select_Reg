@@ -8,8 +8,9 @@ use SarrSelectReg\Core\Database;
 use SarrSelectReg\Fields\OptionList;
 
 /**
- * SQL for a plant's traits: plant_traits, and the trait list the rows refer
- * to. Contains no rules.
+ * SQL for a plant's traits: plant_traits, the trait list the rows refer to,
+ * and which species each trait occurs in (trait_species, 0051). Contains no
+ * rules.
  */
 final class PlantTraitRepository
 {
@@ -18,27 +19,35 @@ final class PlantTraitRepository
     }
 
     /**
-     * Every trait of the list, retired ones included, in the list's order.
+     * Every trait of the list, retired ones included, in the list's order,
+     * each with the species it occurs in. Two queries.
      *
      * @return list<PlantTrait>
      */
     public function traits(): array
     {
         $rows = $this->db->fetchAll(
-            'SELECT i.id, i.label, i.is_active, i.inheritance
+            'SELECT i.id, i.label, i.is_active, i.inheritance, i.system_key, i.description
              FROM option_items i
              JOIN option_lists l ON l.id = i.list_id
              WHERE l.system_key = ?
              ORDER BY i.sort_order, i.id',
             [OptionList::TRAITS]
         );
+        $species = [];
+        foreach ($this->db->fetchAll('SELECT trait_item_id, species_item_id FROM trait_species ORDER BY species_item_id') as $row) {
+            $species[(int) $row['trait_item_id']][] = (int) $row['species_item_id'];
+        }
 
         return array_map(
             static fn (array $row): PlantTrait => new PlantTrait(
                 (int) $row['id'],
                 (string) $row['label'],
                 (bool) $row['is_active'],
-                TraitInheritance::tryFrom((string) $row['inheritance'])
+                TraitInheritance::tryFrom((string) $row['inheritance']),
+                $species[(int) $row['id']] ?? [],
+                $row['system_key'] === null ? null : (string) $row['system_key'],
+                $row['description'] === null || $row['description'] === '' ? null : (string) $row['description']
             ),
             $rows
         );

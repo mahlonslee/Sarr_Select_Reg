@@ -65,10 +65,10 @@ final class TraitStepOneTest extends ControllerTestCase
     {
         $set = 'UPDATE option_items SET inheritance = ? WHERE id = ?';
         foreach (TraitInheritance::cases() as $type) {
-            $this->db->run($set, [$type->value, $this->id('Dwarf')]);
+            $this->db->run($set, [$type->value, $this->id('WDwarf (Waccamaw Dwarf)')]);
         }
 
-        $this->assertThrows(\PDOException::class, fn () => $this->db->run($set, ['sex_linked', $this->id('Dwarf')]));
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($set, ['sex_linked', $this->id('WDwarf (Waccamaw Dwarf)')]));
     }
 
     // ---- "Not present (0%)" --------------------------------------------------
@@ -104,11 +104,11 @@ final class TraitStepOneTest extends ControllerTestCase
 
     public function testTheCardNamesEachTraitsTypeAndSaysWhatItMeansOnce(): void
     {
-        $this->listItems->updateItem($this->admin, $this->id('Dwarf'), 'Dwarf', null, 'dominant');
+        $this->listItems->updateItem($this->admin, $this->id('WDwarf (Waccamaw Dwarf)'), 'WDwarf (Waccamaw Dwarf)', null, 'dominant');
         $this->saveTraits($this->plant, ['Lidless' => 'carrier']);
         $card = self::oneLine(self::card($this->send('GET', self::PAGE)->body()));
 
-        $this->assertTrue(str_contains($card, '<dt>Dwarf <span class="muted small">(Dominant)</span></dt>'));
+        $this->assertTrue(str_contains($card, '<dt>WDwarf (Waccamaw Dwarf) <span class="muted small">(Dominant)</span></dt>'));
         $this->assertSame(1, substr_count($card, 'Recessive: ' . TraitInheritance::Recessive->meaning()));
         $this->assertSame(1, substr_count($card, 'Dominant: ' . TraitInheritance::Dominant->meaning()));
         $this->assertFalse(str_contains($card, 'Incompletely dominant:'), 'Only the types of the traits listed are explained.');
@@ -176,16 +176,16 @@ final class TraitStepOneTest extends ControllerTestCase
 
         $this->assertSame(4, substr_count($page, '<span class="muted small">· Recessive</span>'));
         $this->assertTrue(str_contains($page, '<select id="add-inheritance" name="inheritance" required'));
-        $this->assertTrue(str_contains($page, 'id="item-inheritance-' . $this->id('Dwarf') . '"'));
+        $this->assertTrue(str_contains($page, 'id="item-inheritance-' . $this->id('WDwarf (Waccamaw Dwarf)') . '"'));
 
         $refused = $this->send('POST', $path . '/items', $this->admin, ['labels' => 'Giant']);
         $this->assertSame(422, $refused->status());
         $this->assertTrue(str_contains($refused->body(), 'id="add-inheritance-error"'));
 
         $this->assertRedirect($this->send('POST', $path . '/items', $this->admin, ['labels' => 'Giant', 'inheritance' => 'dominant']), $path);
-        $this->assertRedirect($this->send('POST', '/admin/list-items/' . $this->id('Dwarf'), $this->admin, ['label' => 'Dwarf', 'inheritance' => 'incompletely_dominant']), $path);
+        $this->assertRedirect($this->send('POST', '/admin/list-items/' . $this->id('WDwarf (Waccamaw Dwarf)'), $this->admin, ['label' => 'WDwarf (Waccamaw Dwarf)', 'inheritance' => 'incompletely_dominant']), $path);
         $this->assertSame(TraitInheritance::Dominant, $this->trait('Giant')->inheritance);
-        $this->assertSame(TraitInheritance::IncompletelyDominant, $this->trait('Dwarf')->inheritance);
+        $this->assertSame(TraitInheritance::IncompletelyDominant, $this->trait('WDwarf (Waccamaw Dwarf)')->inheritance);
     }
 
     public function testAnotherListsAdminPageAsksForNoType(): void

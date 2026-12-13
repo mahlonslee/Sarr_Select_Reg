@@ -97,7 +97,7 @@ final class SheetRowMapperTest extends TestCase
             [$planned->plantName, $planned->source, $planned->received, $planned->numberReceived, $planned->passedOn]);
         $this->assertSame(HybridClass::SimpleHybrid, $planned->hybridClass);
         $this->assertSame(['flava' => 50.0, 'leucophylla' => 50.0], $planned->shares);
-        $this->assertSame(['Anthocyanin-free' => TraitState::Shows, 'Dwarf' => TraitState::Possible66], $planned->traits);
+        $this->assertSame(['Anthocyanin-free' => TraitState::Shows, 'WDwarf (Waccamaw Dwarf)' => TraitState::Possible66], $planned->traits);
         $this->assertSame([null, '50% Flava 50% Leucophylla'], [$planned->wildLocale, $planned->lineageNote]);
         $this->assertSame([], $planned->laterReceipts);
         $this->assertSame('2025-02-13', $planned->noteDate, 'The note is dated the day the plant was received.');

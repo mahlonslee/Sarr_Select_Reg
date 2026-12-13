@@ -273,8 +273,12 @@ final class PlantFormController extends Controller
             'namePartsInUse'   => $this->app->plantRepository()->namePartsInUse(),
             // The species the Makeup group offers; none when picking out, which does not ask for a makeup.
             'species'          => $plant === null && $growout !== null ? [] : $this->speciesOffered($plant),
+            // The varieties offered beside them, each under its species (D192).
+            'varieties'        => $plant === null && $growout !== null ? [] : $this->varietiesOffered($plant),
             // The same for the traits of the Traits group.
             'traits'           => $plant === null && $growout !== null ? [] : $this->traitsOffered($plant),
+            // The traits recorded on the plant, which the form never hides whatever its species (D192).
+            'recordedTraits'   => $plant === null ? [] : array_keys($this->app->plantTraitService()->of($plant->id)->states),
             'errors'           => $errors,
             'heading'          => $title,
             // A Moderator or Admin editing someone else's plant gives a reason (D61).
@@ -336,6 +340,18 @@ final class PlantFormController extends Controller
         $makeups = $this->app->plantMakeupService();
 
         return $makeups->speciesOffered($plant === null ? new PlantMakeup(null, []) : $makeups->of($plant->id));
+    }
+
+    /**
+     * The varieties a plant's form offers: those in use, and a retired one the plant already has.
+     *
+     * @return list<Variety>
+     */
+    private function varietiesOffered(?Plant $plant): array
+    {
+        $makeups = $this->app->plantMakeupService();
+
+        return $makeups->varietiesOffered($plant === null ? new PlantMakeup(null, []) : $makeups->of($plant->id));
     }
 
     /**

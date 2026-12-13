@@ -178,11 +178,46 @@ final class OptionListRepository
         $this->db->run('DELETE FROM option_items WHERE id = ?', [$id]);
     }
 
-    /** How many stored values (single or multi choice) use this item. */
+    /**
+     * How many stored values use this item: custom field values (single or
+     * multi choice), and for the site's own lists the plants' species shares
+     * (as species or variety) and traits.
+     */
     public function itemUsageCount(int $itemId): int
     {
         return (int) $this->db->fetchValue('SELECT COUNT(*) FROM field_values WHERE value_option_id = ?', [$itemId])
-            + (int) $this->db->fetchValue('SELECT COUNT(*) FROM field_value_options WHERE option_item_id = ?', [$itemId]);
+            + (int) $this->db->fetchValue('SELECT COUNT(*) FROM field_value_options WHERE option_item_id = ?', [$itemId])
+            + (int) $this->db->fetchValue('SELECT COUNT(*) FROM plant_species_shares WHERE species_item_id = ? OR variety_item_id = ?', [$itemId, $itemId])
+            + (int) $this->db->fetchValue('SELECT COUNT(*) FROM plant_traits WHERE trait_item_id = ?', [$itemId]);
+    }
+
+    /**
+     * The species each trait occurs in (trait_species, 0051): trait id =>
+     * species ids. A trait with none applies to every species and is left out.
+     *
+     * @return array<int, list<int>>
+     */
+    public function traitSpecies(): array
+    {
+        $species = [];
+        foreach ($this->db->fetchAll('SELECT trait_item_id, species_item_id FROM trait_species ORDER BY species_item_id') as $row) {
+            $species[(int) $row['trait_item_id']][] = (int) $row['species_item_id'];
+        }
+
+        return $species;
+    }
+
+    /**
+     * Set the species a trait occurs in, replacing what it had.
+     *
+     * @param list<int> $speciesIds empty: every species
+     */
+    public function replaceTraitSpecies(int $traitId, array $speciesIds): void
+    {
+        $this->db->run('DELETE FROM trait_species WHERE trait_item_id = ?', [$traitId]);
+        foreach ($speciesIds as $speciesId) {
+            $this->db->run('INSERT INTO trait_species (trait_item_id, species_item_id) VALUES (?, ?)', [$traitId, $speciesId]);
+        }
     }
 
     /** How many items (in a dependent list) name this item as their parent. */

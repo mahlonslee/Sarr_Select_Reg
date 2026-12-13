@@ -110,6 +110,10 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                     </option>
                 <?php endforeach; ?>
             </select>
+            <?php if ($filter->variety !== null): ?>
+                <?php // A variety from the address (an old link to a species form, D192) stays while its species does. ?>
+                <input type="hidden" name="variety" value="<?= $this->e((string) $filter->variety->id) ?>">
+            <?php endif; ?>
             <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
             <label class="visually-hidden" for="plants-trait">Trait</label>
             <select name="trait" id="plants-trait">
@@ -208,9 +212,7 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                                     <?php if ($makeup?->class !== null): ?>
                                         <span class="class-pill"><?= $this->e($makeup->class->label()) ?></span>
                                     <?php endif; ?>
-                                    <?php foreach ($pills as $pill): ?>
-                                        <span class="trait-pill"><?= $this->e($pill) ?></span>
-                                    <?php endforeach; ?>
+                                    <?= $this->partial('plants/trait-pills', ['pills' => $pills]) ?>
                                 </span>
                             <?php endif; ?>
                         </td>

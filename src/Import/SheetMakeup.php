@@ -10,9 +10,10 @@ use SarrSelectReg\Plants\TraitState;
 /**
  * A row's makeup and traits, read from its cells into the site's own terms
  * (IMPORT_PLAN.md section 4; D163 (4) and (9)). Nothing here reads the
- * database: species are named by their fixed key in the list "Sarracenia
- * species" and traits by their label in "Plant traits"; SheetImporter finds
- * their ids on the site.
+ * database: a share is named by the fixed key of its species in the list
+ * "Sarracenia species", or of its variety in "Sarracenia varieties" (D192),
+ * and a trait by its label in "Plant traits" with its fixed key beside it;
+ * SiteTerms finds their ids on the site.
  *
  * - Pure / SH / CH: the hybrid class. Empty: no class.
  * - The nine species columns: a share such as 0.5 is 50%, rounded to the two
@@ -31,7 +32,11 @@ final class SheetMakeup
      */
     public const NOT_PRESENT = TraitState::NotPresent->value;
 
-    /** Column heading => the species' key in the list "Sarracenia species" (option_items.system_key). */
+    /**
+     * Column heading => the share's key: the species' key in the list
+     * "Sarracenia species" (option_items.system_key), or for a column that
+     * names a variety, the variety's key (VARIETY_SPECIES says its species).
+     */
     public const SPECIES = [
         'Alata'       => 'alata',
         'Flava'       => 'flava',
@@ -40,16 +45,33 @@ final class SheetMakeup
         'Psitt.'      => 'psittacina',
         'Purp.'       => 'purpurea',
         'Rubra'       => 'rubra',
-        'Alabamensis' => 'alabamensis',   // "Rubra Alabamensis" on the site
+        'Alabamensis' => 'rubra_alabamensis',   // Rubra var. Alabamensis on the site (0051)
         'Oreo'        => 'oreophila',
     ];
 
-    /** Column heading => the trait's label in the list "Plant traits". */
+    /** A share key of SPECIES that is a variety => the key of its species. */
+    public const VARIETY_SPECIES = [
+        'rubra_alabamensis' => 'rubra',
+    ];
+
+    /** Column heading => the trait's label in the list "Plant traits", as reports name it. */
     public const TRAITS = [
         'AF'       => 'Anthocyanin-free',
         'Lidless'  => 'Lidless',
         'Veinless' => 'Veinless',
-        'Dwarf'    => 'Dwarf',
+        'Dwarf'    => 'WDwarf (Waccamaw Dwarf)',
+    ];
+
+    /**
+     * A trait's label of TRAITS => its fixed key (option_items.system_key,
+     * 0051), by which SiteTerms finds it, so an Admin's rename of a trait
+     * does not break the import.
+     */
+    public const TRAIT_KEYS = [
+        'Anthocyanin-free'        => 'anthocyanin_free',
+        'Lidless'                 => 'lidless',
+        'Veinless'                => 'veinless',
+        'WDwarf (Waccamaw Dwarf)' => 'waccamaw_dwarf',
     ];
 
     private const CLASSES = [

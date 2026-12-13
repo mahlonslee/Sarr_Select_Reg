@@ -40,7 +40,7 @@ final class PlantTraitTest extends ControllerTestCase
 
     public function testTheTraitListStartsWithTheFourTraitsInOrder(): void
     {
-        $this->assertSame(['Anthocyanin-free', 'Lidless', 'Veinless', 'Dwarf'], $this->names($this->traits()));
+        $this->assertSame(['Anthocyanin-free', 'Lidless', 'Veinless', 'WDwarf (Waccamaw Dwarf)'], $this->names($this->traits()));
         $this->assertSame(1, (int) $this->db->fetchValue('SELECT COUNT(*) FROM option_lists WHERE system_key = ?', [OptionList::TRAITS]));
     }
 
@@ -52,7 +52,7 @@ final class PlantTraitTest extends ControllerTestCase
             $this->db->run($row, [$this->id('Lidless'), $state->value]);
         }
 
-        $this->assertThrows(\PDOException::class, fn () => $this->db->run($row, [$this->id('Dwarf'), 'tested_clear']));
+        $this->assertThrows(\PDOException::class, fn () => $this->db->run($row, [$this->id('WDwarf (Waccamaw Dwarf)'), 'tested_clear']));
         $this->assertThrows(\PDOException::class, fn () => $this->db->run($row, [$this->id('Lidless'), 'carrier']), 'A second row for the same trait.');
     }
 
@@ -68,11 +68,11 @@ final class PlantTraitTest extends ControllerTestCase
 
     public function testTraitsAreSavedAndReadBack(): void
     {
-        $this->assertTrue($this->save(['Lidless' => 'carrier', 'Dwarf' => 'possible_66']));
+        $this->assertTrue($this->save(['Lidless' => 'carrier', 'WDwarf (Waccamaw Dwarf)' => 'possible_66']));
         $traits = $this->recorded();
 
         $this->assertSame(
-            ['Anthocyanin-free' => null, 'Lidless' => 'Heterozygous (Het., 100%)', 'Veinless' => null, 'Dwarf' => '66% pHet.'],
+            ['Anthocyanin-free' => null, 'Lidless' => 'Heterozygous (Het., 100%)', 'Veinless' => null, 'WDwarf (Waccamaw Dwarf)' => '66% pHet.'],
             self::inWords($traits)
         );
     }
@@ -91,10 +91,10 @@ final class PlantTraitTest extends ControllerTestCase
 
     public function testAnUnknownChoiceIsRefusedAndNothingIsSaved(): void
     {
-        $error = $this->assertThrows(ValidationException::class, fn () => $this->save(['Lidless' => 'carrier', 'Dwarf' => 'tested_clear']));
+        $error = $this->assertThrows(ValidationException::class, fn () => $this->save(['Lidless' => 'carrier', 'WDwarf (Waccamaw Dwarf)' => 'tested_clear']));
         \assert($error instanceof ValidationException);
 
-        $this->assertSame(['traits.' . $this->id('Dwarf')], array_keys($error->errors()));
+        $this->assertSame(['traits.' . $this->id('WDwarf (Waccamaw Dwarf)')], array_keys($error->errors()));
         $this->assertTrue($this->recorded()->isEmpty());
     }
 
@@ -104,8 +104,8 @@ final class PlantTraitTest extends ControllerTestCase
         $this->listItems->setItemActive($this->admin, $this->id('Veinless'), false);
         $service = $this->app()->plantTraitService();
 
-        $this->assertSame(['Anthocyanin-free', 'Lidless', 'Veinless', 'Dwarf'], $this->names($service->of($this->plant->id)->traits));
-        $this->assertSame(['Anthocyanin-free', 'Lidless', 'Dwarf'], $this->names($service->none()->traits));
+        $this->assertSame(['Anthocyanin-free', 'Lidless', 'Veinless', 'WDwarf (Waccamaw Dwarf)'], $this->names($service->of($this->plant->id)->traits));
+        $this->assertSame(['Anthocyanin-free', 'Lidless', 'WDwarf (Waccamaw Dwarf)'], $this->names($service->none()->traits));
 
         // It can still be changed on the plant that has it; another plant cannot take it.
         $this->save(['Veinless' => 'carrier']);
@@ -115,7 +115,7 @@ final class PlantTraitTest extends ControllerTestCase
 
         // Taken off the plant, it is gone from that plant's form and card too.
         $this->save([]);
-        $this->assertSame(['Anthocyanin-free', 'Lidless', 'Dwarf'], $this->names($service->of($this->plant->id)->traits));
+        $this->assertSame(['Anthocyanin-free', 'Lidless', 'WDwarf (Waccamaw Dwarf)'], $this->names($service->of($this->plant->id)->traits));
     }
 
     public function testPickingOutOfAGrowoutAsksForNoTraits(): void
@@ -132,7 +132,7 @@ final class PlantTraitTest extends ControllerTestCase
 
     public function testEachChangeIsInThePlantsHistoryWithOldAndNewValuesInWords(): void
     {
-        $this->save(['Lidless' => 'possible_50', 'Dwarf' => 'shows']);
+        $this->save(['Lidless' => 'possible_50', 'WDwarf (Waccamaw Dwarf)' => 'shows']);
         $this->save(['Lidless' => 'carrier']);
 
         $logged = $this->db->fetchAll(
@@ -141,9 +141,9 @@ final class PlantTraitTest extends ControllerTestCase
         );
         $this->assertSame([
             ['field' => 'trait:Lidless', 'old_value' => null, 'new_value' => '50% pHet.'],
-            ['field' => 'trait:Dwarf', 'old_value' => null, 'new_value' => 'Homozygous (200%)'],
+            ['field' => 'trait:WDwarf (Waccamaw Dwarf)', 'old_value' => null, 'new_value' => 'Homozygous (200%)'],
             ['field' => 'trait:Lidless', 'old_value' => '50% pHet.', 'new_value' => 'Heterozygous (Het., 100%)'],
-            ['field' => 'trait:Dwarf', 'old_value' => 'Homozygous (200%)', 'new_value' => null],
+            ['field' => 'trait:WDwarf (Waccamaw Dwarf)', 'old_value' => 'Homozygous (200%)', 'new_value' => null],
         ], $logged);
     }
 
@@ -159,7 +159,7 @@ final class PlantTraitTest extends ControllerTestCase
     public function testATraitChangeCountsAsTheRecordsLastChange(): void
     {
         $this->assertSame(null, $this->db->fetchValue('SELECT updated_by FROM plants WHERE id = 1'));
-        $this->save(['Dwarf' => 'unsure']);
+        $this->save(['WDwarf (Waccamaw Dwarf)' => 'unsure']);
 
         $this->assertSame($this->grower->id, (int) $this->db->fetchValue('SELECT updated_by FROM plants WHERE id = 1'));
     }
@@ -191,11 +191,11 @@ final class PlantTraitTest extends ControllerTestCase
     public function testAPlantIsAddedWithItsTraitsThroughTheForm(): void
     {
         $sent = $this->send('POST', '/plants/new', $this->grower, [
-            'no_cross' => '1', 'traits' => [$this->id('Anthocyanin-free') => 'shows', $this->id('Dwarf') => ''],
+            'no_cross' => '1', 'traits' => [$this->id('Anthocyanin-free') => 'shows', $this->id('WDwarf (Waccamaw Dwarf)') => ''],
         ]);
 
         $this->assertRedirect($sent, '/plants/SARR-000002');
-        $this->assertSame(['Anthocyanin-free'], $this->app()->plantTraitService()->of(2)->pills());
+        $this->assertSame([['short' => 'AF', 'full' => 'Anthocyanin-free']], $this->app()->plantTraitService()->of(2)->pills());
     }
 
     public function testTheEditFormIsFilledWithTheTraitsOnRecord(): void
@@ -210,7 +210,7 @@ final class PlantTraitTest extends ControllerTestCase
     public function testARefusedFormComesBackWithTheTraitsThatWereChosen(): void
     {
         $sent = $this->send('POST', self::PAGE . '/edit', $this->grower, [
-            'name' => str_repeat('x', 200), 'no_cross' => '1', 'traits' => [$this->id('Dwarf') => 'shows', $this->id('Lidless') => 'nonsense'],
+            'name' => str_repeat('x', 200), 'no_cross' => '1', 'traits' => [$this->id('WDwarf (Waccamaw Dwarf)') => 'shows', $this->id('Lidless') => 'nonsense'],
         ]);
         $form = self::oneLine($sent->body());
 
@@ -245,7 +245,7 @@ final class PlantTraitTest extends ControllerTestCase
             $this->assertTrue(str_contains(
                 $card,
                 '<dt>Anthocyanin-free' . self::RECESSIVE . '</dt> <dd class="muted">Not recorded</dd> <dt>Lidless' . self::RECESSIVE . '</dt> <dd>Heterozygous (Het., 100%)</dd> '
-                . '<dt>Veinless' . self::RECESSIVE . '</dt> <dd class="muted">Not recorded</dd> <dt>Dwarf' . self::RECESSIVE . '</dt> <dd class="muted">Not recorded</dd>'
+                . '<dt>Veinless' . self::RECESSIVE . '</dt> <dd class="muted">Not recorded</dd> <dt>WDwarf (Waccamaw Dwarf)' . self::RECESSIVE . '</dt> <dd class="muted">Not recorded</dd>'
             ));
             $this->assertFalse(str_contains($card, '/edit#field-traits'));
         }
@@ -282,7 +282,7 @@ final class PlantTraitTest extends ControllerTestCase
 
     public function testTheTraitsCardStandsAfterMakeupInOnePairAndBeforeOrigin(): void
     {
-        $this->save(['Dwarf' => 'shows']);
+        $this->save(['WDwarf (Waccamaw Dwarf)' => 'shows']);
         $page = self::oneLine($this->send('GET', self::PAGE, $this->grower)->body());
 
         $pair = (int) strpos($page, '<div class="card-pair">');
@@ -302,7 +302,7 @@ final class PlantTraitTest extends ControllerTestCase
         $this->app()->plantService()->update($this->grower, $this->plant->id, [
             'name' => 'Old clone', 'no_cross' => true, 'makeup' => ['class' => 'pure_species'],
             'traits' => [
-                $this->id('Dwarf') => 'shows', $this->id('Lidless') => 'carrier',
+                $this->id('WDwarf (Waccamaw Dwarf)') => 'shows', $this->id('Lidless') => 'carrier',
                 $this->id('Anthocyanin-free') => 'possible_66', $this->id('Veinless') => 'unsure',
             ],
         ], []);
@@ -311,7 +311,8 @@ final class PlantTraitTest extends ControllerTestCase
 
         $this->assertTrue(str_contains(
             $header,
-            '<span class="class-pill">Pure Species</span> <span class="trait-pill">Lidless Het.</span> <span class="trait-pill">Dwarf</span> </p>'
+            '<span class="class-pill">Pure Species</span> <span class="trait-pill">Lidless Het.</span> '
+            . '<span class="trait-pill" title="WDwarf (Waccamaw Dwarf)"><span aria-hidden="true">WDwarf</span><span class="visually-hidden">WDwarf (Waccamaw Dwarf)</span></span> </p>'
         ));
         $this->assertSame(2, substr_count($page, 'class="trait-pill"'));
     }
@@ -343,9 +344,9 @@ final class PlantTraitTest extends ControllerTestCase
         $this->listItems->moveItem($this->admin, $this->id('Lidless'), 'up');
         $this->listItems->setItemActive($this->admin, $this->id('Variegated'), false);
 
-        $this->assertSame(['Lidless (open pitcher)', 'Anthocyanin-free', 'Veinless', 'Dwarf', 'Giant'], $this->names($this->traits()));
+        $this->assertSame(['Lidless (open pitcher)', 'Anthocyanin-free', 'Veinless', 'WDwarf (Waccamaw Dwarf)', 'Giant'], $this->names($this->traits()));
         // The plant keeps its trait under the new name, in the pill too.
-        $this->assertSame(['Lidless (open pitcher) Het.'], $this->recorded()->pills());
+        $this->assertSame([['short' => 'Lidless (open pitcher) Het.', 'full' => 'Lidless (open pitcher) Het.']], $this->recorded()->pills());
     }
 
     public function testTheTraitListAndItsTraitsCannotBeDeletedNorTheListRetired(): void
@@ -354,7 +355,7 @@ final class PlantTraitTest extends ControllerTestCase
 
         $this->assertThrows(ValidationException::class, fn () => $this->lists->deleteList($this->admin, $list->id));
         $this->assertThrows(ValidationException::class, fn () => $this->lists->setListActive($this->admin, $list->id, false));
-        $this->assertThrows(ValidationException::class, fn () => $this->listItems->deleteItem($this->admin, $this->id('Dwarf')));
+        $this->assertThrows(ValidationException::class, fn () => $this->listItems->deleteItem($this->admin, $this->id('WDwarf (Waccamaw Dwarf)')));
         $this->assertSame(4, count($this->traits()));
     }
 

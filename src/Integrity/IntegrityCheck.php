@@ -9,6 +9,7 @@ use Pdo\Sqlite;
 use SarrSelectReg\Backups\SnapshotDatabase;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Photos\PhotoSubject;
+use SarrSelectReg\Plants\Species;
 use SarrSelectReg\Plants\Stage;
 
 /**
@@ -93,6 +94,8 @@ final class IntegrityCheck
             $this->mainPhotos(),
             $this->photoVoteCounts(),
             $this->fieldValues(),
+            $this->makeupShares(),
+            $this->traitSpecies(),
             ...$this->photoFiles(),
         ];
     }
@@ -237,6 +240,86 @@ final class IntegrityCheck
         }
 
         return new IntegrityFinding('Custom-field values and their record', $problems);
+    }
+
+    // ---- Makeup and traits (D192) ----------------------------------------------
+
+    /**
+     * Species shares whose species is not a choice of the species list, whose
+     * variety is not a choice of the variety list or belongs to another
+     * species, or that still sit on one of the six forms that became
+     * varieties in 0051 (Plants\Species::FORMS_MOVED_TO_VARIETIES).
+     */
+    private function makeupShares(): IntegrityFinding
+    {
+        $title = 'Species shares, their species and their variety';
+        if (!$this->tableExists('trait_species')) {
+            return new IntegrityFinding($title, ['migration 0051 is not applied yet: run tools\\migrate.php first']);
+        }
+        $problems = [];
+        $rows = $this->rows(
+            "SELECT s.plant_id, s.species_item_id, s.variety_item_id,
+                    sl.system_key AS species_list, si.system_key AS species_key,
+                    vl.system_key AS variety_list, v.parent_item_id AS variety_species
+               FROM plant_species_shares s
+               LEFT JOIN option_items si ON si.id = s.species_item_id
+               LEFT JOIN option_lists sl ON sl.id = si.list_id
+               LEFT JOIN option_items v ON v.id = s.variety_item_id
+               LEFT JOIN option_lists vl ON vl.id = v.list_id
+              ORDER BY s.plant_id, s.species_item_id"
+        );
+        foreach ($rows as $row) {
+            $where = sprintf('plant %d, share of choice %d', $row['plant_id'], $row['species_item_id']);
+            if ($row['species_list'] !== 'species') {
+                $problems[] = "$where: that choice is not in the species list";
+            } elseif (isset(Species::FORMS_MOVED_TO_VARIETIES[(string) $row['species_key']])) {
+                $problems[] = "$where: '{$row['species_key']}' became a variety in 0051, so no share should be on it";
+            }
+            if ($row['variety_item_id'] === null) {
+                continue;
+            }
+            if ($row['variety_list'] !== 'varieties') {
+                $problems[] = sprintf('%s: variety %d is not in the variety list', $where, $row['variety_item_id']);
+            } elseif ((int) $row['variety_species'] !== (int) $row['species_item_id']) {
+                $problems[] = sprintf('%s: variety %d belongs to another species', $where, $row['variety_item_id']);
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
+    }
+
+    /** trait_species rows whose trait is not in the trait list or whose species is not in the species list. */
+    private function traitSpecies(): IntegrityFinding
+    {
+        $title = 'The species of each trait';
+        if (!$this->tableExists('trait_species')) {
+            return new IntegrityFinding($title, ['migration 0051 is not applied yet: run tools\\migrate.php first']);
+        }
+        $rows = $this->rows(
+            "SELECT ts.trait_item_id, ts.species_item_id, tl.system_key AS trait_list, sl.system_key AS species_list
+               FROM trait_species ts
+               LEFT JOIN option_items t ON t.id = ts.trait_item_id
+               LEFT JOIN option_lists tl ON tl.id = t.list_id
+               LEFT JOIN option_items s ON s.id = ts.species_item_id
+               LEFT JOIN option_lists sl ON sl.id = s.list_id
+              ORDER BY ts.trait_item_id, ts.species_item_id"
+        );
+        $problems = [];
+        foreach ($rows as $row) {
+            if ($row['trait_list'] !== 'traits') {
+                $problems[] = sprintf('trait_species: choice %d is not in the trait list', $row['trait_item_id']);
+            }
+            if ($row['species_list'] !== 'species') {
+                $problems[] = sprintf('trait_species: trait %d names choice %d, which is not in the species list', $row['trait_item_id'], $row['species_item_id']);
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
+    }
+
+    private function tableExists(string $table): bool
+    {
+        return $this->rows("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", [$table]) !== [];
     }
 
     // ---- Photo files ---------------------------------------------------------

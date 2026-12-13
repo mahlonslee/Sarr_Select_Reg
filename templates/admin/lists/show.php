@@ -17,6 +17,8 @@
  * @var \SarrSelectReg\Fields\OptionList                $list
  * @var \SarrSelectReg\Fields\OptionList|null           $parentList
  * @var array<int, \SarrSelectReg\Fields\OptionItem>    $parentItems  id => parent choice (dependent lists only)
+ * @var list<\SarrSelectReg\Fields\OptionItem>          $species      the trait list only: every species, retired ones included
+ * @var array<int, list<int>>                           $traitSpecies the trait list only: trait id => the species it occurs in (none: every species)
  * @var list<\SarrSelectReg\Fields\OptionItem>          $items        all choices, retired included, in order
  * @var list<\SarrSelectReg\Fields\OptionList>          $otherLists   lists this one could depend on
  * @var list<\SarrSelectReg\Fields\FieldDefinition>     $fields       fields using this list
@@ -30,6 +32,10 @@ use SarrSelectReg\Plants\TraitInheritance;
 
 $itemUrl = fn (int $id, string $action = ''): string => $this->url('/admin/list-items/' . $id . ($action === '' ? '' : '/' . $action));
 $isTraitList = $list->systemKey === OptionList::TRAITS;
+$speciesNames = [];
+foreach ($species as $one) {
+    $speciesNames[$one->id] = $one->label;
+}
 
 // Group the choices by parent choice (one group, keyed 0, for a plain list).
 $groups = [];
@@ -141,6 +147,11 @@ foreach ($items as $item) {
                                 <?= $this->e($item->label) ?><?= $item->isActive ? '' : ' <span class="muted small">(retired)</span>' ?>
                                 <?php if ($isTraitList): ?>
                                     <span class="muted small">· <?= $this->e(TraitInheritance::tryFrom((string) $item->inheritance)?->label() ?? 'Inheritance not set') ?></span>
+                                    <?php $ticked = $traitSpecies[$item->id] ?? []; ?>
+                                    <span class="muted small">· <?= $this->e($ticked === [] ? 'Every species' : implode(', ', array_map(static fn (int $id): string => $speciesNames[$id] ?? '?', $ticked))) ?></span>
+                                    <?php if ($item->description !== null): ?>
+                                        <br><span class="small"><?= $this->e($item->description) ?></span>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                             </td>
                             <td class="nowrap">
@@ -165,6 +176,21 @@ foreach ($items as $item) {
                                             <?= $this->partial('admin/lists/inheritance-select', [
                                                 'id' => 'item-inheritance-' . $item->id, 'selected' => (string) $item->inheritance, 'error' => null,
                                             ]) ?>
+                                            <input type="hidden" name="trait_details" value="1">
+                                            <fieldset class="trait-species">
+                                                <legend>Occurs in (none ticked: every species)</legend>
+                                                <?php foreach ($species as $one): ?>
+                                                    <?php if ($one->isActive || in_array($one->id, $traitSpecies[$item->id] ?? [], true)): ?>
+                                                        <label class="form-field__check">
+                                                            <input type="checkbox" name="species[]" value="<?= $one->id ?>" <?= in_array($one->id, $traitSpecies[$item->id] ?? [], true) ? 'checked' : '' ?>>
+                                                            <?= $this->e($one->label) ?>
+                                                        </label>
+                                                    <?php endif; ?>
+                                                <?php endforeach; ?>
+                                            </fieldset>
+                                            <label for="item-description-<?= $item->id ?>">Description (optional)</label>
+                                            <input type="text" id="item-description-<?= $item->id ?>" name="description"
+                                                   value="<?= $this->e((string) $item->description) ?>" maxlength="300">
                                         <?php endif; ?>
                                         <button type="submit" class="btn btn--small">Save</button>
                                     </form>

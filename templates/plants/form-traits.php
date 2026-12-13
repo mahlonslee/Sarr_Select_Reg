@@ -4,11 +4,19 @@
  * trait list (D159), each "Not recorded" or one of the seven choices of
  * TraitState. Everything is optional.
  *
+ * Each trait carries the species it occurs in (data-species, D192);
+ * js/trait-species.js hides a trait that occurs in none of the species chosen
+ * in the Makeup group above, unless it is recorded on the plant
+ * (data-recorded), which is never hidden. With no species chosen every trait
+ * shows, and without JavaScript every trait shows; the server refuses a
+ * trait newly set outside the plant's species (PlantTraitService::read()).
+ *
  * Not drawn when there is no trait to offer, which is how the pick-out form
  * leaves the group out (PlantFormController::formPage()).
  *
  * @var \SarrSelectReg\Core\View                 $this
  * @var list<\SarrSelectReg\Plants\PlantTrait>   $traits the traits offered, in list order
+ * @var list<int>                                $recorded the ids of the traits recorded on the plant
  * @var array<int|string, mixed>                 $input  trait id => the chosen state's value, as sent or as stored
  * @var array<string, string>                    $errors keys traits.<trait id>
  */
@@ -43,7 +51,8 @@ $hasError = array_filter(array_keys($errors), static fn (string $key): bool => s
             $error = $errors['traits.' . $trait->id] ?? null;
             $describedBy = 'field-traits-help' . ($error !== null ? ' ' . $id . '-error' : '');
             ?>
-            <div class="trait-choices__one<?= $error !== null ? ' has-error' : '' ?>">
+            <div class="trait-choices__one<?= $error !== null ? ' has-error' : '' ?>"
+                 data-species="<?= $this->e(implode(' ', $trait->speciesIds)) ?>"<?= in_array($trait->id, $recorded, true) ? ' data-recorded' : '' ?>>
                 <label for="<?= $this->e($id) ?>">
                     <?= $this->e($trait->name) ?><?= $trait->isActive ? '' : ' <span class="muted small">(retired)</span>' ?>
                 </label>
@@ -62,3 +71,4 @@ $hasError = array_filter(array_keys($errors), static fn (string $key): bool => s
         <?php endforeach; ?>
     </div>
 </fieldset>
+<script src="<?= $this->e($this->asset('js/trait-species.js')) ?>" defer></script>
