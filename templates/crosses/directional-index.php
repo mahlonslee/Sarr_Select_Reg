@@ -38,8 +38,9 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
 <form method="get" action="<?= $this->e($this->url('/crosses')) ?>" class="inline-form" role="search">
     <label class="visually-hidden" for="crosses-search">Search crosses</label>
     <?php // data-suggest: search-suggest.js offers matching crosses as the visitor types (D171). ?>
+    <?php // A short example in the box, so it fits a phone; the full hint is the line under the form (W3-12). ?>
     <input type="search" name="q" id="crosses-search" value="<?= $this->e($query) ?>" maxlength="150"
-           placeholder="ID (DC-4, SC-4, GO-4, SARR-4) or parent name" autocomplete="off" data-suggest="crosses">
+           placeholder="ID or parent" aria-describedby="crosses-search-hint" autocomplete="off" data-suggest="crosses">
     <?php // A new search keeps the order the list is sorted in. ?>
     <?php foreach ($sortQuery as $name => $value): ?>
         <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
@@ -49,6 +50,9 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
         <a href="<?= $this->e($this->url('/crosses', $sortQuery)) ?>">Show all</a>
     <?php endif; ?>
 </form>
+<p class="muted small search-hint" id="crosses-search-hint">
+    A record's ID (DC-4, SC-4, GO-4 or SARR-4) or part of a parent's name.
+</p>
 
 <?php if ($idMatches['seed_crosses'] !== [] || $idMatches['growouts'] !== [] || $plantsToo): ?>
     <?php // An ID search also names Seed Crosses, Growouts and plants: linked here, the crosses are listed below (D171). ?>
@@ -90,7 +94,8 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
             'sort' => $sort, 'path' => '/crosses', 'query' => $searchQuery, 'defaultWords' => 'Newest first',
         ]) ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each cross is a block, as in the Plants list (D181). ?>
+            <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
                         <?php
@@ -107,29 +112,32 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
                         <th>Reciprocal</th>
                         <?= $heading('seed_crosses') ?>
                         <?= $heading('growouts') ?>
-                        <?= $heading('added_by') ?>
-                        <?= $heading('added') ?>
+                        <?php // Who added a cross and when are on its own page; a phone's block leaves them out. ?>
+                        <?= $heading('added_by', ['class' => 'list-blocks__lesser']) ?>
+                        <?= $heading('added', ['class' => 'list-blocks__lesser']) ?>
                     </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($rows as ['cross' => $cross, 'seed_crosses' => $seedCrossCount, 'growouts' => $growoutCount]): ?>
                     <tr>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $thumbs[$cross->id] ?? null]) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($cross->path())) ?>"><?= $this->e($cross->code()) ?></a></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($cross->path())) ?>"><?= $this->e($cross->code()) ?></a></td>
                         <td><?= $this->partial('partials/list-parents', [
                             'pod' => $cross->podParent, 'pollen' => $cross->pollenLabel(), 'photos' => $parentThumbs[$cross->id] ?? null,
                         ]) ?></td>
-                        <td class="nowrap">
+                        <?php // A cross with no reciprocal shows a dash in its column; a phone's block leaves the line out. ?>
+                        <td class="nowrap<?= $cross->reciprocalCode() === null ? ' list-blocks__empty' : '' ?>" data-label="Reciprocal">
                             <?php if ($cross->reciprocalCode() !== null): ?>
                                 <a href="<?= $this->e($this->url('/crosses/' . $cross->reciprocalCode())) ?>"><?= $this->e($cross->reciprocalCode()) ?></a>
                             <?php else: ?>
                                 <span class="muted">—</span>
                             <?php endif; ?>
                         </td>
-                        <td><?= $this->e((string) $seedCrossCount) ?></td>
-                        <td><?= $this->e((string) $growoutCount) ?></td>
-                        <td class="nowrap"><?= $this->partial('partials/grower-name', ['id' => $cross->createdBy, 'name' => $cross->createdByName]) ?></td>
-                        <td class="nowrap"><?= $this->e($this->localDate($cross->createdAt)) ?></td>
+                        <?php // The two numbers share one line in a phone's block. ?>
+                        <td class="list-blocks__count" data-label="<?= $this->e($sort->column('seed_crosses')->label) ?>"><?= $this->e((string) $seedCrossCount) ?></td>
+                        <td class="list-blocks__count" data-label="<?= $this->e($sort->column('growouts')->label) ?>"><?= $this->e((string) $growoutCount) ?></td>
+                        <td class="nowrap list-blocks__lesser"><?= $this->partial('partials/grower-name', ['id' => $cross->createdBy, 'name' => $cross->createdByName]) ?></td>
+                        <td class="nowrap list-blocks__lesser"><?= $this->e($this->localDate($cross->createdAt)) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

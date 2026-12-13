@@ -102,6 +102,21 @@ final class GrowersListSortTest extends GrowersTestCase
         $this->assertSame(['cal Pitcher', 'Bea Bog', 'Gus Grower'], $this->names($reader->listed('', 2, GrowerListOrder::from('records,-name'))['rows']));
     }
 
+    public function testANumberAtTheEndOfANameSortsAsANumber(): void
+    {
+        // W3-11: "Load User 2" before "Load User 10", as a person counts, not as text.
+        $shared = $this->plant('Numbered');
+        foreach (['Load User 10', 'load user 2', 'Load User 1', 'Load User 100', 'Load User 007', 'Load User', 'Load Usher 3'] as $name) {
+            $this->copyOf($shared, $this->member($name));
+        }
+        $numbered = ['Load User', 'Load User 1', 'load user 2', 'Load User 007', 'Load User 10', 'Load User 100', 'Load Usher 3'];
+
+        $this->assertSame($numbered, $this->listed('', 'Load'));
+        $this->assertSame(array_reverse($numbered), $this->listed('-name', 'Load'));
+        // Name breaks a tie under another column in the same order.
+        $this->assertSame($numbered, $this->listed('-holdings', 'Load'));
+    }
+
     public function testSortingWorksWithTheSearch(): void
     {
         $this->assertSame(['Bea Bog', 'Gus Grower'], $this->listed('', 'o'));
