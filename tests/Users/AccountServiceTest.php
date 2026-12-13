@@ -199,4 +199,27 @@ final class AccountServiceTest extends TestCase
         $this->accounts->changePassword($user, self::PASSWORD, 'a new password!', 'a new password!');
         $this->assertSame('Ann', $this->accounts->signIn('ann@example.org', 'a new password!', 'v')->displayName);
     }
+
+    public function testAPasswordLongerThanBcryptReadsIsRefused(): void
+    {
+        $longest = str_repeat('a', AccountService::MAX_PASSWORD_BYTES);
+        $user = $this->accounts->register('Ann', 'ann@example.org', $longest, $longest, 'v');
+        $this->assertSame($user->id, $this->accounts->signIn('ann@example.org', $longest, 'v')->id);
+
+        // One byte more: bcrypt would ignore it, so the password is refused, not saved.
+        $tooLong = $longest . 'b';
+        $error = $this->assertThrows(
+            ValidationException::class,
+            fn () => $this->accounts->changePassword($user, $longest, $tooLong, $tooLong)
+        );
+        $this->assertTrue(str_contains($error->errors()['new_password'] ?? '', 'at most 72'));
+
+        // Bytes count, not letters: 37 two-byte letters are 74 bytes.
+        $accented = str_repeat('é', 37);
+        $error = $this->assertThrows(
+            ValidationException::class,
+            fn () => $this->accounts->register('Bea', 'bea@example.org', $accented, $accented, 'v')
+        );
+        $this->assertTrue(isset($error->errors()['password']));
+    }
 }

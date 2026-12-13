@@ -230,7 +230,7 @@ final class AccountController extends Controller
         $user = $this->requireUser($request);
 
         try {
-            $this->app->accountService()->changePassword(
+            $saved = $this->app->accountService()->changePassword(
                 $user,
                 $request->post('current_password'),
                 $request->post('new_password'),
@@ -246,7 +246,9 @@ final class AccountController extends Controller
             return $this->showAccount($user, $errors, self::profileValues($user));
         }
 
-        $this->flash()->success('Your password is changed.');
+        // Other browsers are signed out by the change; this one stays signed in.
+        $this->app->auth()->signIn($saved);
+        $this->flash()->success('Your password is changed. Any other browser signed in to your account is now signed out.');
 
         return $this->redirect('/account');
     }
@@ -276,7 +278,7 @@ final class AccountController extends Controller
         }
 
         try {
-            $this->app->accountService()->chooseNewPassword(
+            $saved = $this->app->accountService()->chooseNewPassword(
                 $user,
                 $request->post('new_password'),
                 $request->post('new_password_confirm')
@@ -285,6 +287,8 @@ final class AccountController extends Controller
             return $this->showNewPassword($error->errors());
         }
 
+        // Other browsers are signed out by the change; this one stays signed in.
+        $this->app->auth()->signIn($saved);
         $this->flash()->success('Your new password is saved. Use it the next time you sign in.');
 
         return $this->redirect('/');
