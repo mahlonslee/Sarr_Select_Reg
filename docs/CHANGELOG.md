@@ -3,6 +3,28 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — Wave 3: tests on every pull request, sorting on two more lists, two launch items (D177 to D179)
+
+Drawn from the open points on the books (`WALKTHROUGH_FIX_PLAN.md` section 7, approved by the
+owner), three batches side by side, pull requests 9 to 11. No migration.
+
+- **Tests on every pull request; PHP 8.4 (W1, D177).** GitHub Actions runs the whole suite on
+  PHP 8.4 and 8.5, with `gd`, for every pull request and push to `main`. The site needs PHP 8.4
+  or newer (the docs said 8.3, which never worked; the owner chose 8.4 over rewriting for 8.3).
+  Saving inside a transaction no longer depends on how the PHP version's PDO tracks
+  transactions. Report `agent-reports/2026-12-13-wave3-W1.md`.
+- **Sortable Crosses and Growers lists (W2, D178).** The column headings of /crosses and
+  /growers sort the whole list (`?sort=`, server side), as the Plants list's do (D175).
+  Crosses: all columns but the photo and Reciprocal. Growers: every column, the four numbers
+  included; a hidden location or zone sorts as blank. New: `Crosses\CrossListOrder`,
+  `Growers\GrowerListOrder`, `templates/partials/sort-line.php`. Report
+  `agent-reports/2026-12-13-wave3-W2.md`.
+- **Two launch items (W4, D179).** The site checks `proxy.trusted_addresses` when a request
+  starts and refuses to serve pages while an entry is not an IP address or range, naming it in
+  the error log. New setting `security.redirect_to_https` (off by default) sends plain http
+  visitors on to the same page over https at `app.public_url`. Report
+  `agent-reports/2026-12-13-wave3-W4.md`.
+
 ## 2026-12-12 — Walk-through round 1, wave 2: sortable Plants list, thumbnails in lists (D175, D176)
 
 The last two batches of round 1 (`WALKTHROUGH_FIX_PLAN.md`), pull requests 6 and 7. No migration.

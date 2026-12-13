@@ -278,8 +278,12 @@ to the trait of its area, rather than creating services inside controllers.
   columns as `Core\SortColumn`s and a default order), read from and written to the `sort=`
   address value. The repository maps each column name to its own SQL expression, never using
   the address text, and ends the ORDER BY with the ID so pages do not shift.
-  `templates/partials/sort-heading.php` draws each sortable heading. The Plants list is the
-  one so far (`PlantListFilter::sortFrom()`, `PlantListRepository::orderBy()`).
+  `templates/partials/sort-heading.php` draws each sortable heading. The Plants list
+  (`PlantListFilter::sortFrom()`, `PlantListRepository::orderBy()`), the Crosses list
+  (`CrossListOrder`, `DirectionalCrossRepository::overviewOrderBy()`) and the Growers list
+  (`GrowerListOrder`, `GrowerRepository::orderBy()`, which never sorts by a location the member
+  keeps private) use it (D178). `templates/partials/sort-line.php` draws the line above such a
+  list that says its order.
 - **Parent thumbnails in the lists** (D176): `PhotoReader::mainOfParents()` reads the parents'
   thumbnails of a whole list in one query, beside `mainOfPlants()`. `partials/list-parents`
   draws "pod × pollen" with a small thumbnail (`.list-thumb--small`) in front of each linked
@@ -483,6 +487,9 @@ one may be deleted for real. Records themselves are never deleted (section 4).
   (duplicates, totals, linked dates) reads those rows and checks inside the transaction
   closure, so a save at the same moment cannot slip past the check. Permission checks
   can stay outside.
+- **`transaction()` keeps its own count** (D177): it sends `BEGIN IMMEDIATE`, `COMMIT` and
+  `ROLLBACK` as SQL text and tracks them with its own flag, so it does not depend on how a PHP
+  version's PDO tracks transactions.
 - **One service may call another inside its transaction.** `transaction()` called while one
   is already open joins it, so the outer one decides. `Plants\PlantService::pickOut()` calls
   `Collections\GrowerCopyService::add()` this way: the plant and its first grower copy are
@@ -706,6 +713,9 @@ can also be changed on Admin > Settings (`/admin/settings`):
   licence and a `README.md` saying what it is, where it came from and its checksum. It is
   kept exactly as downloaded and fetched only by the script that needs it. There is one so
   far: `heic-to` (D66).
+- **Tests on every pull request** (D177): `.github/workflows/tests.yml` runs `tests/run.php` on
+  PHP 8.4 and 8.5 for every pull request and every push to `main`; the run must be green
+  before a merge. PHP 8.4 is the oldest version the site supports.
 - Pages must work without JavaScript where possible. JavaScript improves them;
   it is not required.
 - **Search engines and link previews (D149 choice 17, D154).** What a page says about itself
@@ -819,6 +829,10 @@ headers are ignored, so a visitor cannot fake an address or a secure connection.
   registration) and the photo-view counter read it there and only ever keep a keyed hash.
 - `isSecure()` sets the session cookie's Secure flag (`App::session()`) and adds
   `Strict-Transport-Security` (`Response::send()`).
+- `App::run()` refuses to serve any page while `App::requestSettingProblems()` finds a problem
+  in `proxy.trusted_addresses` or `security.redirect_to_https` (D179).
+- `Core\HttpsRedirect`: with `security.redirect_to_https` on, a request that is not secure is
+  answered with a 301 to the same path on `app.public_url`, before it is handled.
 
 New code that needs either asks `App::connection()` or the `Request`; it does not read
 `$_SERVER['REMOTE_ADDR']`, `$_SERVER['HTTPS']` or the forwarded headers itself. A test
