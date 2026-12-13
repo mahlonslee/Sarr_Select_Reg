@@ -161,6 +161,13 @@ final class App
                 throw new RedirectException(AccountController::NEW_PASSWORD_PATH);
             }
 
+            // When a signed-in member was last here: a photo added since their
+            // previous visit is marked "new" for them (D182).
+            $member = $this->auth()->user();
+            if ($member !== null) {
+                $this->memberVisits()->record($member->id, Clock::now());
+            }
+
             [$controllerClass, $method] = $route['handler'];
             $controller = new $controllerClass($this);
 
