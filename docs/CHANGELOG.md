@@ -3,6 +3,11 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — "How to reach an Admin" setting (D192)
+
+- A new setting on Admin > Settings, "How to reach an Admin" (group "Reaching an Admin"), shown on
+  the Privacy page. Plain text up to 300 characters; the default names no address. No migration.
+- Tests: `SettingTest` (its number, limits and default), `PrivacyPageTest`.
 ## 2026-12-13 — Wave 5: the second browser review's fixes (D187 to D190), and breadcrumbs (D191)
 
 The 18 accepted findings of the second review (`agent-reports/2026-12-13-review2.md`; plan

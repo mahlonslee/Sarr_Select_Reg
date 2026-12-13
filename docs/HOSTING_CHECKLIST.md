@@ -319,10 +319,11 @@ approved; each needs the owner's decision and an estimate.
 | **Owner confirmations still open** | D140 (proxy) and the others listed in `handoff.md`, "Waiting for the owner". | D140's nine "as built" points matter most here, if the host uses a proxy. |
 
 Also undecided and worth a thought before launch, though no plan lists them: who else holds
-an Admin account in case the owner cannot sign in, and how members report a problem or reach
-an Admin (the Privacy page tells a member to ask an Admin to close their account, but names no
-way to reach one). The Privacy page itself is built (`/privacy`, D186); once the host is chosen,
-add what its own logs keep to the page's first section.
+an Admin account in case the owner cannot sign in, and how members report a problem. How to
+reach an Admin is the setting "How to reach an Admin" (Admin > Settings, D192), shown on the
+Privacy page; **put the real way there before launch** (its default only says to ask a
+Moderator or Admin). The Privacy page itself is built (`/privacy`, D186); once the host is
+chosen, add what its own logs keep to the page's first section.
 
 ---
 

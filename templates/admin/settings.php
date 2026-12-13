@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin > Settings: the settings an Admin can change without touching a
- * file, in five groups, with one "Save settings" button for all of them and
+ * file, in six groups, with one "Save settings" button for all of them and
  * a "Back to the default" button beside each one that has been changed.
  *
  * The "Back to the default" buttons belong to a second, empty form at the
@@ -52,6 +52,11 @@ $groups = [
             . 'in; accounts already waiting still wait until an Admin approves or declines them.',
         'settings' => [Setting::ApproveNewAccounts],
     ],
+    [
+        'title'    => 'Reaching an Admin',
+        'intro'    => 'How a member or visitor can reach the site\'s Admins, for example to ask for an account to be closed (D192).',
+        'settings' => [Setting::AdminContact],
+    ],
 ];
 ?>
 <?= $this->partial('partials/admin-nav') ?>
@@ -101,7 +106,7 @@ $groups = [
                                aria-describedby="<?= $this->e($id) ?>-help" <?= $row['error'] !== null ? 'aria-invalid="true"' : '' ?>>
                     <?php else: ?>
                         <input type="text" id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>"
-                               value="<?= $this->e($row['value']) ?>" maxlength="<?= Setting::SITE_NAME_MAX_LENGTH ?>"
+                               value="<?= $this->e($row['value']) ?>" maxlength="<?= $setting->maxLength() ?>"
                                aria-describedby="<?= $this->e($id) ?>-help" <?= $row['error'] !== null ? 'aria-invalid="true"' : '' ?>>
                     <?php endif; ?>
 

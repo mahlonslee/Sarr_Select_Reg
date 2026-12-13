@@ -28,9 +28,13 @@ enum Setting: string
     case RegisteredCollections = 'evidence.registered_cultivar.collections';
     case RegisteredReportGrowers = 'evidence.registered_cultivar.report_growers';
     case RegisteredPhotos = 'evidence.registered_cultivar.photos';
+    case AdminContact = 'app.admin_contact';
 
     /** The longest site name, in characters: it has to fit the page header and a browser tab. */
     public const SITE_NAME_MAX_LENGTH = 80;
+
+    /** The longest "How to reach an Admin" text, in characters: a sentence or two (D192). */
+    public const ADMIN_CONTACT_MAX_LENGTH = 300;
 
     /** The highest number a guideline, for Cultivar or Registered Cultivar, can ask for. */
     public const GUIDELINE_MAX = 999;
@@ -54,6 +58,7 @@ enum Setting: string
             self::RegisteredCollections   => 8,
             self::RegisteredReportGrowers => 9,
             self::RegisteredPhotos        => 10,
+            self::AdminContact            => 11,
         };
     }
 
@@ -83,6 +88,7 @@ enum Setting: string
             self::RegisteredCollections   => 'Collections that hold the plant, for Registered Cultivar',
             self::RegisteredReportGrowers => 'Growers with a public grow report, for Registered Cultivar',
             self::RegisteredPhotos        => 'Public photos, for Registered Cultivar',
+            self::AdminContact            => 'How to reach an Admin',
         };
     }
 
@@ -97,13 +103,15 @@ enum Setting: string
             self::ModeratorApprovals => 'With two, the first Moderator approves and a second, different Moderator confirms.',
             self::AdminAlone => 'When not, an Admin\'s approval counts as one Moderator\'s.',
             self::ApproveNewAccounts => 'With Yes, someone who registers cannot sign in until an Admin approves the account on Admin > Users. With No, they are signed in at once.',
+            self::AdminContact => 'Shown to everyone on the Privacy page, for questions and for asking to close an account. Plain text, no links; '
+                . 'anything you write here is public, so put an email address only if it may be seen by anyone.',
         };
     }
 
     public function kind(): SettingKind
     {
         return match ($this) {
-            self::SiteName                             => SettingKind::Text,
+            self::SiteName, self::AdminContact         => SettingKind::Text,
             self::AdminAlone, self::ApproveNewAccounts => SettingKind::YesNo,
             default                                    => SettingKind::WholeNumber,
         };
@@ -156,7 +164,15 @@ enum Setting: string
             self::RegisteredCollections   => 10,
             self::RegisteredReportGrowers => 5,
             self::RegisteredPhotos        => 10,
+            // No address: the owner gives none (D192); the Admins put the real way here.
+            self::AdminContact            => 'Ask any Moderator or Admin of the registry.',
         };
+    }
+
+    /** The most characters a Text setting may hold. Only for a Text setting. */
+    public function maxLength(): int
+    {
+        return $this === self::AdminContact ? self::ADMIN_CONTACT_MAX_LENGTH : self::SITE_NAME_MAX_LENGTH;
     }
 
     /**
@@ -228,10 +244,12 @@ enum Setting: string
     private function readText(string $text): string
     {
         if ($text === '') {
-            throw new InvalidSetting('Enter a name; it cannot be empty.');
+            throw new InvalidSetting($this === self::SiteName
+                ? 'Enter a name; it cannot be empty.'
+                : 'Enter some text; it cannot be empty. "Back to the default" restores the built-in text.');
         }
-        if (mb_strlen($text) > self::SITE_NAME_MAX_LENGTH) {
-            throw new InvalidSetting('Use at most ' . self::SITE_NAME_MAX_LENGTH . ' characters.');
+        if (mb_strlen($text) > $this->maxLength()) {
+            throw new InvalidSetting('Use at most ' . $this->maxLength() . ' characters.');
         }
 
         return $text;

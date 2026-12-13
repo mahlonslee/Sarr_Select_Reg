@@ -34,4 +34,15 @@ final class PrivacyPageTest extends ControllerTestCase
         $about = $this->send('GET', '/about')->body();
         $this->assertTrue(substr_count($about, 'href="/privacy"') >= 2, 'The footer and the "What is public" section.');
     }
+
+    public function testItShowsHowToReachAnAdminAsTheAdminsSetIt(): void
+    {
+        $this->assertTrue(str_contains($this->send('GET', '/privacy')->body(), 'Ask any Moderator or Admin of the registry.'));
+
+        $page = $this->app(null, ['app' => [
+            'name' => 'Test site', 'base_url' => '', 'debug' => false, 'timezone' => 'UTC',
+            'display_timezone' => 'America/Los_Angeles', 'admin_contact' => 'Write to the Admins at the grower forum.',
+        ]])->handle(new \SarrSelectReg\Core\Request('GET', '/privacy', [], [], [], '', false, ['User-Agent' => self::BROWSER]))->body();
+        $this->assertTrue(str_contains($page, 'Write to the Admins at the grower forum.'));
+    }
 }
