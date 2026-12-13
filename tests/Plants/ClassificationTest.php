@@ -183,13 +183,13 @@ final class ClassificationTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<label class="visually-hidden" for="plants-variety">Variety of that species</label>'));
         // Every variety, each marked with its species, so the dropdown can show only that species' (dependent-select.js).
         $this->assertSame(25 + 1, substr_count($this->between($body, 'id="plants-variety"', '</select>'), '<option'), 'The 25 varieties and "Any variety".');
-        $this->assertTrue((bool) preg_match('#<option value="' . $venosa . '" data-parent="' . $purpurea . '">\s*Venosa \(Purpurea\)\s*</option>#', $body));
+        $this->assertTrue((bool) preg_match('#<option value="' . $venosa . '" data-parent="' . $purpurea . '" data-short-label="Venosa">\s*Venosa \(Purpurea\)\s*</option>#', $body));
         // Species and variety stand in the species' column of the second line.
         $this->assertTrue(str_contains($this->between($body, '<div class="plant-filters__species">', '<label class="visually-hidden" for="plants-trait">'), 'id="plants-variety"'));
 
         // Chosen: the list narrows to it, and the form keeps it.
         $chosen = $this->list(['species' => $purpurea, 'variety' => $venosa]);
-        $this->assertTrue((bool) preg_match('#<option value="' . $venosa . '" data-parent="' . $purpurea . '" selected>#', $chosen));
+        $this->assertTrue((bool) preg_match('#<option value="' . $venosa . '" data-parent="' . $purpurea . '" data-short-label="Venosa" selected>#', $chosen));
         $this->assertTrue(str_contains($chosen, '3 plants match: with Purpurea var. Venosa in their makeup.'));
         $form = $this->between($chosen, 'class="plant-filters"', '</form>');
         $this->assertSame(1, substr_count($form, 'name="variety"'), 'The variety is the dropdown, no longer a hidden value as well.');

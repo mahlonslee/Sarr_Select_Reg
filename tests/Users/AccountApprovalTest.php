@@ -39,6 +39,19 @@ final class AccountApprovalTest extends ControllerTestCase
         $this->users = new UserRepository($this->db);
     }
 
+    // ---- The Register page
+
+    public function testTheRegisterFormLinksToPrivacyAboveItsButton(): void
+    {
+        // R3-7, D198: before anything is sent, not only from the footer.
+        $body = $this->request(Session::inMemory(), 'GET', '/register')->body();
+        $form = substr($body, (int) strpos($body, 'action="/register"'), (int) strpos($body, '</form>') - (int) strpos($body, 'action="/register"'));
+        $line = (int) strpos($form, 'What the site keeps about you, and who sees it:');
+        $this->assertTrue($line > 0);
+        $this->assertTrue(str_contains(substr($form, $line), '<a href="/privacy">Privacy</a>.'));
+        $this->assertTrue($line < (int) strpos($form, 'Create account</button>'), 'Above the button.');
+    }
+
     // ---- The setting off: as before
 
     public function testOffByDefaultANewMemberIsSignedInAtOnce(): void

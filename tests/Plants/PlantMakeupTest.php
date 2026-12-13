@@ -320,11 +320,43 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertSame(PlantMakeupService::MIN_ROWS, substr_count($form, '][percent]"'));
         $form = self::oneLine($form);
         // The variety follows its row's species, and hides for a species with none (dependent-select.js).
-        $this->assertTrue(str_contains($form, '<div class="makeup-row__part" data-hide-when-empty> <label for="field-makeup-row-0-variety">Variety</label>'));
+        $this->assertTrue(str_contains($form, '<div class="makeup-row__part makeup-row__variety" data-hide-when-empty> <label for="field-makeup-row-0-variety">Variety</label>'));
         $this->assertTrue(str_contains($form, 'data-depends-on="field-makeup-row-0-species"'));
-        $this->assertTrue(str_contains($form, '<option value="' . $this->varietyId('Purpurea', 'Venosa') . '" data-parent="' . $this->id('Purpurea') . '" >Venosa (Purpurea)</option>'));
+        // "Venosa (Purpurea)" without JavaScript; "Venosa" once the list is narrowed (data-short-label, D198).
+        $this->assertTrue(str_contains($form, '<option value="' . $this->varietyId('Purpurea', 'Venosa') . '" data-parent="' . $this->id('Purpurea') . '" data-short-label="Venosa" >Venosa (Purpurea)</option>'));
         $this->assertSame(8 + 1, substr_count(substr($form, (int) strpos($form, 'id="field-makeup-row-0-species"'), (int) strpos($form, '</select>', (int) strpos($form, 'id="field-makeup-row-0-species"')) - (int) strpos($form, 'id="field-makeup-row-0-species"')), '<option'), 'The eight species and None.');
         $this->assertTrue(str_contains($form, 'id="field-makeup-class-help"') && str_contains($form, 'id="field-makeup-shares-help"'), 'Each has a line of help.');
+    }
+
+    public function testTheShareBoxesLineUpWhetherOrNotARowHasAVariety(): void
+    {
+        // R3-14, R3-15, D198: each part has its own grid area, so a hidden variety leaves its column empty.
+        $form = self::oneLine($this->send('GET', '/plants/new', $this->grower)->body());
+        $this->assertTrue(str_contains($form, '<div class="makeup-row__part makeup-row__species"> <label for="field-makeup-row-0-species">'));
+        $this->assertTrue(str_contains($form, '<div class="makeup-row__part makeup-row__percent"> <label for="field-makeup-row-0-percent">'));
+
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $this->assertTrue(str_contains($css, 'grid-template-areas: "species variety share";'));
+        foreach (['species' => 'species', 'variety' => 'variety', 'percent' => 'share'] as $part => $area) {
+            $this->assertTrue(str_contains($css, ".makeup-row__{$part} {\n    grid-area: {$area};"), $part);
+        }
+        // On a phone the species and the share are on one line, the variety under them.
+        $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
+        $this->assertTrue((bool) preg_match('#\.makeup-row \{\s*grid-template-columns: [^;]+;\s*grid-template-areas:\s*"species share"\s*"variety variety";#', $phone));
+    }
+
+    public function testARunningTotalStandsUnderTheShareRows(): void
+    {
+        // R3-16, D198: hidden until makeup-total.js fills it, so it never shows a stale sum without JavaScript.
+        $form = self::oneLine($this->send('GET', '/plants/new', $this->grower)->body());
+        $this->assertTrue(str_contains($form, '<p class="makeup-total" id="field-makeup-total" role="status" hidden></p>'));
+        $this->assertSame(PlantMakeupService::MIN_ROWS, substr_count($form, 'data-makeup-share'));
+        $this->assertTrue(str_contains($form, 'src="/assets/js/makeup-total.js'));
+
+        // The script reads a share as the server does, and says when the total is short of or over 100.
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/makeup-total.js');
+        $this->assertTrue(str_contains($script, '/^\d{1,3}(\.\d{1,2})?$/'));
+        $this->assertTrue(str_contains($script, "'makeup-total--over'") && str_contains($script, "'makeup-total--short'"));
     }
 
     public function testAPlantIsAddedWithItsMakeupThroughTheForm(): void
