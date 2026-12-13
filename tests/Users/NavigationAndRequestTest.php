@@ -34,6 +34,25 @@ final class NavigationAndRequestTest extends TestCase
         $this->assertSame(['/', '/mine', '/reviews', '/admin'], array_keys(Navigation::visibleItems(self::MENU, self::user(Role::Admin))));
     }
 
+    public function testACountWithWordsSaysWhatEachNumberIs(): void
+    {
+        // "Suggestions" holds two kinds of thing waiting; each number says which (D190).
+        $menu = [['path' => '/s', 'label' => 'Suggestions', 'show' => 'signed_in', 'count' => ['open' => 'to decide', 'done' => 'decided']]];
+        $label = static fn (int $open, int $done): string => Navigation::visibleItems(
+            $menu,
+            self::user(Role::Grower),
+            ['open' => fn (): int => $open, 'done' => fn (): int => $done]
+        )['/s']['label'];
+
+        $this->assertSame('Suggestions (1 to decide)', $label(1, 0));
+        $this->assertSame('Suggestions (2 decided)', $label(0, 2));
+        $this->assertSame('Suggestions (1 to decide, 2 decided)', $label(1, 2));
+        $this->assertSame('Suggestions', $label(0, 0), 'Nothing waiting: the plain label.');
+
+        $both = Navigation::visibleItems($menu, self::user(Role::Grower), ['open' => fn (): int => 1, 'done' => fn (): int => 2]);
+        $this->assertSame(3, $both['/s']['waiting'], 'The member\'s name shows them added up.');
+    }
+
     public function testNextPathMustStayInsideTheSite(): void
     {
         $next = static fn (string $value): string => (new Request('GET', '/sign-in', ['next' => $value]))->safeNextPath('/');

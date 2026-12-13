@@ -19,6 +19,7 @@ use SarrSelectReg\Tests\Crosses\ControllerTestCase;
  *  - one main heading, and no heading level jumped over on the way down;
  *  - a text for every picture (an empty one marks a decoration);
  *  - a label for every form field, and a name for every link and button;
+ *  - a name for every column heading of a table (axe's empty-table-header);
  *  - no id used twice (a label finds its field by id).
  *
  * The pages are the real templates, drawn for a visitor, a grower, a
@@ -52,7 +53,11 @@ final class AccessibilityTest extends ControllerTestCase
      * Pages of suggested corrections (D162), for a member who cannot edit the records: the form and
      * the suggestion they made in setUp(). Its creator ($grower) and a Moderator see it with the forms to decide.
      */
-    private const SUGGESTER_PAGES = ['/corrections/new?kind=plant&id=1', '/corrections/new?kind=growout&id=1', '/corrections/1', '/my/suggestions'];
+    private const SUGGESTER_PAGES = [
+        '/corrections/new?kind=plant&id=1', '/corrections/new?kind=growout&id=1', '/corrections/1', '/my/suggestions',
+        // The member who asked for a stage in setUp(): their open request in the table of My requests.
+        '/my/requests', '/plants/SARR-000002', '/requests/1',
+    ];
 
     private const MODERATOR_PAGES = [
         '/reviews', '/plants/SARR-000001/icps', '/plants/SARR-000001', '/growouts/GO-000001', '/corrections/1', '/my/suggestions',
@@ -84,6 +89,11 @@ final class AccessibilityTest extends ControllerTestCase
             'entity_type' => 'grower_copy', 'entity_id' => 1, 'file_name' => md5('photo'), 'width' => 800, 'height' => 600,
             'is_public' => 1, 'view_count' => 0, 'uploaded_by' => $this->grower->id, 'created_at' => '2020-01-01 00:00:00',
         ]);
+        // An open stage request, so the Reviews queue and My requests draw their tables (D190): a second plant
+        // of $grower's, made a Select with a clone name, asked for Cultivar by $otherGrower.
+        $select = $this->app()->plantService()->pickOut($this->grower, $this->growout->id, ['name' => 'Tall One', 'clone_name' => 'Tall One'], []);
+        $this->app()->plantStageService()->change($this->admin, $select->id, 'select', 'Set up for the test');
+        $this->app()->stageRequestService()->ask($this->otherGrower, $select->id, 'Grown widely.', '');
         // A suggested correction to the plant, by a member who cannot edit it, so its page and the lists have a row.
         $this->app()->correctionService()->suggest(
             $this->otherGrower, CorrectionTarget::Plant, $plant->id, 'name', 'Big Red Sunset', 'The label on the pot says so.'
@@ -136,6 +146,34 @@ final class AccessibilityTest extends ControllerTestCase
         foreach ($headings as $heading) {
             $this->assertTrue(trim($heading->textContent) !== '', 'A screen reader names every column; the last one is "Actions".');
         }
+    }
+
+    public function testTheReviewQueueNamesEveryColumnWhileARequestIsOpen(): void
+    {
+        $page = HTMLDocument::createFromString($this->send('GET', '/reviews', $this->moderator)->body(), LIBXML_NOERROR);
+
+        $this->assertTrue(str_contains((string) $page->querySelector('main')?->textContent, 'Request 1'), 'The request from setUp() is listed.');
+        $last = $page->querySelector('main table th:last-child');
+        $this->assertSame('Notes', trim((string) $last?->textContent), 'The last column is named for a screen reader only.');
+    }
+
+    public function testThePhonesMenuButtonComesBeforeWhatItOpens(): void
+    {
+        // On a phone the header is one row, the site's name and "Menu"; the button opens the tools and the
+        // main menu (D190). Before them in the page, so the Tab key goes on into what it opened.
+        $page = HTMLDocument::createFromString($this->send('GET', '/about', $this->grower)->body(), LIBXML_NOERROR);
+
+        $button = $page->querySelector('[data-menu-toggle]');
+        $this->assertSame('header-tools main-nav', $button?->getAttribute('aria-controls'));
+        $tools = $page->getElementById('header-tools');
+        $this->assertTrue($tools !== null && $tools->querySelector('[data-account-menu]') !== null, 'The member\'s menu is in the panel.');
+        $this->assertTrue($tools->querySelector('[data-theme-toggle]') !== null, 'So is the theme button.');
+        $this->assertTrue(
+            ($button->compareDocumentPosition($tools) & \Dom\Node::DOCUMENT_POSITION_FOLLOWING) !== 0,
+            'The button comes first.'
+        );
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/menu.js');
+        $this->assertTrue(str_contains($script, "getAttribute('aria-controls') || '').split("), 'menu.js opens every part it names.');
     }
 
     public function testTheSkipLinkIsTheFirstLinkAndLeadsToTheMainPart(): void
@@ -231,6 +269,9 @@ final class AccessibilityTest extends ControllerTestCase
         }
         foreach ($page->querySelectorAll('a[href], button, summary') as $control) {
             $this->assertTrue(self::nameOf($control) !== '', "$where: a link or button without a name: " . self::describe($control));
+        }
+        foreach ($page->querySelectorAll('th') as $heading) {
+            $this->assertTrue(trim($heading->textContent) !== '', "$where: a column heading without a name.");
         }
         foreach ($page->querySelectorAll('iframe, [tabindex]') as $element) {
             $this->assertTrue((int) $element->getAttribute('tabindex') <= 0, "$where: a tabindex above 0 changes the order of the Tab key.");

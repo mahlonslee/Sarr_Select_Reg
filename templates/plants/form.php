@@ -107,7 +107,7 @@ if ($plant !== null) {
                 </label>
                 <?= $this->partial('partials/form-field', [
                     'name' => 'pod_parent', 'label' => 'Pod parent (seed parent)', 'value' => (string) ($old['pod_parent'] ?? ''),
-                    'help' => 'Type its name as you know it, or "unknown". Leave empty if the box above is ticked.',
+                    'help' => 'Its name as you know it, or "unknown". Empty if the box above is ticked.',
                     'error' => $errors['pod_parent'] ?? null, 'maxlength' => ParentName::MAX_LENGTH,
                 ]) ?>
                 <?= $this->partial('partials/form-field', [
@@ -135,7 +135,7 @@ if ($plant !== null) {
                     I grow this plant
                 </label>
                 <div class="form-field__help">
-                    Ticked, the plant is added to your collection. Untick it for a plant you are recording but do not hold.
+                    Ticked, it is added to your collection; untick it for a plant you do not hold.
                 </div>
             </div>
         <?php endif; ?>

@@ -29,10 +29,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
     <div class="form-field<?= $classError !== null ? ' has-error' : '' ?>">
         <label for="field-makeup-class">Hybrid class</label>
         <div class="form-field__help" id="field-makeup-class-help">
-            Pure Species: one species only. Primary Hybrid: made from two species only, in any proportion;
-            (flava × leucophylla) × leucophylla is still a primary hybrid (× moorei), at 75% leucophylla and
-            25% flava. Complex Hybrid: three or more species. Choose what you know it to be; it is not worked
-            out from the shares below.
+            Pure Species: one species; Primary Hybrid: two; Complex Hybrid: three or more.
         </div>
         <select id="field-makeup-class" name="makeup[class]"
                 aria-describedby="field-makeup-class-help<?= $classError !== null ? ' field-makeup-class-error' : '' ?>"
@@ -45,15 +42,28 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
         <?php if ($classError !== null): ?>
             <div class="form-field__error" id="field-makeup-class-error"><?= $this->e($classError) ?></div>
         <?php endif; ?>
+        <details class="form-help-more">
+            <summary>More about makeup</summary>
+            <div class="form-field__help">
+                <p>
+                    Pure Species: one species only. Primary Hybrid: made from two species only, in any proportion;
+                    (flava × leucophylla) × leucophylla is still a primary hybrid (× moorei), at 75% leucophylla and
+                    25% flava. Complex Hybrid: three or more species. Choose what you know it to be; it is not
+                    worked out from the shares below.
+                </p>
+                <p>
+                    Shares: 100 for a pure species; 50 and 50 for a first cross of two species; 75 and 25 for a
+                    backcross such as (flava × leucophylla) × leucophylla. Decimals are fine (12.5). The shares may add
+                    up to less than 100, and the rest then shows as "Unknown"; they cannot add up to more.
+                </p>
+            </div>
+        </details>
     </div>
 
     <fieldset class="form-field form-field__group<?= $totalError !== null ? ' has-error' : '' ?>">
         <legend>Species shares, in percent</legend>
         <div class="form-field__help" id="field-makeup-shares-help">
-            How much of the plant is each species, as far as you know: 100 for a pure species; 50 and 50 for a first
-            cross of two species; 75 and 25 for a backcross such as (flava × leucophylla) × leucophylla. Leave a box
-            empty for none. Decimals are fine (12.5). The shares may add up to less than 100, and the rest
-            then shows as "Unknown"; they cannot add up to more.
+            Each species' share, as far as you know; leave a box empty for none.
         </div>
         <div class="makeup-shares">
             <?php foreach ($species as $one): ?>

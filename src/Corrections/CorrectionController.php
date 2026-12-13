@@ -135,7 +135,7 @@ final class CorrectionController extends Controller
     }
 
     /**
-     * "My suggestions": what the member suggested and what became of it, and
+     * "Suggestions": what the member suggested and what became of it, and
      * the suggestions about records they added. Opening it starts the menu's
      * count again (D162 (7a)).
      *
@@ -155,7 +155,7 @@ final class CorrectionController extends Controller
             'forMyRecords'     => $reader->forMyRecords($user),
             'openForMyRecords' => $reader->openForMyRecords($user),
             'decidedSinceSeen' => $decidedSinceSeen,
-        ], 'My suggestions');
+        ], 'Suggestions');
         $service->markSeen($user);
 
         return $page;

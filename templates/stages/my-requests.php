@@ -20,7 +20,7 @@
     <?php if ($requests === []): ?>
         <p class="muted">You have not made a request yet.</p>
     <?php else: ?>
-        <?= $this->partial('partials/request-table', ['requests' => $requests, 'showPlant' => true]) ?>
+        <?= $this->partial('partials/request-table', ['requests' => $requests, 'showPlant' => true, 'showBy' => false]) ?>
         <?= $this->partial('partials/pagination', ['pagination' => $pagination, 'path' => '/my/requests', 'query' => []]) ?>
     <?php endif; ?>
 </section>

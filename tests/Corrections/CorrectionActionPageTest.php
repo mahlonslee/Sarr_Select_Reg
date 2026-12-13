@@ -153,19 +153,20 @@ final class CorrectionActionPageTest extends CorrectionTestCase
         $made = $this->suggestName();
 
         $this->assertTrue(str_contains($menu($this->moderator), '>Reviews (1)</a>'), 'The queue counts open suggestions.');
-        $this->assertTrue(str_contains($menu($this->grower), '>My suggestions (1)</a>'), 'One open about a record the creator added.');
-        $this->assertTrue(str_contains($menu($this->otherGrower), '>My suggestions</a>'), 'Nothing decided yet.');
-        $this->assertFalse(str_contains($menu(null), 'My suggestions'));
+        // "Suggestions", with what each number is (D190): one waits for the creator to decide it.
+        $this->assertTrue(str_contains($menu($this->grower), '>Suggestions (1 to decide)</a>'), 'One open about a record the creator added.');
+        $this->assertTrue(str_contains($menu($this->otherGrower), '>Suggestions</a>'), 'Nothing decided yet.');
+        $this->assertFalse(str_contains($menu(null), '/my/suggestions'));
 
         $this->corrections->acceptAlreadyDone($this->grower, $made->id);
-        $this->assertTrue(str_contains($menu($this->grower), '>My suggestions</a>'));
+        $this->assertTrue(str_contains($menu($this->grower), '>Suggestions</a>'));
         $this->assertTrue(str_contains($menu($this->moderator), '>Reviews</a>'));
-        $this->assertTrue(str_contains($menu($this->otherGrower), '>My suggestions (1)</a>'), 'Decided since they last looked.');
+        $this->assertTrue(str_contains($menu($this->otherGrower), '>Suggestions (1 decided)</a>'), 'Decided since they last looked.');
 
-        // Opening "My suggestions" starts the count again.
+        // Opening "Suggestions" starts the count again.
         $page = $this->send('GET', '/my/suggestions', $this->otherGrower)->body();
         $this->assertTrue(str_contains($page, '1 suggestion was decided since you last looked.'));
-        $this->assertTrue(str_contains($menu($this->otherGrower), '>My suggestions</a>'));
+        $this->assertTrue(str_contains($menu($this->otherGrower), '>Suggestions</a>'));
     }
 
     public function testMySuggestionsListsTheMembersOwnAndThoseAboutTheirRecords(): void

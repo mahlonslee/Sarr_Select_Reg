@@ -44,7 +44,7 @@ $noteBox = function (string $form, string $label, string $help, bool $required) 
 ?>
 <?php /* The list it was opened from, then this page (W3-31): a Moderator deciding it comes from Reviews. */ ?>
 <?= $this->partial('partials/breadcrumb', ['crumbs' => [
-    $asModerator ? ['label' => 'Reviews', 'path' => '/reviews'] : ['label' => 'My suggestions', 'path' => '/my/suggestions'],
+    $asModerator ? ['label' => 'Reviews', 'path' => '/reviews'] : ['label' => 'Suggestions', 'path' => '/my/suggestions'],
     ['label' => 'Suggestion ' . $suggestion->id],
 ]]) ?>
 <h1>Suggested correction <?= $this->e((string) $suggestion->id) ?>: <?= $this->e($record->code()) ?></h1>
@@ -131,7 +131,7 @@ $noteBox = function (string $form, string $label, string $help, bool $required) 
             <?php endif; ?>
         </p>
 
-        <h3>Make this change</h3>
+        <h3>Accept it</h3>
         <p>
             <a class="btn" href="<?= $this->e($this->url($record->target->editPathOf($record->id), ['suggestion' => $suggestion->id])) ?>">Make this change</a>
             <span class="muted">Opens the record's own edit form, where every check of the record applies.</span>
