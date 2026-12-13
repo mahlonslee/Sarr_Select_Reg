@@ -20,9 +20,9 @@ use SarrSelectReg\Users\User;
  * - What this person may do: canSee(), canWriteOnCopy(), canWriteOnGrowout(),
  *   canEdit(), needsReason(), canStrike().
  * - The lists, each leaving out what the viewer may not read: visibleTo(),
- *   and the newest LATEST of a plant, of a grower copy and of a Growout
- *   (latestForPlant(), latestForCopy(), latestForGrowout(), each with its
- *   "Show more", D128).
+ *   the newest PLANT_LATEST of a plant (latestForPlant()), and the newest
+ *   LATEST of a grower copy and of a Growout (latestForCopy(),
+ *   latestForGrowout()), each with its "Show more" (D128).
  *
  * The actions that change something (add, update, change the label, strike
  * out) are in ReportService. It is given this class and asks it the same
@@ -36,8 +36,15 @@ use SarrSelectReg\Users\User;
  */
 final class ReportReader
 {
-    /** How many reports a plant's, grower copy's or Growout's page lists at first, and adds with each "Show more" (D128). */
+    /** How many reports a grower copy's or Growout's page lists at first, and adds with each "Show more" (D128). */
     public const LATEST = 10;
+
+    /**
+     * The same for a plant's page, which gathers the reports of every grower
+     * who holds it: a popular plant's would fill several screens, so it
+     * starts shorter (D189, R2-6 b).
+     */
+    public const PLANT_LATEST = 3;
 
     public function __construct(
         private readonly ReportRepository $reports,
@@ -130,8 +137,8 @@ final class ReportReader
 
     /**
      * The newest reports about a plant (those of its grower copies) that this
-     * viewer may read, as visibleTo() gives them: LATEST of them, and LATEST
-     * more for each further batch asked for.
+     * viewer may read, as visibleTo() gives them: PLANT_LATEST of them, and
+     * PLANT_LATEST more for each further batch asked for.
      *
      * @param int $batches how many batches to show (ShowMore::batchesFrom())
      * @return array{items: list<array<string, mixed>>, more: ShowMore}
@@ -139,7 +146,7 @@ final class ReportReader
     public function latestForPlant(?User $viewer, int $plantId, int $batches = 1): array
     {
         [$viewerId, $moderates] = [$viewer?->id, $viewer !== null && $viewer->canModerate()];
-        $more = new ShowMore('reports', self::LATEST, $batches, $this->reports->countForPlant($plantId, $viewerId, $moderates));
+        $more = new ShowMore('reports', self::PLANT_LATEST, $batches, $this->reports->countForPlant($plantId, $viewerId, $moderates));
 
         return [
             'items' => $this->visibleTo($viewer, $this->reports->latestForPlant($plantId, $viewerId, $moderates, $more->limit())),

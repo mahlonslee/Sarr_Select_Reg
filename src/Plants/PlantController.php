@@ -72,6 +72,7 @@ final class PlantController extends Controller
                 array_map(static fn (Plant $plant): array => $plant->parentPlantIds(), $found['rows'])
             )),
             'makeups'     => $found['makeups'],
+            'makeupColumn' => $found['makeupColumn'],
             'traits'      => $found['traits'],
             'pagination'  => $found['pagination'],
             'filter'      => $filter,

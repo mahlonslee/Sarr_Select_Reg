@@ -1,7 +1,7 @@
 <?php
 /**
  * The signed-in member's own menu, opened from their name in the header (D185): My account,
- * then the 'account' items of config/navigation.php (My collection, My requests, My suggestions).
+ * then the 'account' items of config/navigation.php (My collection, My requests, Suggestions).
  *
  * A <details> list, so it opens and closes without JavaScript; menu.js only closes it on a
  * click elsewhere or the Escape key. The number waiting in it is also on the name, so it

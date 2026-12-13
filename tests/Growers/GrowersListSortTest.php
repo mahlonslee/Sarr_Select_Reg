@@ -131,7 +131,7 @@ final class GrowersListSortTest extends GrowersTestCase
         $this->assertTrue(str_contains($body, 'href="/growers?sort=-holdings%2Cname">Plants held</a>'));
         $this->assertTrue(str_contains($body, 'href="/growers?sort=zone%2Cname">Growing zone</a>'));
         $this->assertSame(8, substr_count($body, '<th class="table__sortable"'), 'Every column is sortable.');
-        $this->assertTrue(str_contains($body, 'By name. Click a column heading to sort by it, and again to reverse it.'));
+        $this->assertTrue((bool) preg_match('#By name\.\s*<span class="sort-line__hint">Click a column heading to sort by it, and again to reverse it\.</span>#', $body));
 
         $body = $this->page(['sort' => '-reports,joined']);
         $this->assertTrue(str_contains($body, 'aria-sort="descending"'));
@@ -141,6 +141,22 @@ final class GrowersListSortTest extends GrowersTestCase
         $this->assertTrue(str_contains($body, '<a href="/growers">By name</a>'));
     }
 
+    public function testAPhoneSortsWithASortByDropdown(): void
+    {
+        // D187, as the Plants list (D180): the headings are hidden on a phone (.table--sort-select), the dropdown sorts.
+        $body = $this->page(['q' => 'b', 'sort' => '-joined']);
+        $form = substr($body, (int) strpos($body, '<form method="get" action="/growers" class="sort-select">'));
+        $form = substr($form, 0, (int) strpos($form, '</form>'));
+
+        $this->assertTrue(str_contains($form, '<input type="hidden" name="q" value="b">'), 'It keeps the search.');
+        $this->assertTrue(str_contains($form, '<label for="growers-sort">Sort by</label>'));
+        $this->assertSame(16, substr_count($form, '<option '), 'Eight columns, each way round.');
+        $this->assertTrue(str_contains($form, '<option value="-joined" selected>Joined (newest first)</option>'));
+        $this->assertSame(1, substr_count($form, ' selected>'));
+        // The list's own order selects Name (A to Z).
+        $this->assertTrue(str_contains($this->page([]), '<option value="name" selected>Name (A to Z)</option>'));
+    }
+
     public function testTheSortStaysWithTheSearchTheFormAndThePages(): void
     {
         $body = $this->page(['sort' => '-joined', 'q' => 'b']);
@@ -148,7 +164,7 @@ final class GrowersListSortTest extends GrowersTestCase
         $this->assertTrue(str_contains($body, '<input type="hidden" name="sort" value="-joined">'));
         $this->assertTrue(str_contains($body, '<a href="/growers?sort=-joined">Show all</a>'));
         $this->assertTrue(str_contains($body, '<a href="/growers?q=b">By name</a>'));
-        $this->assertFalse(str_contains($this->page([]), 'name="sort"'), 'The default order adds nothing to the form.');
+        $this->assertFalse(str_contains($this->page([]), '<input type="hidden" name="sort"'), 'The default order adds nothing to the forms.');
 
         $shared = $this->plant('Shared again');
         foreach (range(1, GrowerReader::PER_PAGE) as $number) {

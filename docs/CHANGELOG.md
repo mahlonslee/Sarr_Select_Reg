@@ -3,11 +3,39 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
-## 2026-12-13 — "How to reach an Admin" setting (D187)
+## 2026-12-13 — "How to reach an Admin" setting (D192)
 
 - A new setting on Admin > Settings, "How to reach an Admin" (group "Reaching an Admin"), shown on
   the Privacy page. Plain text up to 300 characters; the default names no address. No migration.
 - Tests: `SettingTest` (its number, limits and default), `PrivacyPageTest`.
+## 2026-12-13 — Wave 5: the second browser review's fixes (D187 to D190), and breadcrumbs (D191)
+
+The 18 accepted findings of the second review (`agent-reports/2026-12-13-review2.md`; plan
+section 9) and the four the owner left to its recommendation, in four batches side by side,
+pull requests 25, 26, 27 and 29. No migration.
+
+- **Lists and Home (X1, D187).** The Plants list fits a desktop page (the Makeup column is left
+  out when empty on the page, the stage pill may wrap, "Added" reads "Dec 2026"); Home's
+  "Newest growouts" are blocks on a phone; the Crosses and Growers lists have the "Sort by"
+  dropdown on a phone.
+- **Record pages and My collection on a phone (X2, D188).** The tables of the cross pages, a
+  Growout, a grower's page and My collection show one block per row; My collection's "My
+  record" is on each block's first line. Growout counts have thousands separators. Every page
+  of a collection record has the same breadcrumb, starting from My collection for its holder.
+- **A plant's page (X3, D189).** Six photos and three reports, then "Show more"; a report's
+  photos in one row; **the Stage card under Origin** (this changes D159's order); the stage
+  history in blocks on a phone; "name hidden" in the report lines; one line of counts on the
+  Collections card.
+- **Header, requests, reviews and forms (X4, D190).** One header row on a phone, the rest in
+  the Menu panel. The menu item "Suggestions", with "(1 to decide)". New wording when a stage
+  is asked for below Select. Add a plant's help in one line each, the rest under "More about
+  names / makeup / traits" (the short lines are drafts for the owner). No empty table
+  headings; no Note column in the Reviews queue; no "By" on My requests; "Accept it".
+- **Breadcrumbs (wave 4b V7, pull request 22, D191).** One partial for every page's breadcrumb,
+  with no trailing "›". Built as "D186", a number the Privacy page also had; D191 since this
+  wrap-up.
+
+Reports: `agent-reports/2026-12-13-wave5-X1.md` to `-X4.md`, `-wave4-V7.md`.
 
 ## 2026-12-13 — Privacy page, account retention, closing an account (D186)
 

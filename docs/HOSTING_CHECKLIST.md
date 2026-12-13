@@ -320,7 +320,7 @@ approved; each needs the owner's decision and an estimate.
 
 Also undecided and worth a thought before launch, though no plan lists them: who else holds
 an Admin account in case the owner cannot sign in, and how members report a problem. How to
-reach an Admin is the setting "How to reach an Admin" (Admin > Settings, D187), shown on the
+reach an Admin is the setting "How to reach an Admin" (Admin > Settings, D192), shown on the
 Privacy page; **put the real way there before launch** (its default only says to ask a
 Moderator or Admin). The Privacy page itself is built (`/privacy`, D186); once the host is
 chosen, add what its own logs keep to the page's first section.

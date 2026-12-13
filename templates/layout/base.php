@@ -39,9 +39,14 @@ use SarrSelectReg\Pages\Navigation;
 <!-- The first thing the Tab key reaches: past the header and menu, straight to the page. -->
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
+    <?php /* On a phone the header is one row, the site's name and "Menu"; the button opens a panel with
+             the tools (theme, the member's menu, Sign out) and the main menu under it (D190). A
+             wider screen shows everything and hides the button (site.css, sections 3 and 5). */ ?>
     <div class="site-header__inner">
         <a class="site-header__brand" href="<?= $this->e($this->url('/')) ?>"><?= $this->e($siteName) ?></a>
-        <div class="site-header__tools">
+        <button type="button" class="btn btn--header site-header__menu-button"
+                data-menu-toggle aria-controls="header-tools main-nav" aria-expanded="false">Menu</button>
+        <div id="header-tools" class="site-header__tools">
             <button type="button" class="btn btn--header" data-theme-toggle>Light</button>
             <?php if ($currentUser !== null): ?>
                 <?= $this->partial('layout/account-menu', [
@@ -55,8 +60,6 @@ use SarrSelectReg\Pages\Navigation;
             <?php else: ?>
                 <a class="btn btn--header" href="<?= $this->e($this->url('/sign-in')) ?>">Sign in</a>
             <?php endif; ?>
-            <button type="button" class="btn btn--header site-header__menu-button"
-                    data-menu-toggle aria-controls="main-nav" aria-expanded="false">Menu</button>
         </div>
     </div>
     <nav id="main-nav" class="main-nav" aria-label="Main menu">

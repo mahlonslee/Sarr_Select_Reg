@@ -11,7 +11,9 @@
  * Every count is written with a thousands separator (Core\Text::number()), and
  * each total in the registry card is a link to its list (D180). On a phone,
  * "Newest and featured" shows its first rows and a "Show more" link; a wider
- * screen shows them all (D180, see $newestMore).
+ * screen shows them all (D180, see $newestMore). "Newest growouts" is a table on
+ * a wider screen and one block per Growout on a phone, as the lists are
+ * (.list-blocks, D181, D187).
  *
  * @var \SarrSelectReg\Core\View $this
  * @var string                   $siteName
@@ -128,7 +130,8 @@ use SarrSelectReg\Core\Text;
         <p class="muted">No growout yet.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php // On a phone each cell names its column (data-label), since the headings are hidden there. ?>
+            <table class="table list-blocks list-blocks--thumb home-growouts">
                 <thead>
                 <tr><th class="table__thumb"><span class="visually-hidden">Photo</span></th><th>ID</th><th>Grower</th><th>Sown</th><th>Added</th></tr>
                 </thead>
@@ -136,10 +139,10 @@ use SarrSelectReg\Core\Text;
                 <?php foreach ($newestGrowouts as $growout): ?>
                     <tr>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $growoutThumbs[$growout->id] ?? null]) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a></td>
-                        <td><?= $this->partial('partials/grower-name', ['id' => $growout->growerUserId, 'name' => $growout->grower()]) ?></td>
-                        <td class="nowrap"><?= $this->e($growout->sownDate->format()) ?></td>
-                        <td class="nowrap"><?= $this->e($this->localDate($growout->createdAt)) ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a></td>
+                        <td data-label="Grower"><?= $this->partial('partials/grower-name', ['id' => $growout->growerUserId, 'name' => $growout->grower()]) ?></td>
+                        <td class="nowrap" data-label="Sown"><?= $this->e($growout->sownDate->format()) ?></td>
+                        <td class="nowrap" data-label="Added"><?= $this->e($this->localDate($growout->createdAt)) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

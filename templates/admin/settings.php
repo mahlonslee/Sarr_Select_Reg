@@ -54,7 +54,7 @@ $groups = [
     ],
     [
         'title'    => 'Reaching an Admin',
-        'intro'    => 'How a member or visitor can reach the site\'s Admins, for example to ask for an account to be closed (D187).',
+        'intro'    => 'How a member or visitor can reach the site\'s Admins, for example to ask for an account to be closed (D192).',
         'settings' => [Setting::AdminContact],
     ],
 ];

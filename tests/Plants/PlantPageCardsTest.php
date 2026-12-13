@@ -35,15 +35,16 @@ final class PlantPageCardsTest extends ControllerTestCase
 
     // ---- The order of the page ----------------------------------------------
 
-    public function testTheCardsComeInTheOrderOfTheMockUp(): void
+    public function testTheCardsComeInTheirOrder(): void
     {
         $this->makeField(RecordType::Plant, 'Bench', 'short_text');
         $this->saveCustom(['bench' => 'north-seven']);
         $page = $this->send('GET', self::PAGE, $this->moderator)->body();
 
         $marks = [
-            'class="card plant-header"', '<h2>Identity</h2>', '<h2>Origin</h2>', '<h2>More details</h2>',
-            '<h2>Photos</h2>', '<h2>Notes and grow reports</h2>', '<h2>Collections</h2>', '<h2>Evidence</h2>', '<h2>Stage</h2>', '<h2>Moderator tools</h2>', 'class="record-foot"',
+            // Stage under Origin (D189, R2-6 c), not last as in the mock-up.
+            'class="card plant-header"', '<h2>Identity</h2>', '<h2>Origin</h2>', '<h2>Stage</h2>', '<h2>More details</h2>',
+            '<h2>Photos</h2>', '<h2>Notes and grow reports</h2>', '<h2>Collections</h2>', '<h2>Evidence</h2>', '<h2>Moderator tools</h2>', 'class="record-foot"',
         ];
         $last = -1;
         foreach ($marks as $mark) {
@@ -245,6 +246,21 @@ final class PlantPageCardsTest extends ControllerTestCase
         foreach ([$this->moderator, $this->admin] as $viewer) {
             $this->assertTrue(str_contains(self::foot($this->send('GET', self::PAGE, $viewer)->body()), 'History of changes'));
         }
+    }
+
+    // ---- The Stage card (D189) ------------------------------------------------
+
+    public function testTheStageHistoryIsAListInBlocksOnAPhone(): void
+    {
+        $this->app()->plantStageService()->change($this->grower, $this->picked->id, 'candidate', 'Darkest veining in the batch');
+        $stage = self::card($this->send('GET', self::PAGE)->body(), 'Stage');
+
+        // .list-blocks (D181): the date, From and To share a line, each value after its column's name.
+        $this->assertTrue(str_contains($stage, '<table class="table list-blocks">'), 'The shared phone layout, no rules of its own.');
+        $this->assertTrue(str_contains($stage, '<td class="list-blocks__count" data-label="From">Individual Plant Record</td>'));
+        $this->assertTrue(str_contains($stage, 'data-label="To">Candidate</td>'));
+        $this->assertTrue(str_contains($stage, '<td data-label="By">Gus Grower</td>'));
+        $this->assertTrue(str_contains($stage, 'Darkest veining in the batch'));
     }
 
     // ---- Helpers -------------------------------------------------------------

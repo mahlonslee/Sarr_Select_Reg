@@ -15,14 +15,13 @@
  * @var array<string, string>                                $errors
  * @var bool                                                 $needsReason true for a Moderator or Admin on someone else's copy (D61)
  * @var array<string, string>                                $receivedAsChoices the "Received as" choices, key => label
+ * @var \SarrSelectReg\Users\User|null                      $currentUser (shared) the signed-in member, or null
  */
 
+use SarrSelectReg\Collections\CopyBreadcrumb;
+
 ?>
-<?= $this->partial('partials/breadcrumb', ['crumbs' => [
-    ['label' => 'Plants', 'path' => '/plants'],
-    ['label' => $copy->plantCode(), 'path' => $copy->plantPath()],
-    ['label' => 'Collection record', 'path' => $copy->path()],
-]]) ?>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => CopyBreadcrumb::throughRecord($copy, $currentUser?->id)]) ?>
 <h1>Edit: <?= $this->e($copy->plantCode()) ?><?= $copy->plantName !== null ? ' · ' . $this->e($copy->plantName) : '' ?> in <?= $isHolder ? 'my collection' : $this->e($copy->holderName) . '’s collection' ?></h1>
 
 <section class="card">

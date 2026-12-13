@@ -29,7 +29,7 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>Request</th><th>Plant</th><th>Asked</th><th>For</th><th>By</th><th></th></tr>
+                    <tr><th>Request</th><th>Plant</th><th>Asked</th><th>For</th><th>By</th><th><span class="visually-hidden">Notes</span></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($requests as $item): ?>
@@ -77,7 +77,7 @@
     <?php if ($corrections === []): ?>
         <p class="muted">No suggested correction is waiting for a decision.</p>
     <?php else: ?>
-        <?= $this->partial('partials/correction-table', ['suggestions' => $corrections, 'showBy' => true]) ?>
+        <?= $this->partial('partials/correction-table', ['suggestions' => $corrections, 'showBy' => true, 'showNote' => false]) ?>
         <?= $this->partial('partials/pagination', [
             'pagination' => $correctionPagination, 'path' => '/reviews', 'param' => 'cpage', 'label' => 'Pages of suggested corrections',
             'query' => $pagination->page > 1 ? ['page' => $pagination->page] : [],

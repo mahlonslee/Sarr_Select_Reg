@@ -30,7 +30,7 @@ final class SettingTest extends TestCase
             'evidence.registered_cultivar.collections'        => 8,
             'evidence.registered_cultivar.report_growers'     => 9,
             'evidence.registered_cultivar.photos'             => 10,
-            // D187: how to reach an Admin, on the Privacy page.
+            // D192: how to reach an Admin, on the Privacy page.
             'app.admin_contact'                               => 11,
         ], array_column(
             array_map(static fn (Setting $setting): array => [$setting->value, $setting->number()], Setting::cases()),
@@ -154,6 +154,6 @@ final class SettingTest extends TestCase
         $this->assertSame(str_repeat('a', 300), Setting::AdminContact->read(str_repeat('a', 300)));
         $this->assertSame('Use at most 300 characters.', $this->refusal(Setting::AdminContact, str_repeat('a', 301)));
         $this->assertTrue(str_starts_with($this->refusal(Setting::AdminContact, ' '), 'Enter some text'));
-        $this->assertSame('Ask any Moderator or Admin of the registry.', Setting::AdminContact->builtIn(), 'No address is made up (D187).');
+        $this->assertSame('Ask any Moderator or Admin of the registry.', Setting::AdminContact->builtIn(), 'No address is made up (D192).');
     }
 }

@@ -124,7 +124,7 @@ None of this is needed while the site stays on this PC.
 | 6c | **Done 2026-12-13 (D179).** A start-up check of `proxy.trusted_addresses` | 1–2 | yes |
 | 6d | Email of any kind (address check, notices, reset links): a mail setting, a sender class, templates, tests. The texts are agreed (`EMAIL_TEXTS.md`, D186) | 10–15 | when, and a mail service |
 | 6e | Off-site backups: depends on the host chosen | 2–5 | the host |
-| 6f | Privacy page (**done 2026-12-13, D186**, with closing an account), how to reach an Admin (**done, D187**: a setting), a problem-report form, a second Admin | 1–2 | the second Admin |
+| 6f | Privacy page (**done 2026-12-13, D186**, with closing an account), how to reach an Admin (**done, D192**: a setting), a problem-report form, a second Admin | 1–2 | the second Admin |
 
 ## 7. Decisions to confirm (no building; the owner reads)
 

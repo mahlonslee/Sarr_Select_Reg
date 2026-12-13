@@ -30,7 +30,7 @@ return [
         // Admin > Settings: this is the default.
         'name' => 'Sarracenia Selection & Registry',
 
-        // How a member or visitor reaches the Admins, shown on the Privacy page (D187).
+        // How a member or visitor reaches the Admins, shown on the Privacy page (D192).
         // Plain text, not empty, at most 300 characters; public. Admin > Settings: this is the default.
         'admin_contact' => 'Ask any Moderator or Admin of the registry.',
 

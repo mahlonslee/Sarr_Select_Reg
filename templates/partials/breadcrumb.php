@@ -1,7 +1,7 @@
 <?php
 /**
  * The breadcrumb line above a page's heading: the pages that lead to this
- * one, separated by "›" (W3-18, DECISIONS D186). Nothing follows the last
+ * one, separated by "›" (W3-18, DECISIONS D191). Nothing follows the last
  * item. An item with no path is the page itself, marked aria-current; most
  * pages leave it out and let the heading below name the page.
  *

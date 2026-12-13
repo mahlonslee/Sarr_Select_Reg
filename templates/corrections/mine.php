@@ -1,6 +1,6 @@
 <?php
 /**
- * My suggestions: the corrections the member suggested and what became of
+ * Suggestions: the corrections the member suggested and what became of
  * each, then the suggestions about records they added (D162 (7a)). The site
  * sends no email (D93), so this page is where a decision is read; opening it
  * starts the menu's count again.
@@ -13,7 +13,7 @@
  */
 $plural = static fn (int $n, string $one, string $many): string => $n . ' ' . ($n === 1 ? $one : $many);
 ?>
-<h1>My suggestions</h1>
+<h1>Suggestions</h1>
 <p class="muted">
     The corrections you suggested to records you cannot edit, and the suggestions other members made about records
     you added. To suggest one, open a plant, cross or growout and choose "Suggest a correction" at the foot of its page.

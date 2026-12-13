@@ -8,6 +8,8 @@
  * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var array<int, \SarrSelectReg\Photos\Photo>           $thumbs plant id => its main photo, for the plants that have one
  */
+
+use SarrSelectReg\Core\Text;
 ?>
 <h1>My collection</h1>
 <p class="muted">
@@ -21,7 +23,11 @@
         <p class="muted">Nothing here yet.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php
+            // .list-blocks: on a phone each plant is a block (R2-8, D188). "My record", what a member
+            // opens this page for, is the block's main link, on its first line beside the plant's ID.
+            ?>
+            <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr><th class="table__thumb"><span class="visually-hidden">Photo</span></th><th>Plant</th><th>Name</th><th>Stage</th><th>Status</th><th>Acquired</th><th>Clones listed</th><th><span class="visually-hidden">Actions</span></th></tr>
                 </thead>
@@ -29,13 +35,21 @@
                 <?php foreach ($copies as $copy): ?>
                     <tr<?= $copy->isGrowing() ? '' : ' class="is-retired"' ?>>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $thumbs[$copy->plantId] ?? null]) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($copy->plantPath())) ?>"><?= $this->e($copy->plantCode()) ?></a></td>
-                        <td><?= $copy->plantName !== null ? $this->e($copy->plantName) : '<span class="muted">—</span>' ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($copy->plantPath())) ?>"><?= $this->e($copy->plantCode()) ?></a></td>
+                        <td<?= $copy->plantName === null ? ' class="list-blocks__empty"' : '' ?>><?= $copy->plantName !== null ? $this->e($copy->plantName) : '<span class="muted">—</span>' ?></td>
                         <td><span class="stage-pill stage-pill--<?= $copy->plantStage->rank() ?>"><?= $this->e($copy->plantStage->label()) ?></span></td>
                         <td><?= $copy->isGrowing() ? 'Growing' : 'No longer held, ' . $this->e($copy->endedDate->format()) ?></td>
-                        <td class="nowrap"><?= $copy->acquiredDate !== null ? $this->e($copy->acquiredDate->format()) : '<span class="muted">—</span>' ?></td>
-                        <td><?= $copy->growingClones > 0 ? $this->e((string) $copy->growingClones) : '<span class="muted">—</span>' ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($copy->path())) ?>">My record</a></td>
+                        <?php if ($copy->acquiredDate !== null): ?>
+                            <td class="nowrap list-blocks__count" data-label="Acquired"><?= $this->e($copy->acquiredDate->format()) ?></td>
+                        <?php else: ?>
+                            <td class="list-blocks__empty"><span class="muted">—</span></td>
+                        <?php endif; ?>
+                        <?php if ($copy->growingClones > 0): ?>
+                            <td class="list-blocks__count" data-label="Clones listed"><?= $this->e(Text::number($copy->growingClones)) ?></td>
+                        <?php else: ?>
+                            <td class="list-blocks__empty"><span class="muted">—</span></td>
+                        <?php endif; ?>
+                        <td class="nowrap list-blocks__main"><a href="<?= $this->e($this->url($copy->path())) ?>" aria-label="My record of <?= $this->e($copy->plantCode()) ?>">My record</a></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

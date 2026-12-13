@@ -22,6 +22,8 @@
  * @var bool                                      $canEdit
  * @var array{canSuggest: bool, open: list<\SarrSelectReg\Corrections\CorrectionSuggestion>, seesAll: bool} $correctionLink CorrectionReader::linkFor()
  */
+
+use SarrSelectReg\Core\Text;
 ?>
 <?= $this->partial('partials/breadcrumb', ['crumbs' => [
     ['label' => 'Crosses', 'path' => '/crosses'],
@@ -47,7 +49,7 @@
         <dt>Seed harvested</dt>
         <dd><?= $seedCross->harvestDate !== null ? $this->e($seedCross->harvestDate->format()) : '<span class="muted">—</span>' ?></dd>
         <dt>Seeds harvested</dt>
-        <dd><?= $seedCross->seedCount !== null ? $this->e((string) $seedCross->seedCount) : '<span class="muted">Not counted</span>' ?></dd>
+        <dd><?= $seedCross->seedCount !== null ? $this->e(Text::number($seedCross->seedCount)) : '<span class="muted">Not counted</span>' ?></dd>
         <dt>Added by</dt>
         <dd><?= $this->partial('partials/grower-name', ['id' => $seedCross->createdBy, 'name' => $seedCross->createdByName]) ?>, <?= $this->e($this->localDate($seedCross->createdAt)) ?></dd>
         <?php if ($seedCross->updatedAt !== null): ?>
@@ -78,7 +80,8 @@
         <p class="muted">None recorded yet.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each Growout is a block (R2-7, D188). ?>
+            <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
                         <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
@@ -89,10 +92,14 @@
                 <?php foreach ($growouts as $growout): ?>
                     <tr>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $growoutThumbs[$growout->id] ?? null]) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a></td>
-                        <td><?= $this->partial('partials/grower-name', ['id' => $growout->growerUserId, 'name' => $growout->grower()]) ?></td>
-                        <td class="nowrap"><?= $this->e($growout->sownDate->format()) ?></td>
-                        <td><?= $growout->germinated !== null ? $this->e((string) $growout->germinated) : '<span class="muted">—</span>' ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a></td>
+                        <td data-label="Grower"><?= $this->partial('partials/grower-name', ['id' => $growout->growerUserId, 'name' => $growout->grower()]) ?></td>
+                        <td class="nowrap list-blocks__count" data-label="Sown"><?= $this->e($growout->sownDate->format()) ?></td>
+                        <?php if ($growout->germinated !== null): ?>
+                            <td class="list-blocks__count" data-label="Germinated"><?= $this->e(Text::number($growout->germinated)) ?></td>
+                        <?php else: ?>
+                            <td class="list-blocks__empty"><span class="muted">—</span></td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

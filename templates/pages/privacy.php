@@ -17,7 +17,7 @@
  * @var string $waitingKept   how long an undecided account is kept, e.g. "60 days"
  * @var int    $backupsKept   how many backups are kept; 0 when every one is kept
  * @var string $closedName    the name a closed account's records show
- * @var string $adminContact  how to reach an Admin, the setting of that name (D187)
+ * @var string $adminContact  how to reach an Admin, the setting of that name (D192)
  */
 ?>
 <h1>Privacy</h1>
@@ -121,7 +121,7 @@
 </section>
 
 <section class="card">
-    <?php /* Setting::AdminContact, D187: set by the Admins on Admin > Settings. */ ?>
+    <?php /* Setting::AdminContact, D192: set by the Admins on Admin > Settings. */ ?>
     <h2>Questions, and reaching an Admin</h2>
     <p><?= $this->e($adminContact) ?></p>
 </section>

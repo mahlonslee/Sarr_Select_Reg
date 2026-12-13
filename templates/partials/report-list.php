@@ -6,7 +6,9 @@
  * Build $items with ReportReader::visibleTo(), which already leaves out what
  * the viewer may not read. An author's name links to their own page
  * (partials/grower-name) unless the entry is about a holding that hides its
- * name, which only its author and Moderators see named.
+ * name, which only its author and Moderators see named; anyone else reads
+ * "name hidden", as under the photos (D182, D189). Each entry's photos sit
+ * in one row that scrolls sideways (partials/photo-thumbs.php, D189).
  *
  * @var \SarrSelectReg\Core\View $this
  * @var list<array{report: \SarrSelectReg\Reports\Report, customRows: list<array{section: ?string, label: string, value: string, is_public: bool}>, canEdit: bool, canStrike: bool, author: ?string}> $items
@@ -52,7 +54,7 @@ $more ??= null;
             <p class="report__meta">
                 <strong><?= $this->e($report->kind->label()) ?></strong>
                 · <?= $this->e($report->period()) ?>
-                · <?php if ($item['author'] === null): ?>a member who does not show their name<?php elseif ($report->holderShown): ?><?= $this->partial('partials/grower-name', ['id' => $report->createdBy, 'name' => $item['author']]) ?><?php else: ?><?= $this->e($item['author']) ?><?php endif; ?>
+                · <?php if ($item['author'] === null): ?><span class="muted">name hidden</span><?php elseif ($report->holderShown): ?><?= $this->partial('partials/grower-name', ['id' => $report->createdBy, 'name' => $item['author']]) ?><?php else: ?><?= $this->e($item['author']) ?><?php endif; ?>
 
                 <?php if ($linkSubject): ?>
                     · about <a href="<?= $this->e($this->url($report->parentPath())) ?>"><?= $this->e($report->subjectCode()) ?></a>
@@ -80,7 +82,7 @@ $more ??= null;
             <?php if ($item['customRows'] !== []): ?>
                 <?= $this->partial('partials/custom-fields-display', ['rows' => $item['customRows']]) ?>
             <?php endif; ?>
-            <?= $this->partial('partials/photo-thumbs', ['items' => $item['photos'] ?? []]) ?>
+            <?= $this->partial('partials/photo-thumbs', ['items' => $item['photos'] ?? [], 'oneRow' => true]) ?>
             <?php if (($item['photoAddPath'] ?? null) !== null): ?>
                 <p class="small"><a href="<?= $this->e($this->url($item['photoAddPath'])) ?>">Add photos to this <?= $this->e(strtolower($report->kind->label())) ?></a></p>
             <?php endif; ?>

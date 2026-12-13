@@ -33,7 +33,7 @@ enum Setting: string
     /** The longest site name, in characters: it has to fit the page header and a browser tab. */
     public const SITE_NAME_MAX_LENGTH = 80;
 
-    /** The longest "How to reach an Admin" text, in characters: a sentence or two (D187). */
+    /** The longest "How to reach an Admin" text, in characters: a sentence or two (D192). */
     public const ADMIN_CONTACT_MAX_LENGTH = 300;
 
     /** The highest number a guideline, for Cultivar or Registered Cultivar, can ask for. */
@@ -164,7 +164,7 @@ enum Setting: string
             self::RegisteredCollections   => 10,
             self::RegisteredReportGrowers => 5,
             self::RegisteredPhotos        => 10,
-            // No address: the owner gives none (D187); the Admins put the real way here.
+            // No address: the owner gives none (D192); the Admins put the real way here.
             self::AdminContact            => 'Ask any Moderator or Admin of the registry.',
         };
     }

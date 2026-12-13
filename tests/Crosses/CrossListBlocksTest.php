@@ -20,7 +20,7 @@ final class CrossListBlocksTest extends ControllerTestCase
     {
         $body = $this->send('GET', '/crosses')->body();
 
-        $this->assertTrue(str_contains($body, '<table class="table list-blocks list-blocks--thumb">'), 'One table, desktop and phone alike.');
+        $this->assertTrue(str_contains($body, '<table class="table table--sort-select list-blocks list-blocks--thumb">'), 'One table, desktop and phone alike.');
         $this->assertSame(1, substr_count($body, '<thead>'), 'The headings are still there to be read out.');
         $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__title"><a href="/crosses/DC-000001">DC-000001</a></td>'));
         $this->assertTrue(str_contains($body, '<td class="list-blocks__count" data-label="Seed Crosses">1</td>'));
@@ -30,6 +30,21 @@ final class CrossListBlocksTest extends ControllerTestCase
         // Who added it and when: on its own page, not in a phone's block.
         $this->assertSame(2, substr_count($body, '<th class="table__sortable list-blocks__lesser"'));
         $this->assertSame(2, substr_count($body, '<td class="nowrap list-blocks__lesser">'));
+    }
+
+    public function testAPhoneSortsWithASortByDropdown(): void
+    {
+        // D187, as the Plants list (D180): the headings are hidden on a phone (.table--sort-select), the dropdown sorts.
+        $body = $this->send('GET', '/crosses', null, [], ['q' => 'flava', 'sort' => 'growouts,parents'])->body();
+        $form = substr($body, (int) strpos($body, '<form method="get" action="/crosses" class="sort-select">'));
+        $form = substr($form, 0, (int) strpos($form, '</form>'));
+
+        $this->assertTrue(str_contains($form, '<input type="hidden" name="q" value="flava">'), 'It keeps the search.');
+        $this->assertTrue(str_contains($form, '<label for="crosses-sort">Sort by</label>'));
+        $this->assertSame(12, substr_count($form, '<option '), 'Six columns, each way round.');
+        $this->assertTrue(str_contains($form, '<option value="growouts" selected>Growouts (fewest first)</option>'), 'The main column of the order in use.');
+        $this->assertSame(1, substr_count($form, ' selected>'));
+        $this->assertTrue(str_contains($form, '>Added by (A to Z)</option>'), 'Columns a phone leaves out can still sort it.');
     }
 
     public function testTheSearchBoxHoldsAShortExampleAndTheFullHintIsUnderIt(): void

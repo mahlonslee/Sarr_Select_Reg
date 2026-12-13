@@ -13,7 +13,8 @@ use SarrSelectReg\Users\UserRepository;
 
 /**
  * The long sections of a plant's page show their first rows and a "Show more"
- * link (D128): 10 reports, 24 photos, 20 holders, 20 crosses and 20 plants.
+ * link (D128): 3 reports and 6 photos (D189), 5 holders (D183), 20 crosses
+ * and 20 plants.
  *
  * SARR-000001 ("Big Red", picked out of GO-1 by $grower, copy 1) is given a
  * little more than one batch of each, and one private report and one private
@@ -71,25 +72,25 @@ final class PlantPageSectionsTest extends ControllerTestCase
     {
         $page = $this->send('GET', self::PAGE)->body();
 
-        $this->assertSame(10, substr_count($page, '<article class="report'), 'The latest 10 reports.');
-        $this->assertTrue(str_contains($page, 'Public report of 2012.') && str_contains($page, 'Public report of 2003.'));
-        $this->assertFalse(str_contains($page, 'Public report of 2002.'), 'The older ones wait behind "Show more".');
-        $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?reports=2#reports">Show 2 more</a>'));
-        $this->assertTrue(str_contains($page, 'Showing 10 of 12.'));
+        $this->assertSame(3, substr_count($page, '<article class="report'), 'The latest 3 reports (D189).');
+        $this->assertTrue(str_contains($page, 'Public report of 2012.') && str_contains($page, 'Public report of 2010.'));
+        $this->assertFalse(str_contains($page, 'Public report of 2009.'), 'The older ones wait behind "Show more".');
+        $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?reports=2#reports">Show 3 more</a>'));
+        $this->assertTrue(str_contains($page, 'Showing 3 of 12.'));
 
-        $this->assertSame(24, substr_count($page, 'class="photo-strip__item"'), 'The first 24 photos.');
-        $this->assertTrue(str_contains($page, 'id="photo-26"') && !str_contains($page, 'id="photo-2"'), 'Most views first; the two least seen wait.');
-        $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?photos=2#photos">Show 2 more</a>'));
-        $this->assertTrue(str_contains($page, 'Showing 24 of 26.'));
+        $this->assertSame(6, substr_count($page, 'class="photo-strip__item"'), 'The first row of 6 photos (D189).');
+        $this->assertTrue(str_contains($page, 'id="photo-21"') && !str_contains($page, 'id="photo-20"'), 'Most views first; the less seen wait.');
+        $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?photos=2#photos">Show 6 more</a>'));
+        $this->assertTrue(str_contains($page, 'Showing 6 of 26.'));
 
-        $this->assertTrue(str_contains($page, 'Held in 23 collections; 22 show their name (5 listed here).'), 'The three numbers in one sentence (D149 choice 13).');
+        $this->assertTrue(str_contains($page, '<p>Held in 23 collections: 22 show their name, 1 does not.</p>'), 'The counts in one sentence (D189).');
         $holders = explode('</section>', explode('id="holders"', $page, 2)[1], 2)[0];
         $this->assertSame(5, substr_count($holders, 'href="/copies/'), 'The first 5 holders who show their name (D183).');
         $this->assertTrue(str_contains($page, 'Gus Grower') && str_contains($page, 'Holder 04') && !str_contains($page, 'Holder 05'));
         $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?holders=2#holders">Show 5 more</a>'));
         $this->assertTrue(str_contains($page, 'aria-label="Show 5 more growers"'));
         $this->assertTrue(str_contains($page, 'Showing 5 of 22.'));
-        $this->assertTrue(str_contains($page, '1 member who does not show their name'), 'Names still to be shown are not counted as hidden.');
+        $this->assertFalse(str_contains($page, 'listed here') || str_contains($page, 'member who does not show their name'), 'No second set of counts (D189).');
 
         $this->assertTrue(str_contains($page, 'Pollen 20') && !str_contains($page, 'Pollen 21'), 'The first 20 crosses.');
         $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?crosses=2#crosses">Show 1 more</a>'));
@@ -102,23 +103,27 @@ final class PlantPageSectionsTest extends ControllerTestCase
     {
         $page = $this->send('GET', self::PAGE, null, [], ['photos' => '2'])->body();
 
-        $this->assertSame(26, substr_count($page, 'class="photo-strip__item"'), 'Both batches: every photo a visitor may see.');
-        $this->assertFalse(str_contains($page, 'photos=3'), 'Nothing more to show.');
-        $this->assertSame(10, substr_count($page, '<article class="report'), 'The reports stay at their first batch.');
+        $this->assertSame(12, substr_count($page, 'class="photo-strip__item"'), 'Both batches.');
+        $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?photos=3#photos">Show 6 more</a>'));
+        $this->assertSame(3, substr_count($page, '<article class="report'), 'The reports stay at their first batch.');
         $this->assertTrue(str_contains($page, '?reports=2&amp;photos=2#reports'), 'The other links keep the photos open.');
 
-        $both = $this->send('GET', self::PAGE, null, [], ['photos' => '2', 'reports' => '2', 'holders' => '5', 'crosses' => '2', 'plants' => '2'])->body();
+        $all = $this->send('GET', self::PAGE, null, [], ['photos' => '5'])->body();
+        $this->assertSame(26, substr_count($all, 'class="photo-strip__item"'), 'Five batches: every photo a visitor may see.');
+        $this->assertFalse(str_contains($all, 'photos=6'), 'Nothing more to show.');
+
+        $both = $this->send('GET', self::PAGE, null, [], ['photos' => '5', 'reports' => '4', 'holders' => '5', 'crosses' => '2', 'plants' => '2'])->body();
         $this->assertSame(12, substr_count($both, '<article class="report'));
         $this->assertTrue(str_contains($both, 'Public report of 2001.') && str_contains($both, 'Holder 21') && str_contains($both, 'Pollen 21') && str_contains($both, 'Child 21'));
         $this->assertFalse(str_contains($both, 'class="show-more"'), 'Every section shows everything.');
-        $this->assertTrue(str_contains($both, 'Held in 23 collections.'), 'With every name listed the sentence is the short one.');
+        $this->assertTrue(str_contains($both, 'Held in 23 collections: 22 show their name, 1 does not.'), 'The same sentence once every name is listed.');
     }
 
     public function testANumberThatIsNoNumberOrFarTooLargeIsHarmless(): void
     {
         $first = $this->send('GET', self::PAGE, null, [], ['photos' => 'all', 'reports' => '-1'])->body();
-        $this->assertSame(24, substr_count($first, 'class="photo-strip__item"'));
-        $this->assertSame(10, substr_count($first, '<article class="report'));
+        $this->assertSame(6, substr_count($first, 'class="photo-strip__item"'));
+        $this->assertSame(3, substr_count($first, '<article class="report'));
 
         $all = $this->send('GET', self::PAGE, null, [], ['photos' => '999999'])->body();
         $this->assertSame(26, substr_count($all, 'class="photo-strip__item"'));
@@ -127,14 +132,14 @@ final class PlantPageSectionsTest extends ControllerTestCase
     public function testWhatAViewerMayNotSeeIsNeitherShownNorCounted(): void
     {
         foreach ([null, $this->otherGrower] as $viewer) {
-            $page = $this->send('GET', self::PAGE, $viewer, [], ['photos' => '2', 'reports' => '2'])->body();
+            $page = $this->send('GET', self::PAGE, $viewer, [], ['photos' => '5', 'reports' => '4'])->body();
             $this->assertFalse(str_contains($page, 'Private thoughts.') || str_contains($page, 'id="photo-27"'), 'Not shown.');
             $this->assertSame(12, substr_count($page, '<article class="report'));
             $this->assertSame(26, substr_count($page, 'class="photo-strip__item"'));
             $this->assertFalse(str_contains($page, 'Hidden Holder'));
 
             $first = $this->send('GET', self::PAGE, $viewer)->body();
-            $this->assertTrue(str_contains($first, 'Showing 10 of 12.') && str_contains($first, 'Showing 24 of 26.'), 'Not counted.');
+            $this->assertTrue(str_contains($first, 'Showing 3 of 12.') && str_contains($first, 'Showing 6 of 26.'), 'Not counted.');
             $this->assertTrue(str_contains($first, 'Showing 5 of 22.'), 'The hidden holder is not among the names to come.');
         }
     }
@@ -145,13 +150,13 @@ final class PlantPageSectionsTest extends ControllerTestCase
             $page = $this->send('GET', self::PAGE, $viewer)->body();
             $this->assertTrue(str_contains($page, 'Private thoughts.'), 'The private report is the newest, so it is in the first batch.');
             $this->assertTrue(str_contains($page, 'id="photo-27"'), 'The private photo has the most views, so it is in the first batch.');
-            $this->assertTrue(str_contains($page, 'Showing 10 of 13.') && str_contains($page, 'Showing 24 of 27.'), $viewer->displayName);
+            $this->assertTrue(str_contains($page, 'Showing 3 of 13.') && str_contains($page, 'Showing 6 of 27.'), $viewer->displayName);
         }
 
         // Only Moderators and Admins are told the holder who does not show their name (D62).
         $this->assertTrue(str_contains($this->send('GET', self::PAGE, $this->grower)->body(), 'Showing 5 of 22.'));
         $this->assertTrue(
-            str_contains($this->send('GET', self::PAGE, $this->moderator)->body(), 'Held in 23 collections (5 listed here).'),
+            str_contains($this->send('GET', self::PAGE, $this->moderator)->body(), '<p>Held in 23 collections.</p>'),
             'A Moderator is given every name, so nothing is said about who shows theirs.'
         );
         $moderator = $this->send('GET', self::PAGE, $this->moderator, [], ['holders' => '5'])->body();
@@ -163,7 +168,7 @@ final class PlantPageSectionsTest extends ControllerTestCase
         $evidence = $this->app()->evidenceService()->summary($this->app()->plantRepository()->find(1));
 
         $this->assertSame(23, $evidence['collections']);
-        $this->assertSame(26, $evidence['photos'], 'All the public photos, not the 24 shown.');
+        $this->assertSame(26, $evidence['photos'], 'All the public photos, not the 6 shown.');
     }
 
     /** @param array<string, mixed> $columns */

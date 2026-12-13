@@ -277,10 +277,12 @@ final class App
                 [
                     // The review queue: open stage requests and open suggested corrections (D162 (6a)).
                     'waiting_reviews' => fn (): int => $this->stageRequestReader()->openCount() + $this->correctionReader()->openCount(),
-                    // "My suggestions": the member's own decided since they last looked, and the open
-                    // ones about records they added (D162 (7a)).
-                    'my_suggestions'  => fn (): int => $currentUser === null ? 0
-                        : $this->correctionReader()->decidedSinceSeen($currentUser) + $this->correctionReader()->openForMyRecords($currentUser),
+                    // "Suggestions": the open ones about records the member added, and the member's own
+                    // decided since they last looked (D162 (7a)), shown apart (D190).
+                    'suggestions_to_decide' => fn (): int => $currentUser === null ? 0
+                        : $this->correctionReader()->openForMyRecords($currentUser),
+                    'suggestions_decided'   => fn (): int => $currentUser === null ? 0
+                        : $this->correctionReader()->decidedSinceSeen($currentUser),
                 ]
             ));
             $this->view->share('csrfToken', $this->csrf()->token());

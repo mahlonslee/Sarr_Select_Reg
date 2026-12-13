@@ -2,7 +2,8 @@
 /**
  * The Growers list: members with something public under their name, by name,
  * a page at a time, with a search box. Open to everyone. Clicking a column
- * heading sorts the whole list by it (D178).
+ * heading sorts the whole list by it (D178); on a phone, where each member is
+ * a block, a "Sort by" dropdown does (D187).
  *
  * Each name links to the grower's own page (/growers/<number>).
  *
@@ -49,14 +50,18 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
         <?= $this->partial('partials/sort-line', [
             'sort' => $sort, 'path' => '/growers', 'query' => $searchQuery, 'defaultWords' => 'By name',
         ]) ?>
+        <?php // Shown on a phone only, where the column headings are hidden (site.css). ?>
+        <?= $this->partial('partials/sort-select', [
+            'sort' => $sort, 'path' => '/growers', 'query' => $searchQuery, 'id' => 'growers-sort',
+        ]) ?>
         <?php
-        // A cell's label, for the phone layout, where the headings are a line of links
-        // above the list and each row is a block (.list-blocks, D181).
+        // A cell's label, for the phone layout, where the headings are hidden and each
+        // row is a block (.list-blocks, D181).
         $label = fn (string $column): string => $sort->column($column)->label;
         $dash = '<span class="muted">—</span>';
         ?>
         <div class="table-scroll">
-            <table class="table list-blocks">
+            <table class="table table--sort-select list-blocks">
                 <thead>
                     <tr>
                         <?php // Every column is sortable, in the order GrowerListOrder names them; each heading is a link (D178). ?>

@@ -100,7 +100,7 @@ final class CrossListSortTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, 'href="/crosses?sort=-growouts%2C-id">Growouts</a>'));
         // The photo and Reciprocal columns are not sortable.
         $this->assertTrue(str_contains($body, '<th>Reciprocal</th>'));
-        $this->assertTrue(str_contains($body, 'Newest first. Click a column heading to sort by it, and again to reverse it.'));
+        $this->assertTrue((bool) preg_match('#Newest first\.\s*<span class="sort-line__hint">Click a column heading to sort by it, and again to reverse it\.</span>#', $body));
 
         $body = $this->page(['sort' => '-seed_crosses,added_by']);
         $this->assertTrue((bool) preg_match('#<th class="table__sortable" aria-sort="descending">\s*<a class="sort-link" href="/crosses\?sort=seed_crosses%2Cadded_by">Seed Crosses<span class="sort-link__arrow" aria-hidden="true">▼</span>#u', $body));
@@ -120,7 +120,7 @@ final class CrossListSortTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<a href="/crosses?sort=parents">Show all</a>'));
         // "Newest first" clears the sort but keeps the search.
         $this->assertTrue(str_contains($body, '<a href="/crosses?q=alata">Newest first</a>'));
-        $this->assertFalse(str_contains($this->page([]), 'name="sort"'), 'The default order adds nothing to the form.');
+        $this->assertFalse(str_contains($this->page([]), '<input type="hidden" name="sort"'), 'The default order adds nothing to the forms.');
     }
 
     public function testTheSortGoesIntoThePageLinks(): void
