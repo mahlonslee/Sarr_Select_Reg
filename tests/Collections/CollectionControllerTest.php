@@ -41,8 +41,8 @@ final class CollectionControllerTest extends ControllerTestCase
         $this->app()->growerCopyService()->add($this->otherGrower, $this->plant->id);
         $this->app()->growerCopyService()->update($this->grower, $this->copy->id, ['show_holder' => false], []);
         $page = $this->send('GET', '/plants/SARR-000001')->body();
-        $this->assertTrue(str_contains($page, 'Held in 2 collections.'));
-        $this->assertTrue(str_contains($page, 'Olive Other') && str_contains($page, '1 member who does not show their name'));
+        $this->assertTrue(str_contains($page, 'Held in 2 collections: 1 shows their name, 1 does not.'), 'One sentence (D189).');
+        $this->assertTrue(str_contains($page, 'Olive Other'));
         $this->assertFalse(str_contains($page, 'href="/copies/1"'), 'A holder who is not named is not linked either.');
     }
 
@@ -239,7 +239,7 @@ final class CollectionControllerTest extends ControllerTestCase
         $this->app()->growerCopyService()->update($this->grower, 1, ['show_holder' => false], []);
 
         $forOthers = $this->send('GET', '/plants/SARR-000001', $this->otherGrower)->body();
-        $this->assertTrue(str_contains($forOthers, '1 member who does not show their name'));
+        $this->assertTrue(str_contains($forOthers, 'Held in 1 collection, by a member who does not show their name.'));
         $this->assertFalse(str_contains($forOthers, 'name not shown to others'));
 
         $forModerator = $this->send('GET', '/plants/SARR-000001', $this->moderator)->body();

@@ -167,6 +167,20 @@ final class PhotoListingTest extends ControllerTestCase
         }
     }
 
+    public function testThePhotosTitleIsTheLastLineOfItsCaption(): void
+    {
+        $this->db->run("UPDATE photos SET caption = 'Pitchers in May' WHERE id = 1");
+        $page = $this->send('GET', '/plants/SARR-000001', $this->grower)->body();
+
+        // Votes, details, then the title (D189): with no title the empty line is at the foot, not under the picture.
+        foreach (['Pitchers in May', ''] as $title) {
+            $this->assertTrue(
+                (bool) preg_match('~<span class="photo-strip__line">.*?</span>\s*<span class="photo-strip__line muted">.*?</span>\s*<span class="photo-strip__caption"[^>]*>' . $title . '</span>\s*</figcaption>~s', $page),
+                "The title line \"$title\" comes last."
+            );
+        }
+    }
+
     public function testTheLimitCutsTheListAfterItIsPutInOrder(): void
     {
         $lists = $this->app()->photoListRepository();

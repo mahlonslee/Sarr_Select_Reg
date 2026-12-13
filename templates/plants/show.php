@@ -2,10 +2,11 @@
 /**
  * One Individual Plant Record, as a run of cards (D159, PLANT_PAGE_PLAN.md):
  * the header (photo, ID, name, stage and pills), Identity, Makeup beside
- * Traits, Origin and More details, each a partial in templates/plants/show/;
- * then Photos, Family, Notes and grow reports, Collections (also a partial,
- * after the photos and reports since D183), Used as a parent, Evidence, Stage
- * and Moderator tools; and the foot line (added by, last changed, history).
+ * Traits, Origin, Stage (under Origin since D189) and More details, each a
+ * partial in templates/plants/show/; then Photos (6 at first), Family, Notes
+ * and grow reports (3 at first, D189), Collections (also a partial, after the
+ * photos and reports since D183), Used as a parent, Evidence and Moderator
+ * tools; and the foot line (added by, last changed, history).
  *
  * @var \SarrSelectReg\Core\View       $this
  * @var \SarrSelectReg\Plants\Plant    $plant
@@ -48,10 +49,9 @@
  * @var \SarrSelectReg\Core\ShowMore   $moreFamily   how many of them are shown, and how many there are
  * @var list<array<string, mixed>>     $photos       the first photos of its copies and their reports (PhotoSectionReader::topOfPlant())
  */
+use SarrSelectReg\Core\Text;
 use SarrSelectReg\Plants\PlantCards;
 use SarrSelectReg\Plants\PlantRemovalService;
-use SarrSelectReg\Plants\PlantStageService;
-use SarrSelectReg\Plants\Stage;
 
 $crumbs = $plant->isFromGrowout()
     ? [
@@ -84,6 +84,13 @@ $crumbs = $plant->isFromGrowout()
 <?= $this->partial('plants/show/origin', [
     'plant' => $plant, 'podParentPlant' => $podParentPlant, 'pollenParentPlant' => $pollenParentPlant,
     'parentThumbs' => $parentThumbs, 'rows' => $cardRows[PlantCards::ORIGIN], 'canEdit' => $canEdit, 'needsReason' => $needsReason,
+]) ?>
+
+<?php // The stage, and asking for the next one, near the top rather than last (D189). ?>
+<?= $this->partial('plants/show/stage', [
+    'plant' => $plant, 'stageHistory' => $stageHistory, 'placedDirectly' => $placedDirectly, 'stageTargets' => $stageTargets,
+    'backups' => $holders['backups'], 'openRequest' => $openRequest, 'icpsSuggestion' => $icpsSuggestion, 'icpsLink' => $icpsLink,
+    'requestTarget' => $requestTarget, 'pastRequests' => $pastRequests, 'signedIn' => $signedIn, 'needsReason' => $needsReason,
 ]) ?>
 
 <?= $this->partial('plants/show/more-details', ['rows' => $cardRows[PlantCards::MORE_DETAILS]]) ?>
@@ -162,7 +169,7 @@ if ($mainPhoto !== null) {
         <?php if ($interest['count'] === 0): ?>
             <span class="muted">No member has voted their interest in this plant yet.</span>
         <?php else: ?>
-            <?= $this->e((string) $interest['count']) ?> <?= $interest['count'] === 1 ? 'member has' : 'members have' ?> voted their interest in this plant.
+            <?= $this->e(Text::number($interest['count'])) ?> <?= $interest['count'] === 1 ? 'member has' : 'members have' ?> voted their interest in this plant.
         <?php endif; ?>
     </p>
     <?php if ($interest['canVote']): ?>
@@ -175,138 +182,6 @@ if ($mainPhoto !== null) {
         </form>
     <?php elseif (!$signedIn): ?>
         <p class="muted">Sign in to vote your interest in this plant.</p>
-    <?php endif; ?>
-</section>
-
-<section class="card">
-    <h2>Stage</h2>
-    <p>
-        <?= $this->partial('partials/stage-pill', ['plant' => $plant]) ?>
-    </p>
-    <?php if ($plant->icpsRegistered): ?>
-        <p>
-            Registered with the ICPS as <strong><?= $this->e((string) $plant->icpsName) ?></strong>.
-            <?php if ($plant->icpsNote !== null): ?>Published: <?= $this->e($plant->icpsNote) ?><?php endif; ?>
-        </p>
-    <?php endif; ?>
-    <?php if ($icpsSuggestion !== null): ?>
-        <p>
-            <?= $this->e($icpsSuggestion->requestedByName) ?> suggested a change to the ICPS designation on
-            <?= $this->e($this->localDate($icpsSuggestion->createdAt)) ?>. An Admin decides.
-            <a href="<?= $this->e($this->url($icpsSuggestion->path())) ?>">Read request <?= $this->e((string) $icpsSuggestion->id) ?></a>
-        </p>
-    <?php endif; ?>
-    <?php if ($icpsLink !== null && !$plant->isRemoved()): ?>
-        <p><a class="btn btn--outline" href="<?= $this->e($this->url($plant->path() . '/icps')) ?>"><?= $this->e($icpsLink) ?></a></p>
-    <?php endif; ?>
-    <?php if ($placedDirectly !== null): ?>
-        <p class="muted">
-            Placed at <?= $this->e($plant->stage->label()) ?> directly by <?= $this->e($placedDirectly->changedByName) ?>
-            on <?= $this->e($this->localDate($placedDirectly->changedAt)) ?>, without a request.
-        </p>
-    <?php endif; ?>
-    <?php if ($stageHistory === []): ?>
-        <p class="muted">The stage has not changed since this plant was added.</p>
-    <?php else: ?>
-        <div class="table-scroll">
-            <table class="table">
-                <thead>
-                    <tr><th>When</th><th>From</th><th>To</th><th>Note</th><th>By</th></tr>
-                </thead>
-                <tbody>
-                <?php foreach ($stageHistory as $change): ?>
-                    <tr>
-                        <td class="nowrap"><?= $this->e($this->localDate($change->changedAt)) ?></td>
-                        <td><?= $this->e($change->from->label()) ?></td>
-                        <td><?= $this->e($change->to->label()) ?></td>
-                        <td>
-                            <?php if ($change->requestId !== null): ?>
-                                <a href="<?= $this->e($this->url('/requests/' . $change->requestId)) ?>">Request <?= $this->e((string) $change->requestId) ?></a> approved
-                            <?php else: ?>
-                                <?= $this->e($change->note) ?>
-                            <?php endif; ?>
-                        </td>
-                        <td><?= $this->e($change->changedByName) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-
-    <?php if ($plant->stage->rank() >= Stage::Select->rank()): ?>
-        <?php if ($holders['backups'] === 0): ?>
-            <p class="muted">
-                Not yet backed up in another grower's collection. A plant worth keeping is safest when a second
-                grower holds it too, and it shows how the plant does in other conditions.
-            </p>
-        <?php else: ?>
-            <p>Backed up in <?= $this->e((string) $holders['backups']) ?> other <?= $holders['backups'] === 1 ? 'collection' : 'collections' ?>.</p>
-        <?php endif; ?>
-    <?php endif; ?>
-
-    <?php if ($openRequest !== null): ?>
-        <h3>Request in progress</h3>
-        <p>
-            <?= $this->e($openRequest->requestedByName) ?> asked for this plant to become a
-            <strong><?= $this->e($openRequest->asksFor()) ?></strong> on <?= $this->e($this->localDate($openRequest->createdAt)) ?>.
-            <?= $openRequest->awaitsSecondApproval() ? 'It has one approval and waits for a second.' : 'A Moderator or Admin decides.' ?>
-            <a href="<?= $this->e($this->url($openRequest->path())) ?>">Read request <?= $this->e((string) $openRequest->id) ?></a>
-        </p>
-    <?php elseif ($requestTarget !== null): ?>
-        <h3>The next stage: <?= $this->e($requestTarget->label()) ?></h3>
-        <p class="muted">
-            <?= $this->e($requestTarget->meaning()) ?> It is reached by a request, which any member can make
-            and a Moderator or Admin decides.
-        </p>
-        <?php if ($signedIn): ?>
-            <p><a class="btn btn--outline" href="<?= $this->e($this->url($plant->path() . '/requests/new')) ?>">Ask for <?= $this->e($requestTarget->label()) ?></a></p>
-        <?php else: ?>
-            <p class="muted">Sign in to ask for it.</p>
-        <?php endif; ?>
-    <?php endif; ?>
-
-    <?php if ($pastRequests !== []): ?>
-        <h3>Earlier requests</h3>
-        <?= $this->partial('partials/request-table', ['requests' => $pastRequests]) ?>
-    <?php endif; ?>
-
-    <?php if ($stageTargets !== []): ?>
-        <?php $only =count($stageTargets) === 1 ? $stageTargets[0] : null; ?>
-        <h3>Change the stage</h3>
-        <dl class="facts">
-            <?php foreach ($stageTargets as $target): ?>
-                <dt><?= $this->e($target->label()) ?></dt>
-                <dd class="muted"><?= $this->e($target->meaning()) ?></dd>
-            <?php endforeach; ?>
-        </dl>
-        <form method="post" action="<?= $this->e($this->url($plant->path() . '/stage')) ?>" class="form-stack">
-            <?= $this->csrfField() ?>
-            <?php if ($only !== null): ?>
-                <input type="hidden" name="stage" value="<?= $this->e($only->value) ?>">
-            <?php else: ?>
-                <div class="form-field">
-                    <label for="field-stage">Move to</label>
-                    <select name="stage" id="field-stage" required>
-                        <option value="">Choose a stage</option>
-                        <?php foreach ($stageTargets as $target): ?>
-                            <option value="<?= $this->e($target->value) ?>">
-                                <?= $this->e($target->label()) ?><?= $target->rank() < $plant->stage->rank() ? ' (set back)' : '' ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-            <?php endif; ?>
-            <?= $this->partial('partials/form-field', [
-                'name' => 'note', 'label' => 'Note (required)', 'required' => true,
-                'maxlength' => PlantStageService::NOTE_MAX,
-                'help' => 'Why the stage is changing, for example "darkest veining in the batch". It is kept in the stage history'
-                    . ($needsReason ? ' and is your reason for changing someone else\'s record.' : '.'),
-            ]) ?>
-            <button type="submit" class="btn">
-                <?= $only === null ? 'Change the stage' : ($only->rank() > $plant->stage->rank() ? 'Mark as ' . $this->e($only->label()) : 'Set back to ' . $this->e($only->label())) ?>
-            </button>
-        </form>
     <?php endif; ?>
 </section>
 
