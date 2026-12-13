@@ -29,6 +29,11 @@ namespace SarrSelectReg\Core;
  *
  * A header that is believed but makes no sense (not an address, an unknown
  * scheme) is ignored too, never an error: the direct value is used instead.
+ *
+ * The setting itself is checked when a web request starts (settingProblems(),
+ * called from App::run()): a mistyped entry would match nothing and leave the
+ * site quietly seeing the proxy as every visitor, so the site refuses to start
+ * instead and the log names the entry (D179).
  */
 final class ClientConnection
 {
@@ -78,6 +83,42 @@ final class ClientConnection
             $header('HTTP_X_FORWARDED_FOR'),
             $header('HTTP_X_FORWARDED_PROTO')
         );
+    }
+
+    /**
+     * Everything wrong with the setting 'proxy.trusted_addresses'; an empty
+     * list when it is usable. Left out, null and an empty list are all "no
+     * proxy". One address written without the list brackets is accepted
+     * (D140 (6)), and so is a range of everything ('0.0.0.0/0', D140 (7)).
+     *
+     * @return list<string> one sentence for each problem, naming the setting
+     */
+    public static function settingProblems(Config $config): array
+    {
+        $setting = $config->get('proxy.trusted_addresses', []);
+        if ($setting === null) {
+            return [];
+        }
+        if (is_string($setting)) {
+            $setting = [$setting];
+        }
+        if (!is_array($setting)) {
+            return ["'proxy.trusted_addresses' must be a list of IP addresses or ranges, not "
+                . get_debug_type($setting) . '.'];
+        }
+
+        $problems = [];
+        foreach ($setting as $entry) {
+            if (!is_string($entry)) {
+                $problems[] = "'proxy.trusted_addresses' holds " . get_debug_type($entry)
+                    . ', where an IP address or range was expected.';
+            } elseif (self::rangeOf(trim($entry)) === null) {
+                $problems[] = "'proxy.trusted_addresses' holds '" . $entry . "', which is not an IP address"
+                    . " ('203.0.113.7') or range ('10.0.0.0/8'). A host name cannot be used.";
+            }
+        }
+
+        return $problems;
     }
 
     /** The visitor's IP address. Never stored as-is (see RateLimiter, PhotoViewCounter). */
@@ -181,22 +222,13 @@ final class ClientConnection
      */
     private static function matches(string $address, string $entry): bool
     {
-        [$network, $bits] = array_pad(explode('/', $entry, 2), 2, null);
-
+        $range = self::rangeOf($entry);
         $addressBytes = self::bytes($address);
-        $networkBytes = self::bytes(trim($network));
         // An IPv4 address is 4 bytes and an IPv6 address 16: the two never match each other.
-        if ($addressBytes === null || $networkBytes === null || strlen($addressBytes) !== strlen($networkBytes)) {
+        if ($range === null || $addressBytes === null || strlen($addressBytes) !== strlen($range['network'])) {
             return false;
         }
-
-        $allBits = strlen($addressBytes) * 8;
-        if ($bits === null) {
-            $bits = $allBits;
-        } elseif (!ctype_digit($bits) || (int) $bits > $allBits) {
-            return false;
-        }
-        $bits = (int) $bits;
+        ['network' => $networkBytes, 'bits' => $bits] = $range;
 
         // Compare the whole bytes first, then the leading bits of the next byte.
         $wholeBytes = intdiv($bits, 8);
@@ -210,6 +242,33 @@ final class ClientConnection
         $mask = (0xFF << (8 - $restBits)) & 0xFF;
 
         return (ord($addressBytes[$wholeBytes]) & $mask) === (ord($networkBytes[$wholeBytes]) & $mask);
+    }
+
+    /**
+     * A trusted entry read as a range: the network's raw bytes and how many
+     * leading bits must match. A single address is a range of all its bits.
+     * Null when the entry is neither ('proxy.example.org', '10.0.0.0/33').
+     *
+     * @return array{network: string, bits: int}|null
+     */
+    private static function rangeOf(string $entry): ?array
+    {
+        [$network, $bits] = array_pad(explode('/', $entry, 2), 2, null);
+
+        $networkBytes = self::bytes(trim($network));
+        if ($networkBytes === null) {
+            return null;
+        }
+
+        $allBits = strlen($networkBytes) * 8;
+        if ($bits === null) {
+            return ['network' => $networkBytes, 'bits' => $allBits];
+        }
+        if (!ctype_digit($bits) || (int) $bits > $allBits) {
+            return null;
+        }
+
+        return ['network' => $networkBytes, 'bits' => (int) $bits];
     }
 
     /** An IP address as its raw bytes (4 or 16), or null when it is not an IP address. */
