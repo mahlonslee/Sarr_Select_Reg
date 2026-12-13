@@ -20,7 +20,12 @@ use SarrSelectReg\Core\ValidationException;
 final class AccountService
 {
     public const MIN_PASSWORD_LENGTH = 10;
-    private const MAX_PASSWORD_LENGTH = 200;
+    /**
+     * The longest password, in bytes (UTF-8). PHP's password_hash() uses bcrypt,
+     * which reads only the first 72 bytes and ignores the rest without a word,
+     * so a longer password would be accepted and then only partly checked.
+     */
+    public const MAX_PASSWORD_BYTES = 72;
 
     /** Limits that slow down password guessing and spam sign-ups. */
     private const SIGN_IN_FAILURES_PER_EMAIL = 5;
@@ -347,9 +352,12 @@ final class AccountService
     /** @return array<string, string> */
     private function checkNewPassword(string $password, string $confirm, string $field): array
     {
-        $length = mb_strlen($password);
-        if ($length < self::MIN_PASSWORD_LENGTH || $length > self::MAX_PASSWORD_LENGTH) {
+        if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             return [$field => 'Use a password of at least ' . self::MIN_PASSWORD_LENGTH . ' characters.'];
+        }
+        if (strlen($password) > self::MAX_PASSWORD_BYTES) {
+            return [$field => 'Use a password of at most ' . self::MAX_PASSWORD_BYTES
+                . ' characters (fewer when it has accented letters, emoji or other signs beyond A to Z).'];
         }
         if ($password !== $confirm) {
             return [$field . '_confirm' => 'The two passwords do not match.'];
