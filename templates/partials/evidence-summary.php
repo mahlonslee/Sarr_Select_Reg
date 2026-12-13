@@ -15,14 +15,18 @@
  * @var array<string, mixed>     $evidence EvidenceService::summary(), now or as kept with a request
  * @var bool                     $kept     optional: true when the numbers are those kept with a request, not today's
  */
+use SarrSelectReg\Core\Text;
 use SarrSelectReg\Plants\Stage;
 
 $kept ??= false;
 
 /** One number of the summary, or null when this summary was kept before the number existed. */
 $number = static fn (string $key): ?int => isset($evidence[$key]) && is_numeric($evidence[$key]) ? (int) $evidence[$key] : null;
-/** The same, as text for the page. */
-$shown = static fn (?int $value): string => $value === null ? 'not recorded' : (string) $value;
+/** The same, as text for the page, with a thousands separator ("2,608"). */
+$shown = static fn (?int $value): string => $value === null ? 'not recorded' : Text::number($value);
+/** A guideline's number as kept with the summary: separated when it is a number, else as it was. */
+$guidelineNumber = static fn (mixed $value): string => is_int($value) || (is_string($value) && ctype_digit($value))
+    ? Text::number((int) $value) : (string) ($value ?? '?');
 
 $zones = $number('zones') ?? 0;
 $growReports = $number('growReports');
@@ -35,12 +39,12 @@ $guidelinesFor = Stage::tryFrom((string) ($evidence['guidelinesFor'] ?? '')) ?? 
     <dt>Collections</dt>
     <dd>
         <?= $this->e($shown($number('collections'))) ?> growing it <?= $kept ? 'then' : 'now' ?><?php if ($zones > 0): ?>,
-        in <?= $this->e((string) $zones) ?> growing <?= $zones === 1 ? 'zone' : 'zones' ?><?php endif; ?>
+        in <?= $this->e(Text::number($zones)) ?> growing <?= $zones === 1 ? 'zone' : 'zones' ?><?php endif; ?>
     </dd>
     <dt>Grow reports</dt>
     <dd>
         <?= $this->e($shown($growReports)) ?><?php if ($growReports > 0 && $reportGrowers !== null): ?>,
-        from <?= $this->e((string) $reportGrowers) ?> <?= $reportGrowers === 1 ? 'grower' : 'growers' ?><?php endif; ?>
+        from <?= $this->e(Text::number($reportGrowers)) ?> <?= $reportGrowers === 1 ? 'grower' : 'growers' ?><?php endif; ?>
     </dd>
     <dt>Photos</dt>
     <dd><?= $this->e($shown($number('photos'))) ?></dd>
@@ -57,7 +61,7 @@ $guidelinesFor = Stage::tryFrom((string) ($evidence['guidelinesFor'] ?? '')) ?? 
             <li>
                 <?= $this->e((string) ($guideline['label'] ?? '')) ?>:
                 <strong><?= ($guideline['met'] ?? false) ? 'met' : 'not yet' ?></strong>
-                <span class="muted">(<?= $this->e((string) ($guideline['have'] ?? '?')) ?>; needs <?= $this->e((string) ($guideline['needed'] ?? '?')) ?>)</span>
+                <span class="muted">(<?= $this->e($guidelineNumber($guideline['have'] ?? null)) ?>; needs <?= $this->e($guidelineNumber($guideline['needed'] ?? null)) ?>)</span>
             </li>
         <?php endforeach; ?>
     </ul>

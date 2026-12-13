@@ -444,4 +444,22 @@ final class GrowerPageTest extends GrowersTestCase
     {
         return $this->app()->growerReader()->find($member->id) ?? throw new \LogicException($member->displayName . ' is not listed.');
     }
+
+    // ---- On a phone (R2-7), wave 5 batch X2, D188
+
+    public function testTheTablesAreMarkedUpForTheirPhoneBlocks(): void
+    {
+        $plant = $this->plant('Shown Plant');
+        $member = $this->member('Holly Holder');
+        $copy = $this->copyOf($plant, $member);
+
+        $page = $this->page($this->grower)->body();
+        $this->assertTrue(str_contains($page, '<table class="table list-blocks">'), 'Records added.');
+        $this->assertTrue(str_contains($page, '<td class="nowrap list-blocks__title"><a href="' . $this->growout->path() . '">'), 'The ID names the block, though Kind comes first.');
+        $this->assertTrue(str_contains($page, '<td class="nowrap" data-label="Added">'));
+
+        $held = $this->page($member)->body();
+        $this->assertTrue(str_contains($held, '<td class="nowrap list-blocks__title"><a href="' . $plant->path() . '">'));
+        $this->assertTrue(str_contains($held, '<td class="nowrap list-blocks__main"><a href="/copies/' . $copy . '"'), '"Their record" shares the ID\'s line.');
+    }
 }

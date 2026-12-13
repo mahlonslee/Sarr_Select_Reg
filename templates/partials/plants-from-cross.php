@@ -18,7 +18,8 @@
         <p class="muted">None yet.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each plant is a block (R2-7, D188). ?>
+            <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
                         <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
@@ -29,10 +30,10 @@
                 <?php foreach ($plants as $plant): ?>
                     <tr>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $plantThumbs[$plant->id] ?? null]) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a></td>
-                        <td><?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">—</span>' ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a></td>
+                        <td<?= $plant->name === null ? ' class="list-blocks__empty"' : '' ?>><?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">—</span>' ?></td>
                         <td><span class="stage-pill stage-pill--<?= $plant->stage->rank() ?>"><?= $this->e($plant->stage->label()) ?></span></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url('/growouts/' . $plant->growoutCode())) ?>"><?= $this->e($plant->growoutCode()) ?></a></td>
+                        <td class="nowrap" data-label="Growout"><a href="<?= $this->e($this->url('/growouts/' . $plant->growoutCode())) ?>"><?= $this->e($plant->growoutCode()) ?></a></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

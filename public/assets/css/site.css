@@ -288,8 +288,8 @@ p:last-child { margin-bottom: 0; }
 }
 
 /* Two classes, so this beats .btn (section 4), which also sets display. */
-.site-header__tools .site-header__menu-button {
-    display: none; /* shown on small screens, section 5 */
+.site-header__inner .site-header__menu-button {
+    display: none; /* shown on small screens with JavaScript, section 5 */
 }
 
 /* The member's own menu under their name (layout/account-menu.php, D185): a <details>
@@ -508,9 +508,11 @@ p:last-child { margin-bottom: 0; }
     display: none;
 }
 
-/* The "Sort by" dropdown, shown on a phone only (section 5), where the
-   column headings are hidden (D180). */
-.plant-sort {
+/* The "Sort by" dropdown of a sorted list (partials/sort-select.php), shown
+   on a phone only (section 5), where the column headings of its table
+   (.table--sort-select) are hidden: the Plants, Crosses and Growers lists
+   (D180, D187). */
+.sort-select {
     display: none;
     flex-wrap: wrap;
     align-items: center;
@@ -518,7 +520,7 @@ p:last-child { margin-bottom: 0; }
     margin-bottom: 8px;
 }
 
-.plant-sort select {
+.sort-select select {
     width: auto;
     min-width: 0;
     flex: 1 1 12em;
@@ -1152,9 +1154,10 @@ textarea {
     overflow-wrap: anywhere;
 }
 
-/* The caption's three lines (D182): the caption itself is cut to one line,
-   and kept as an empty line when there is none, so every photo's details
-   start at the same height. The whole caption is on the photo's own page. */
+/* The caption's three lines (D182): the votes, the details, then the photo's
+   title, cut to one line, last (D189). A photo without a title keeps that
+   line empty, under its details, so the captions stay the same height
+   without a gap under the picture. The whole title is on the photo's own page. */
 .photo-strip__caption {
     display: block;
     min-height: 1.5em;
@@ -1166,6 +1169,20 @@ textarea {
 
 .photo-strip__line {
     display: block;
+}
+
+/* A report's photos (partials/report-list.php): one row that scrolls sideways
+   instead of rows that wrap, so a report with many photos stays short (D189).
+   The links inside take the keyboard's focus, which scrolls the row. */
+.photo-strip--row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.photo-strip--row .photo-strip__item {
+    flex: 0 0 130px;
 }
 
 /* "new" beside a photo added since the member's previous visit (D182). */
@@ -1292,6 +1309,32 @@ textarea {
    the parents column does not squeeze it to a word a line (D180). */
 .plant-list__name {
     min-width: 8em;
+}
+
+/* The Plants list's cells are a little closer side by side than other
+   tables', so its eight columns fit a desktop page (D187). */
+.plant-list th,
+.plant-list td {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+/* The parents' heading, "Pod parent × pollen parent", may wrap: kept on one
+   line it would be the narrowest the column can be (D187). */
+.plant-list__parents .sort-link {
+    white-space: normal;
+}
+
+/* The stage pill in the Plants list may wrap, so "Individual Plant Record"
+   takes two short lines rather than the room of the parents (D187). Its
+   corners are rounded less, so two lines still read as one pill. */
+.plant-list__stage {
+    min-width: 8.5em;
+}
+
+.plant-list__stage .stage-pill {
+    white-space: normal;
+    border-radius: 0.8em;
 }
 
 /* A plant's class and trait pills under its name in the Plants list: the
@@ -1472,6 +1515,24 @@ textarea {
    first field of the group, so the two do not read as one. */
 .form-field__group > .form-field__help:not(:last-child) {
     margin-bottom: 12px;
+}
+
+/* "More about names" and its kind on Add a plant (D190): the field's help is
+   one line, and the full explanation is folded under this link. Its own
+   paragraphs keep the small muted type of the help. */
+.form-help-more {
+    margin: 4px 0 12px;
+}
+
+.form-help-more > summary {
+    cursor: pointer;
+    color: var(--color-link);
+    font-size: 0.85rem;
+    padding: 2px 0; /* at least 24 px tall, WCAG 2.2's smallest target (D185) */
+}
+
+.form-help-more p {
+    margin: 6px 0 0;
 }
 
 .check-list {
@@ -1670,14 +1731,57 @@ select.input--short {
     .home-plants__show-more .show-more {
         margin: 0 0 16px;
     }
+
+    /* "Newest growouts" is one block per Growout on a phone (.list-blocks,
+       section 5, D187). None of its headings sorts, so none stands above
+       the blocks: they are hidden from view but still read out. Two
+       classes, to come before .list-blocks's own rules for its headings. */
+    .table.home-growouts thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
 }
 
 
 /* 5. Small screens ---------------------------------------------------------- */
 
 @media (max-width: 700px) {
-    .site-header__tools .site-header__menu-button {
+    /* The header on a phone is one row: the site's name, and "Menu" at the
+       right (D190). The button opens the tools (theme, the member's menu,
+       Sign out) as a row of their own, with the main menu under them
+       (menu.js adds .is-open to both). Without JavaScript nothing is hidden
+       and the button, which could not work, is not shown. */
+    .js .site-header__inner {
+        flex-wrap: wrap;
+    }
+
+    .site-header__brand {
+        font-size: 1.1rem;
+    }
+
+    .js .site-header__inner .site-header__menu-button {
         display: inline-block;
+        flex: none;
+        margin-left: auto;
+    }
+
+    .js .site-header__tools {
+        display: none;
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+
+    .js .site-header__tools.is-open {
+        display: flex;
+    }
+
+    /* The member's menu opens from the left of the panel, not off its edge. */
+    .account-menu__list {
+        left: 0;
+        right: auto;
     }
 
     /* Menu is hidden until the Menu button opens it (menu.js adds .is-open).
@@ -1754,14 +1858,13 @@ select.input--short {
         padding: 4px 0;
     }
 
-    /* The Plants list: one block per plant, the photo on the left and, beside
-       it, one under another, the ID, the name with its pills, the makeup in
-       short, the pod × pollen parents and the stage (D160, item 1). The
-       column headings are hidden from view but still read out; the "Sort by"
-       dropdown above the list sorts it instead (D180), and the line that
-       says to click a heading leaves that part out. "From" and "Added" stay
-       hidden (.table__lesser, above). */
-    .plant-list thead {
+    /* A sorted list with a "Sort by" dropdown (.table--sort-select: the
+       Plants, Crosses and Growers lists, D180, D187): the column headings
+       are hidden from view but still read out, the dropdown above the list
+       sorts it instead, and the line that says to click a heading leaves
+       that part out. Two classes, to come before the lists' own rules for
+       their headings (.list-blocks, below). */
+    .table.table--sort-select thead {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -1772,7 +1875,7 @@ select.input--short {
     /* The heading links can still take the keyboard focus, so while one has
        it they show, as a line above the list, rather than move the focus
        out of sight. */
-    .plant-list thead:focus-within {
+    .table.table--sort-select thead:focus-within {
         position: static;
         display: block;
         width: auto;
@@ -1781,19 +1884,19 @@ select.input--short {
         clip: auto;
     }
 
-    .plant-list thead tr {
+    .table--sort-select thead tr {
         display: flex;
         flex-wrap: wrap;
         gap: 4px 16px;
         padding: 0 0 8px;
     }
 
-    .plant-list thead th {
+    .table--sort-select thead th {
         padding: 0;
         border-bottom: 0;
     }
 
-    .plant-list thead th:not(.table__sortable) {
+    .table--sort-select thead th:not(.table__sortable) {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -1801,13 +1904,18 @@ select.input--short {
         clip: rect(0 0 0 0);
     }
 
-    .plant-list__heading-hint {
+    .sort-line__hint {
         display: none;
     }
 
-    .plant-sort {
+    .sort-select {
         display: flex;
     }
+
+    /* The Plants list: one block per plant, the photo on the left and, beside
+       it, one under another, the ID, the name with its pills, the makeup in
+       short, the pod × pollen parents and the stage (D160, item 1). "From"
+       and "Added" stay hidden (.table__lesser, above). */
 
     .plant-list,
     .plant-list tbody {
@@ -1856,18 +1964,22 @@ select.input--short {
     }
 
     /* Lists in blocks (.list-blocks): the Crosses and Growers lists (D181,
-       W3-10). On a phone each row is a block, as in the Plants list: the cell
-       that names the row (.list-blocks__title) first and in bold, then one
-       cell under another, each with its column's name in front of it
+       W3-10), and the tables of the record pages and My collection (D188,
+       R2-7, R2-8). On a phone each row is a block, as in the Plants list: the
+       cell that names the row (.list-blocks__title) first and in bold, then
+       one cell under another, each with its column's name in front of it
        (data-label), since the headings are no longer above it. The numbers
-       (.list-blocks__count) share one line. A cell with only a dash
-       (.list-blocks__empty) and a column the record's own page has
-       (.list-blocks__lesser) are left out. The sortable headings stand as one
-       line of links above the list, so it can still be sorted (D178); the
-       others are hidden from view but still read out.
+       and short dates (.list-blocks__count) share one line. A cell with only
+       a dash (.list-blocks__empty) and a column the record's own page has
+       (.list-blocks__lesser) are left out. A row's main link, when it is not
+       the title (.list-blocks__main: "My record" on My collection), stands at
+       the end of the title's line. The sortable headings stand as one line of
+       links above the list, so it can still be sorted (D178); the others are
+       hidden from view but still read out.
 
-       .list-blocks--thumb (the Crosses list) has a photo in its first cell:
-       it takes a column of its own, on the left, beside the rest. */
+       .list-blocks--thumb (the Crosses list, the cross pages' tables, My
+       collection) has a photo in its first cell: it takes a column of its
+       own, on the left, beside the rest. */
 
     /* Undo the wide table's sideways scroll (above): the same weight of
        selector, later in the file. */
@@ -1905,6 +2017,12 @@ select.input--short {
         clip: rect(0 0 0 0);
     }
 
+    /* A table that cannot be sorted (a record page's) has no line of
+       headings to leave room under. */
+    .list-blocks thead tr:not(:has(.table__sortable)) {
+        padding: 0;
+    }
+
     .list-blocks,
     .list-blocks tbody {
         display: block;
@@ -1928,12 +2046,38 @@ select.input--short {
         border-bottom: 0;
     }
 
+    /* A short date may wrap here (on a wide screen its column keeps it on
+       one line, .nowrap), so two of them fit beside a photo. */
     .list-blocks td.list-blocks__count {
+        flex: 0 0 auto;
+        white-space: normal;
+    }
+
+    /* The title comes first even when its column is not the first one (a
+       grower's "Records added" starts with the kind). */
+    .list-blocks td.list-blocks__title {
+        order: -2;
+        font-weight: 600;
+    }
+
+    .list-blocks td.list-blocks__main {
+        order: -1;
+        flex: 0 0 auto;
+        margin-left: auto;
+        font-weight: 600;
+    }
+
+    /* A main link shares the title's line, so the title takes only its own
+       width there. */
+    .list-blocks tr:has(.list-blocks__main) td.list-blocks__title {
         flex: 0 0 auto;
     }
 
-    .list-blocks td.list-blocks__title {
-        font-weight: 600;
+    /* A link standing alone is at least 24 px tall to tap (WCAG 2.5.8). */
+    .list-blocks td.list-blocks__main a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 24px;
     }
 
     .list-blocks td[data-label]::before {
@@ -1967,6 +2111,24 @@ select.input--short {
 
     .list-blocks--thumb td.list-blocks__count {
         grid-column: auto;
+    }
+
+    /* The first number of a line starts beside the photo, never under it,
+       when the block is taller than the photo's four rows. */
+    .list-blocks--thumb td:not(.list-blocks__count) + td.list-blocks__count {
+        grid-column-start: 2;
+    }
+
+    /* Beside the photo the title's line is one cell across the block; the
+       main link sits at the end of that same line. */
+    .list-blocks--thumb tr:has(.list-blocks__main) td.list-blocks__title {
+        grid-row: 1;
+    }
+
+    .list-blocks--thumb td.list-blocks__main {
+        grid-column: 2 / -1;
+        grid-row: 1;
+        justify-self: end;
     }
 }
 

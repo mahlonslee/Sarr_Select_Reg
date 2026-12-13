@@ -10,9 +10,10 @@ use SarrSelectReg\Users\User;
 
 /**
  * The photo sections of the record pages, each with its "Show more" (D128):
- * the first TOP photos of a plant, a grower copy and a member's Growers
- * page, and the first CROSS_TOP of a Growout, its plants, a Seed Cross and a
- * Directional Cross (D182); and the number the evidence summary counts.
+ * the first TOP photos of a grower copy and a member's Growers page, the
+ * first PLANT_TOP of a plant (D189), and the first CROSS_TOP of a Growout,
+ * its plants, a Seed Cross and a Directional Cross (D182); and the number the
+ * evidence summary counts.
  * Reads only.
  *
  * The database leaves out and counts what the viewer may not see
@@ -31,6 +32,13 @@ final class PhotoSectionReader
      */
     public const CROSS_TOP = 6;
 
+    /**
+     * The same for the Photos card of a plant's page: one row, as on the
+     * cross pages, so the cards below come up sooner on a popular plant
+     * (D189, R2-6 a).
+     */
+    public const PLANT_TOP = 6;
+
     public function __construct(
         private readonly PhotoListRepository $lists,
         private readonly PhotoReader $reader
@@ -40,8 +48,8 @@ final class PhotoSectionReader
     /**
      * The first photos of a plant (those of its grower copies and of the
      * reports about them) that this viewer may see, as
-     * PhotoReader::visibleTo() gives them: TOP of them, and TOP more for each
-     * further batch asked for.
+     * PhotoReader::visibleTo() gives them: PLANT_TOP of them, and PLANT_TOP
+     * more for each further batch asked for.
      *
      * @param int $batches how many batches to show (ShowMore::batchesFrom())
      * @return array{items: list<array<string, mixed>>, more: ShowMore}
@@ -49,7 +57,7 @@ final class PhotoSectionReader
     public function topOfPlant(?User $viewer, int $plantId, int $batches = 1): array
     {
         [$viewerId, $moderates] = self::asViewer($viewer);
-        $more = new ShowMore('photos', self::TOP, $batches, $this->lists->countOfPlant($plantId, $viewerId, $moderates));
+        $more = new ShowMore('photos', self::PLANT_TOP, $batches, $this->lists->countOfPlant($plantId, $viewerId, $moderates));
 
         return [
             'items' => $this->reader->visibleTo($viewer, $this->lists->topOfPlant($plantId, $viewerId, $moderates, Photo::newSince(Clock::now()), $more->limit())),

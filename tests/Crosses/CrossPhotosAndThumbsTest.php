@@ -107,7 +107,7 @@ final class CrossPhotosAndThumbsTest extends ControllerTestCase
         foreach (self::PAGES as $path) {
             $page = $this->send('GET', $path)->body();
             $this->assertTrue(
-                (bool) preg_match('#<td class="table__thumb">\s*<img class="list-thumb" src="/photos/2/thumb[^"]*"[^>]*>\s*</td>\s*<td class="nowrap"><a href="/plants/SARR-000001">#', $page),
+                (bool) preg_match('#<td class="table__thumb">\s*<img class="list-thumb" src="/photos/2/thumb[^"]*"[^>]*>\s*</td>\s*<td class="nowrap list-blocks__title"><a href="/plants/SARR-000001">#', $page),
                 "$path: the plant's row starts with its main photo."
             );
         }

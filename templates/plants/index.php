@@ -9,15 +9,18 @@
  * reverses it; the columns clicked before break ties (D175). The order is the
  * address's sort= value, kept by the filter form and the page links. At phone
  * width, where each plant is a block and the headings are hidden, a "Sort by"
- * dropdown offers the same orders, every column included (D180); it works
- * without JavaScript.
+ * dropdown offers the same orders, every column included (D180,
+ * partials/sort-select.php); it works without JavaScript.
  *
  * Under each name stand the plant's class pill and trait pills, as in the
- * header of its page; the Makeup column gives its shares in short. "Added by"
- * is not a column, so the table fits a desktop page: it is on the plant's own
- * page, and the list can still be sorted by it from the dropdown (D180). At
- * phone width the two lesser columns (From, Added: .table__lesser) are hidden;
- * the parents stay (D160, item 1).
+ * header of its page; the Makeup column gives its shares in short.
+ *
+ * The table fits a desktop page (D180, D187): "Added by" is not a column (it is
+ * on the plant's own page, and the list can still be sorted by it from the
+ * dropdown); the Makeup column is left out when no plant of the page has shares
+ * recorded; the stage pill may wrap onto two lines; and "Added" gives the month
+ * only ("Dec 2026"). At phone width the two lesser columns (From, Added:
+ * .table__lesser) are hidden; the parents stay (D160, item 1).
  *
  * The filters stand on two lines on one grid, so their boxes line up: the
  * search box, stage, class and the Search button; under them the species and
@@ -31,6 +34,7 @@
  * @var array<int, array{pod: ?\SarrSelectReg\Photos\Photo, pollen: ?\SarrSelectReg\Photos\Photo}> $parentThumbs
  *      plant id => its parents' thumbnails (PhotoReader::mainOfParents(), D176)
  * @var array<int, \SarrSelectReg\Plants\PlantMakeup>    $makeups      plant id => its makeup, for this page's plants
+ * @var bool                                             $makeupColumn true when a plant of this page has shares to show (PlantSearch::plantsListed())
  * @var array<int, \SarrSelectReg\Plants\PlantTraits>    $traits       plant id => its traits, for this page's plants
  * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var \SarrSelectReg\Plants\PlantListFilter            $filter       what the list is narrowed by
@@ -142,36 +146,20 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
             <p class="muted"><?= $this->e(Text::number($pagination->total)) ?> <?= $pagination->total === 1 ? 'plant matches' : 'plants match' ?>: <?= $this->e($narrowedBy) ?>.
                 <a href="<?= $this->e($this->url('/plants', $filter->sortQuery())) ?>">Show all</a></p>
         <?php endif; ?>
-        <p class="muted plant-list__sorting">
-            <?php if ($sort->isDefault()): ?>
-                Newest first.
-                <?php // A phone has the "Sort by" dropdown instead of headings: the hint is hidden there. ?>
-                <span class="plant-list__heading-hint">Click a column heading to sort by it, and again to reverse it.</span>
-            <?php else: ?>
-                Sorted by <?= $this->e(implode(', then ', $sort->describe())) ?>.
-                <a href="<?= $this->e($this->url('/plants', $filters)) ?>">Newest first</a>
-            <?php endif; ?>
-        </p>
+        <?= $this->partial('partials/sort-line', [
+            'sort' => $sort, 'path' => '/plants', 'query' => $filters, 'defaultWords' => 'Newest first',
+        ]) ?>
         <?php // Shown on a phone only, where the column headings are hidden (site.css). ?>
-        <form method="get" action="<?= $this->e($this->url('/plants')) ?>" class="plant-sort">
-            <?php foreach ($filters as $name => $value): ?>
-                <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
-            <?php endforeach; ?>
-            <label for="plants-sort">Sort by</label>
-            <select name="sort" id="plants-sort">
-                <?php foreach ($filter->sortChoices() as $choice): ?>
-                    <option value="<?= $this->e($choice['value']) ?>"<?= $selected($choice['selected']) ?>><?= $this->e($choice['label']) ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit" class="btn btn--small btn--outline">Sort</button>
-        </form>
+        <?= $this->partial('partials/sort-select', [
+            'sort' => $sort, 'path' => '/plants', 'query' => $filters, 'id' => 'plants-sort',
+        ]) ?>
         <?php
         // .plant-list: at phone width each plant is a block (photo beside ID, name, makeup,
         // parents and stage) instead of a row of columns, so the list never scrolls sideways.
         // It stays a table in the markup: the column headings are hidden from view there but read out.
         ?>
         <div class="table-scroll">
-            <table class="table plant-list">
+            <table class="table table--sort-select plant-list">
                 <thead>
                     <tr>
                         <?php
@@ -185,8 +173,11 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                         <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
                         <?= $heading('id') ?>
                         <?= $heading('name') ?>
-                        <th>Makeup</th>
-                        <?= $heading('parents', ['label' => 'Pod parent × pollen parent']) ?>
+                        <?php if ($makeupColumn): ?>
+                            <th>Makeup</th>
+                        <?php endif; ?>
+                        <?php // The one long heading may wrap, so it does not set the column's width (site.css, D187). ?>
+                        <?= $heading('parents', ['label' => 'Pod parent × pollen parent', 'class' => 'plant-list__parents']) ?>
                         <?= $heading('from', ['class' => 'table__lesser']) ?>
                         <?= $heading('stage') ?>
                         <?= $heading('added', ['class' => 'table__lesser']) ?>
@@ -223,14 +214,16 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                                 </span>
                             <?php endif; ?>
                         </td>
-                        <td<?= $short === '' ? ' class="plant-list__empty"' : '' ?>>
-                            <?php if ($short !== ''): ?>
-                                <?php // The full line as a tooltip, for the shortened species names. ?>
-                                <span title="<?= $this->e($makeup->line()) ?>"><?= $this->e($short) ?></span>
-                            <?php else: ?>
-                                <span class="muted">—</span>
-                            <?php endif; ?>
-                        </td>
+                        <?php if ($makeupColumn): ?>
+                            <td<?= $short === '' ? ' class="plant-list__empty"' : '' ?>>
+                                <?php if ($short !== ''): ?>
+                                    <?php // The full line as a tooltip, for the shortened species names. ?>
+                                    <span title="<?= $this->e($makeup->line()) ?>"><?= $this->e($short) ?></span>
+                                <?php else: ?>
+                                    <span class="muted">—</span>
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
                         <td>
                             <?php if ($plant->hasParents()): ?>
                                 <?= $this->partial('partials/list-parents', [
@@ -247,8 +240,10 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                                 <span class="muted">Direct entry</span>
                             <?php endif; ?>
                         </td>
-                        <td><?= $this->partial('partials/stage-pill', ['plant' => $plant]) ?></td>
-                        <td class="table__lesser nowrap"><?= $this->e($this->localDate($plant->createdAt)) ?></td>
+                        <?php // .plant-list__stage: the pill may wrap here, "Individual Plant Record" onto two lines (site.css). ?>
+                        <td class="plant-list__stage"><?= $this->partial('partials/stage-pill', ['plant' => $plant]) ?></td>
+                        <?php // The month is enough in a list; the plant's page has the day. ?>
+                        <td class="table__lesser nowrap"><?= $this->e($this->localMonth($plant->createdAt)) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

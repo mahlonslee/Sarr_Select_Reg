@@ -109,6 +109,8 @@ final class PhotoUploadController extends Controller
             'action'     => self::uploadPath($subject, $parent),
             'backPath'   => self::pageOf($parent),
             'about'      => self::describe($parent),
+            // A collection record's pages share one breadcrumb (templates/photos/upload.php, R2-19).
+            'copy'       => $parent instanceof GrowerCopy ? $parent : null,
             // Only a grower copy with clones listed offers "which clone is this?" (D60).
             'clones'     => $parent instanceof GrowerCopy ? $this->app->growerCopyRepository()->clones($parent->id) : [],
             'input'      => $input + ['caption' => '', 'taken_date' => [], 'is_private' => false, 'clone_id' => '', 'watermark' => false],

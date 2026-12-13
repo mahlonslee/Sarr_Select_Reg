@@ -39,7 +39,7 @@ $short = static fn (string $value): string => mb_strlen($value) > 60 ? mb_substr
         <p class="muted">
             Seen something wrong on this record? Pick the field, say what it should be and why. The member who added
             the record and the Moderators see your suggestion and decide; you can follow it on
-            <a href="<?= $this->e($this->url('/my/suggestions')) ?>">My suggestions</a>. Nobody else sees it.
+            <a href="<?= $this->e($this->url('/my/suggestions')) ?>">Suggestions</a>. Nobody else sees it.
             For a wrong parent link, a duplicate or anything without a field of its own, choose "Something else".
         </p>
         <?= $this->partial('partials/form-message', ['message' => $errors['form'] ?? null]) ?>

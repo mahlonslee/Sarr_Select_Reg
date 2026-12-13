@@ -11,16 +11,24 @@
  * anyone else reads "name hidden" (D182). The "new" tag is shown to a
  * signed-in member only (PhotoReader::isNewTo()).
  *
+ * Under each picture: the votes, then the date and who added it, then the
+ * photo's title last, so a photo with no title leaves no gap between the
+ * picture and its votes (D189, R2-10).
+ * A report's photos sit in one row that scrolls sideways ($oneRow, D189,
+ * R2-6 b), so a report with many photos stays short.
+ *
  * @var \SarrSelectReg\Core\View $this
  * @var list<array{photo: \SarrSelectReg\Photos\Photo, uploader: ?string, canChange: bool, canVote: bool, voted: bool, isNew: bool}> $items
  * @var bool $linkCopy    optional: true on the plant page, to link each photo to the grower's record it belongs to
  * @var bool $linkSubject optional: true on a cross's page, to link each photo to the plant or Growout it shows
+ * @var bool $oneRow      optional: true to keep the photos in one row that scrolls sideways (a report's photos)
  */
 $linkCopy ??= false;
 $linkSubject ??= false;
+$oneRow ??= false;
 ?>
 <?php if ($items !== []): ?>
-    <ul class="photo-strip">
+    <ul class="photo-strip<?= $oneRow ? ' photo-strip--row' : '' ?>">
         <?php foreach ($items as $item): ?>
             <?php $photo = $item['photo']; ?>
             <li class="photo-strip__item" id="photo-<?= $photo->id ?>">
@@ -31,9 +39,9 @@ $linkSubject ??= false;
                     </a>
                     <figcaption class="small">
                         <?php /* Three lines, the same on every photo so the captions line up (D182, W3-14):
-                                 the caption, cut to one line (an empty line when there is none); what the
-                                 photo is of, "new" and the votes; then the date, the clone and who added it. */ ?>
-                        <span class="photo-strip__caption"<?= $photo->caption !== null ? ' title="' . $this->e($photo->caption) . '"' : '' ?>><?= $photo->caption !== null ? $this->e($photo->caption) : '' ?></span>
+                                 what the photo is of, "new" and the votes; the date, the clone and who added
+                                 it; then the photo's title, cut to one line, last (D189). A photo without a
+                                 title keeps that line, empty, below its details, where it leaves no gap. */ ?>
                         <span class="photo-strip__line">
                             <?php if ($linkSubject): ?>
                                 <?php if ($photo->plantCode() !== null): ?>
@@ -64,6 +72,7 @@ $linkSubject ??= false;
                                 · <a href="<?= $this->e($this->url($photo->editPath())) ?>">Edit<span class="visually-hidden"> photo <?= $photo->id ?></span></a>
                             <?php endif; ?>
                         </span>
+                        <span class="photo-strip__caption"<?= $photo->caption !== null ? ' title="' . $this->e($photo->caption) . '"' : '' ?>><?= $photo->caption !== null ? $this->e($photo->caption) : '' ?></span>
                     </figcaption>
                 </figure>
             </li>

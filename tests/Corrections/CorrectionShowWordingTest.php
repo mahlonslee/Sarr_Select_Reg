@@ -18,10 +18,20 @@ final class CorrectionShowWordingTest extends CorrectionTestCase
         foreach ([$this->otherGrower, $this->grower] as $member) {
             $page = $this->send('GET', $made->path(), $member)->body();
             $this->assertSame(1, preg_match(
-                '~<p class="breadcrumb">\s*<a href="/my/suggestions">My suggestions</a> ›\s*<span aria-current="page">Suggestion ' . $made->id . '</span>\s*</p>~',
+                '~<p class="breadcrumb">\s*<a href="/my/suggestions">Suggestions</a> ›\s*<span aria-current="page">Suggestion ' . $made->id . '</span>\s*</p>~',
                 $page
             ), $member->displayName);
         }
+    }
+
+    public function testTheCreatorsWayToAcceptIsHeadedAcceptIt(): void
+    {
+        $page = $this->send('GET', $this->suggestName()->path(), $this->grower)->body();
+
+        // The heading names the choice; the button under it names the action (D190).
+        $this->assertTrue(str_contains($page, '<h3>Accept it</h3>'));
+        $this->assertFalse(str_contains($page, '<h3>Make this change</h3>'));
+        $this->assertTrue(str_contains($page, '>Make this change</a>'));
     }
 
     public function testAModeratorDecidingItIsLedBackToReviews(): void
@@ -31,7 +41,7 @@ final class CorrectionShowWordingTest extends CorrectionTestCase
         $page = $this->send('GET', $made->path(), $this->moderator)->body();
         $this->assertTrue(str_contains($page, '<a href="/reviews">Reviews</a> ›'));
         $this->assertTrue(str_contains($page, '<span aria-current="page">Suggestion ' . $made->id . '</span>'));
-        $this->assertFalse(str_contains($page, '<a href="/my/suggestions">My suggestions</a> ›'));
+        $this->assertFalse(str_contains($page, '<a href="/my/suggestions">Suggestions</a> ›'));
     }
 
     public function testTheTwoValuesOfTheFieldAreNamedWasAndIsNow(): void

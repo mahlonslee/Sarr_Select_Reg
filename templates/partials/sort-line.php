@@ -5,6 +5,10 @@
  * that order in words and a link back to the list's own order, which keeps
  * the list's other values (search, filters).
  *
+ * On a phone the headings are hidden and partials/sort-select.php sorts the
+ * list instead, so the words about clicking a heading are hidden there
+ * (.sort-line__hint, site.css).
+ *
  * The headings themselves are partials/sort-heading.php.
  *
  * @var \SarrSelectReg\Core\View      $this
@@ -16,7 +20,8 @@
 ?>
 <p class="muted">
     <?php if ($sort->isDefault()): ?>
-        <?= $this->e($defaultWords) ?>. Click a column heading to sort by it, and again to reverse it.
+        <?= $this->e($defaultWords) ?>.
+        <span class="sort-line__hint">Click a column heading to sort by it, and again to reverse it.</span>
     <?php else: ?>
         Sorted by <?= $this->e(implode(', then ', $sort->describe())) ?>.
         <a href="<?= $this->e($this->url($path, $query)) ?>"><?= $this->e($defaultWords) ?></a>

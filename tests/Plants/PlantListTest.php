@@ -291,7 +291,7 @@ final class PlantListTest extends ControllerTestCase
     public function testAPhoneSortsWithASortByDropdown(): void
     {
         $body = $this->list(['stage' => 'individual', 'sort' => '-added_by,name']);
-        $form = substr($body, (int) strpos($body, '<form method="get" action="/plants" class="plant-sort">'));
+        $form = substr($body, (int) strpos($body, '<form method="get" action="/plants" class="sort-select">'));
         $form = substr($form, 0, (int) strpos($form, '</form>'));
 
         // It keeps the filters, and offers every order, "Added by", "From" and "Added" included.
@@ -310,12 +310,14 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($this->list([]), '<option value="-id" selected>ID (highest first)</option>'));
 
         // A phone shows the dropdown and hides the headings; a wider screen the other way round.
+        $this->assertTrue(str_contains($body, '<table class="table table--sort-select plant-list">'));
         $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
         $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
-        $this->assertTrue((bool) preg_match('#\.plant-sort \{\s*display: none;#', $css));
-        $this->assertTrue((bool) preg_match('#\.plant-sort \{\s*display: flex;#', $phone));
-        $this->assertTrue((bool) preg_match('#\.plant-list thead \{\s*position: absolute;#', $phone));
-        $this->assertTrue((bool) preg_match('#\.plant-list thead:focus-within \{\s*position: static;#', $phone), 'A focused heading link shows.');
+        $this->assertTrue((bool) preg_match('#\.sort-select \{\s*display: none;#', $css));
+        $this->assertTrue((bool) preg_match('#\.sort-select \{\s*display: flex;#', $phone));
+        $this->assertTrue((bool) preg_match('#\.table\.table--sort-select thead \{\s*position: absolute;#', $phone));
+        $this->assertTrue((bool) preg_match('#\.table\.table--sort-select thead:focus-within \{\s*position: static;#', $phone), 'A focused heading link shows.');
+        $this->assertTrue((bool) preg_match('#\.sort-line__hint \{\s*display: none;#', $phone), 'The words about clicking a heading are hidden.');
     }
 
     public function testFromIsALesserColumnAndTheParentsAreNot(): void
@@ -323,7 +325,7 @@ final class PlantListTest extends ControllerTestCase
         $body = $this->list([]);
         $this->assertTrue(str_contains($body, '<th class="table__sortable table__lesser">'));
         $this->assertTrue((bool) preg_match('#<th class="table__sortable table__lesser">\s*<a class="sort-link" href="[^"]*">From</a>#', $body));
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
+        $this->assertTrue((bool) preg_match('#<th class="table__sortable plant-list__parents">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
     }
 
     public function testARetiredSpeciesStaysAChoiceMarkedRetired(): void
@@ -348,7 +350,7 @@ final class PlantListTest extends ControllerTestCase
         $this->assertFalse(str_contains($body, 'Dwarf Het.'), 'A possible carrier earns no pill.');
         // Every column of before but "Added by" is still there, a sortable heading (D175); the lesser ones
         // hide at phone width. "Added by" was left out so the table fits a desktop page (D180).
-        $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => '', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
+        $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => ' plant-list__parents', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
         foreach ($headings as $heading => $lesser) {
             $pattern = '#<th class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
             $this->assertTrue((bool) preg_match($pattern, $body), $heading);
@@ -359,7 +361,7 @@ final class PlantListTest extends ControllerTestCase
     public function testAtPhoneWidthEachPlantIsABlockOfTheSameMarkup(): void
     {
         $body = $this->send('GET', '/plants')->body();
-        $this->assertTrue(str_contains($body, '<table class="table plant-list">'), 'One table, desktop and phone alike.');
+        $this->assertTrue(str_contains($body, '<table class="table table--sort-select plant-list">'), 'One table, desktop and phone alike.');
         $this->assertSame(1, substr_count($body, '<thead>'), 'The headings are still there to be read out.');
 
         // The phone rules: inside the 700 px block, the list leaves the sideways-scrolling rule and becomes blocks.
@@ -368,7 +370,9 @@ final class PlantListTest extends ControllerTestCase
         foreach (['.table-scroll .table:not(.table--stack):not(.plant-list) {', '.plant-list tr {', 'display: grid;', '.plant-list td.table__thumb {'] as $rule) {
             $this->assertTrue(str_contains($phone, $rule), $rule);
         }
-        $this->assertSame(0, preg_match('/\.plant-list[ ,{]/', str_replace($phone, '', $css)), 'Desktop is unchanged: no rule for the list outside the phone block.');
+        // Outside the phone block the list has only its closer cells (D187); the rest of its desktop rules are on its parts.
+        $this->assertSame(2, preg_match_all('/\.plant-list[ ,{]/', str_replace($phone, '', $css)), 'Only ".plant-list th, .plant-list td" outside the phone block.');
+        $this->assertTrue((bool) preg_match('#\.plant-list th,\s*\.plant-list td \{\s*padding-left: 6px;\s*padding-right: 6px;\s*\}#', $css));
     }
 
     public function testAtPhoneWidthAnEmptyCellIsLeftOutNotADashLine(): void
@@ -397,6 +401,50 @@ final class PlantListTest extends ControllerTestCase
         $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
         $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
         $this->assertTrue(str_contains($phone, ".plant-list td.plant-list__empty,"), 'Hidden at phone width.');
+    }
+
+    // ---- Fitting a desktop page (D187) ----------------------------------------------
+
+    public function testTheMakeupColumnIsLeftOutWhenNoPlantOfThePageHasShares(): void
+    {
+        // Delta alone has no shares: a page of Delta only has no Makeup column at all, not a column of dashes.
+        $body = $this->list(['q' => 'Delta']);
+        $this->assertTrue(str_contains($body, $this->delta->code()));
+        $this->assertFalse(str_contains($body, '<th>Makeup</th>'));
+        $row = explode('</tr>', explode($this->delta->code(), $body, 2)[1], 2)[0];
+        $this->assertFalse(str_contains($row, 'plant-list__empty'), 'No Makeup cell, so no empty one.');
+        $this->assertSame(8 - 1, substr_count(explode('</tr>', explode('<thead>', $body, 2)[1], 2)[0], '<th'), 'Seven headings.');
+
+        // One plant with shares on the page brings the column back, and the others show a dash in it.
+        $body = $this->list([]);
+        $this->assertTrue(str_contains($body, '<th>Makeup</th>'));
+        $row = explode('</tr>', explode($this->delta->code(), $body, 2)[1], 2)[0];
+        $this->assertTrue(str_contains($row, '<td class="plant-list__empty">'), "Delta's Makeup cell is there, marked empty.");
+
+        // The rule is the page's, not the whole list's: the service says so for the plants it read.
+        $search = $this->app()->plantSearch();
+        $this->assertFalse($search->plantsNamed('Delta')['makeupColumn']);
+        $this->assertTrue($search->plantsNamed('')['makeupColumn']);
+    }
+
+    public function testAddedShowsTheMonthInTheViewersTimeZone(): void
+    {
+        // 3 AM on New Year's Day in UTC is still December in the site's own time zone (Pacific).
+        $this->db->run('UPDATE plants SET created_at = ? WHERE id = ?', ['2026-01-01 03:00:00', $this->delta->id]);
+        $row = explode('</tr>', explode($this->delta->code(), $this->list([]), 2)[1], 2)[0];
+
+        $this->assertTrue(str_contains($row, '<td class="table__lesser nowrap">Dec 2025</td>'));
+    }
+
+    public function testTheStagePillMayWrapInTheList(): void
+    {
+        $body = $this->list([]);
+        $this->assertSame(4, substr_count($body, '<td class="plant-list__stage"><span class="stage-pill'), 'Every row marks its stage cell.');
+
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $this->assertTrue((bool) preg_match('#\.plant-list__stage \.stage-pill \{\s*white-space: normal;#', $css));
+        // The one long heading may wrap too, so it does not set the parents column's width.
+        $this->assertTrue((bool) preg_match('#\.plant-list__parents \.sort-link \{\s*white-space: normal;#', $css));
     }
 
     public function testTheShortLineUsesTheFixedShortNames(): void

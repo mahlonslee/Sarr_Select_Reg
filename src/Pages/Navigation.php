@@ -25,7 +25,7 @@ final class Navigation
     public const ACCOUNT = 'account';
 
     /**
-     * @param list<array{path: string, label: string, show: string, menu?: string, count?: string}> $items
+     * @param list<array{path: string, label: string, show: string, menu?: string, count?: string|array<string, string>}> $items
      * @param array<string, callable(): int> $counts how to count each thing an item's 'count' may name;
      *                                               called only for an item this visitor sees
      * @return array<string, array{label: string, menu: string, waiting: int}> path => the item, for the
@@ -39,16 +39,44 @@ final class Navigation
             if (!self::canSee($item['show'], $user)) {
                 continue;
             }
-            $waiting = isset($item['count'], $counts[$item['count']]) ? $counts[$item['count']]() : 0;
+            $shown = self::countsOf($item, $counts);
             $visible[$item['path']] = [
                 // Nothing waiting: the plain label, so the menu stays quiet.
-                'label'   => $item['label'] . ($waiting > 0 ? " ($waiting)" : ''),
+                'label'   => $item['label'] . ($shown === [] ? '' : ' (' . implode(', ', array_keys($shown)) . ')'),
                 'menu'    => self::menuOf($item),
-                'waiting' => $waiting,
+                'waiting' => array_sum($shown),
             ];
         }
 
         return $visible;
+    }
+
+    /**
+     * The counts of one item that are not zero, each as its text after the label
+     * ("3", or "1 to decide" when the count has words) => the number.
+     *
+     * An item's 'count' is one name ("Reviews (3)"), or a list of names with
+     * the words that say what each number is ("Suggestions (1 to decide,
+     * 2 decided)"), for an item whose page holds more than one kind of thing
+     * waiting (D190).
+     *
+     * @param array{count?: string|array<string, string>} $item
+     * @param array<string, callable(): int> $counts
+     * @return array<string, int>
+     */
+    private static function countsOf(array $item, array $counts): array
+    {
+        $named = $item['count'] ?? [];
+        $named = is_string($named) ? [$named => ''] : $named;
+        $shown = [];
+        foreach ($named as $name => $words) {
+            $number = isset($counts[$name]) ? $counts[$name]() : 0;
+            if ($number > 0) {
+                $shown[trim($number . ' ' . $words)] = $number;
+            }
+        }
+
+        return $shown;
     }
 
     /**

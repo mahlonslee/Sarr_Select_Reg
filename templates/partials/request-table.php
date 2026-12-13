@@ -8,15 +8,18 @@
  * @var \SarrSelectReg\Core\View                 $this
  * @var list<\SarrSelectReg\Stages\StageRequest> $requests  newest first
  * @var bool                                     $showPlant optional: true adds a column naming each request's plant
+ * @var bool                                     $showBy    optional (default true): the column "By", who asked; "My requests"
+ *                                                          leaves it out, as it would always name the member
  */
 use SarrSelectReg\Stages\RequestStatus;
 
 $showPlant = $showPlant ?? false;
+$showBy ??= true;
 ?>
 <div class="table-scroll">
     <table class="table">
         <thead>
-            <tr><th>Request</th><?= $showPlant ? '<th>Plant</th>' : '' ?><th>Asked</th><th>For</th><th>By</th><th>Status</th><th>Note</th></tr>
+            <tr><th>Request</th><?= $showPlant ? '<th>Plant</th>' : '' ?><th>Asked</th><th>For</th><?= $showBy ? '<th>By</th>' : '' ?><th>Status</th><th>Note</th></tr>
         </thead>
         <tbody>
         <?php foreach ($requests as $item): ?>
@@ -30,7 +33,7 @@ $showPlant = $showPlant ?? false;
                 <?php endif; ?>
                 <td class="nowrap"><?= $this->e($this->localDate($item->createdAt)) ?></td>
                 <td><?= $this->e($item->asksFor()) ?></td>
-                <td><?= $this->e($item->requestedByName) ?></td>
+                <?php if ($showBy): ?><td><?= $this->e($item->requestedByName) ?></td><?php endif; ?>
                 <td>
                     <?= $this->e($item->status->label()) ?><?php if ($item->decidedAt !== null): ?>,
                     <span class="nowrap"><?= $this->e($this->localDate($item->decidedAt)) ?></span><?php endif; ?>
