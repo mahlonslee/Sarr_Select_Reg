@@ -306,7 +306,7 @@ final class CopyReceiptTest extends ControllerTestCase
             );
             $this->assertSame(1, count(self::tableLines($body)));
             $this->assertFalse(str_contains($body, 'Olive Other') || str_contains($body, 'Bog Nursery') || str_contains($body, 'Secret Seller'));
-            $this->assertTrue(str_contains($body, 'And 1 member who does not show their name.'));
+            $this->assertTrue(str_contains($body, 'Held in 2 collections: 1 shows their name, 1 does not.'), 'One sentence (D189).');
         }
 
         // Each holder reads their own line and source, first (D160, item 6); Olive's is marked.
@@ -338,7 +338,7 @@ final class CopyReceiptTest extends ControllerTestCase
         $this->copies->update($this->grower, $copy->id, ['show_holder' => false], []);
         $body = $this->send('GET', $this->plant->path(), null)->body();
         $this->assertSame([], self::tableLines($body));
-        $this->assertTrue(str_contains($body, 'Held in 1 collection.') && str_contains($body, '1 member who does not show their name.'));
+        $this->assertTrue(str_contains($body, 'Held in 1 collection, by a member who does not show their name.'));
     }
 
     public function testTheTableDateIsMonthAndYearWhateverWasTyped(): void

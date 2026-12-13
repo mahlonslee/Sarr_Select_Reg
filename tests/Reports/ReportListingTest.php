@@ -99,8 +99,35 @@ final class ReportListingTest extends ControllerTestCase
         $this->assertSame(4, $visitor['more']->total, 'Two public reports from each of the two growers.');
         $this->assertSame(4 + 8, $author['more']->total, 'And the author\'s own private, draft and struck ones.');
         $this->assertSame(20 - 4, $moderator['more']->total, 'Everything but the four drafts.');
-        $this->assertSame(10, count($moderator['items']), 'One batch.');
-        $this->assertSame(16, count($reports->latestForPlant($this->moderator, 1, 2)['items']), 'Two batches hold them all.');
+        $this->assertSame(3, count($moderator['items']), 'One batch of a plant\'s reports (D189).');
+        $this->assertSame(15, count($reports->latestForPlant($this->moderator, 1, 5)['items']), 'Five batches.');
+        $this->assertSame(16, count($reports->latestForPlant($this->moderator, 1, 6)['items']), 'Six batches hold them all.');
+    }
+
+    public function testAReportOfAHolderWhoHidesTheirNameSaysNameHidden(): void
+    {
+        $this->app()->growerCopyService()->update($this->otherGrower, 2, ['show_holder' => false], []);
+        $page = $this->send('GET', '/plants/SARR-000001', null, [], ['reports' => '2'])->body();
+
+        // The same short words as under the photos (D182, D189).
+        $this->assertTrue(str_contains($page, '· <span class="muted">name hidden</span>'));
+        $this->assertFalse(str_contains($page, 'a member who does not show their name'));
+        $this->assertFalse(str_contains($page, $this->otherGrower->displayName));
+    }
+
+    public function testAReportsPhotosSitInOneRow(): void
+    {
+        $report = $this->db->run("SELECT id FROM reports WHERE grower_copy_id = 1 AND is_public = 1 AND struck_at IS NULL ORDER BY report_date DESC LIMIT 1")->fetchColumn();
+        foreach ([1, 2] as $number) {
+            $this->db->insert('photos', [
+                'entity_type' => 'report', 'entity_id' => (int) $report, 'file_name' => md5("report photo $number"),
+                'width' => 800, 'height' => 600, 'uploaded_by' => $this->grower->id, 'created_at' => Clock::now(),
+            ]);
+        }
+        $page = $this->send('GET', '/plants/SARR-000001', null, [], ['reports' => '2'])->body();
+
+        $this->assertSame(1, substr_count($page, '<ul class="photo-strip photo-strip--row">'), 'The report\'s photos, as one row (D189).');
+        $this->assertSame(1, substr_count($page, '<ul class="photo-strip">'), 'The Photos card keeps its rows.');
     }
 
     public function testTheEvidenceCountsPublicGrowReportsAndTheirGrowers(): void

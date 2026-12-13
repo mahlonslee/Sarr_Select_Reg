@@ -1154,9 +1154,10 @@ textarea {
     overflow-wrap: anywhere;
 }
 
-/* The caption's three lines (D182): the caption itself is cut to one line,
-   and kept as an empty line when there is none, so every photo's details
-   start at the same height. The whole caption is on the photo's own page. */
+/* The caption's three lines (D182): the votes, the details, then the photo's
+   title, cut to one line, last (D189). A photo without a title keeps that
+   line empty, under its details, so the captions stay the same height
+   without a gap under the picture. The whole title is on the photo's own page. */
 .photo-strip__caption {
     display: block;
     min-height: 1.5em;
@@ -1168,6 +1169,20 @@ textarea {
 
 .photo-strip__line {
     display: block;
+}
+
+/* A report's photos (partials/report-list.php): one row that scrolls sideways
+   instead of rows that wrap, so a report with many photos stays short (D189).
+   The links inside take the keyboard's focus, which scrolls the row. */
+.photo-strip--row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.photo-strip--row .photo-strip__item {
+    flex: 0 0 130px;
 }
 
 /* "new" beside a photo added since the member's previous visit (D182). */

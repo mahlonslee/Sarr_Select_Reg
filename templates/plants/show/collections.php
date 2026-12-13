@@ -4,7 +4,9 @@
  * a table of the holders this viewer is told with how each received the
  * plant (D159), and the button to add it to one's own.
  *
- * The table lists five holders, and five more with each "Show more"
+ * One sentence gives the counts: in how many collections, how many of their
+ * growers show their name and how many do not (D189). The table lists five
+ * holders, and five more with each "Show more"
  * (GrowerCopyReader::HOLDERS_SHOWN). A column that is empty in every line
  * shown is left out ($holders['columns'], D183). On a phone each line is a
  * block, each value after its column's name (.holders-table in site.css).
@@ -28,6 +30,7 @@
  */
 
 use SarrSelectReg\Core\PartialDate;
+use SarrSelectReg\Core\Text;
 
 // The columns after "Grower" that have something in them, with their headings (D183).
 $columns = array_filter(
@@ -48,6 +51,24 @@ $valuesOf = static fn (?PartialDate $date, ?string $as, ?int $number, ?string $s
     'number'      => $number !== null ? (string) $number : null,
     'from'        => $source,
 ];
+
+/*
+ * The counts in one sentence (D149 choice 13, D189): "Held in 201 collections:
+ * 157 show their name, 44 do not." The holders who do not show their name are
+ * those left out of the table for good, not the names still behind "Show
+ * more", which says "Showing 5 of 157" itself. A Moderator or Admin is given
+ * every name, so for them the sentence ends after the first count.
+ */
+$count = $holders['count'];
+$named = $holders['more']->total;
+$unnamed = $count - $named;
+$heldIn = 'Held in ' . Text::number($count) . ($count === 1 ? ' collection' : ' collections');
+$heldIn .= match (true) {
+    $unnamed === 0 => '.',
+    $named === 0   => $count === 1 ? ', by a member who does not show their name.' : ', by members who do not show their name.',
+    default        => ': ' . Text::number($named) . ($named === 1 ? ' shows' : ' show') . ' their name, '
+        . Text::number($unnamed) . ($unnamed === 1 ? ' does' : ' do') . ' not.',
+};
 ?>
 <section class="card" id="<?= $this->e($holders['more']->name) ?>">
     <div class="card__header">
@@ -63,23 +84,10 @@ $valuesOf = static fn (?PartialDate $date, ?string $as, ?int $number, ?string $s
             </form>
         <?php endif; ?>
     </div>
-    <?php // Those not named are the holders who keep their name off the page, not the names still to be shown. ?>
-    <?php $unnamed = $holders['count'] - $holders['more']->total; ?>
     <?php if ($holders['count'] === 0): ?>
         <p class="muted">Not recorded in any collection yet.</p>
     <?php else: ?>
-        <?php
-        // One sentence for the three numbers, so they are not read against each other (D149 choice 13):
-        // "Held in 200 collections; 169 show their name (20 listed here)." The second and third
-        // parts are said only while the list below is cut short; a Moderator or Admin is given
-        // every name, so for them there is no "show their name" part.
-        $named = $holders['more']->total;
-        $listed = $holders['more']->hasMore()
-            ? ($unnamed > 0 ? '; ' . $named . ($named === 1 ? ' shows' : ' show') . ' their name' : '')
-                . ' (' . $holders['more']->shown() . ' listed here)'
-            : '';
-        ?>
-        <p>Held in <?= $this->e((string) $holders['count']) ?> <?= $holders['count'] === 1 ? 'collection' : 'collections' ?><?= $this->e($listed) ?>.</p>
+        <p><?= $this->e($heldIn) ?></p>
         <?php if ($holders['named'] !== []): ?>
             <?php // Wide enough for every column on a computer; on a phone each line is a block (.holders-table). ?>
             <div class="table-scroll">
@@ -114,9 +122,6 @@ $valuesOf = static fn (?PartialDate $date, ?string $as, ?int $number, ?string $s
                     </tbody>
                 </table>
             </div>
-        <?php endif; ?>
-        <?php if ($unnamed > 0): ?>
-            <p class="muted"><?= $holders['named'] !== [] ? 'And ' : '' ?><?= $this->e((string) $unnamed) ?> <?= $unnamed === 1 ? 'member who does' : 'members who do' ?> not show their name.</p>
         <?php endif; ?>
         <?= $this->partial('partials/show-more', ['more' => $holders['more'], 'moreLink' => $moreLink, 'what' => 'growers']) ?>
     <?php endif; ?>
