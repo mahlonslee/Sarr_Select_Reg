@@ -1095,11 +1095,23 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+/* The caption's three lines (D182): the caption itself is cut to one line,
+   and kept as an empty line when there is none, so every photo's details
+   start at the same height. The whole caption is on the photo's own page. */
 .photo-strip__caption {
+    display: block;
+    min-height: 1.5em;
+    min-height: 1lh;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.photo-strip__line {
     display: block;
 }
 
-/* "new" beside a photo uploaded in the last days. */
+/* "new" beside a photo added since the member's previous visit (D182). */
 .photo-tag {
     padding: 0 5px;
     border: 1px solid var(--color-border);

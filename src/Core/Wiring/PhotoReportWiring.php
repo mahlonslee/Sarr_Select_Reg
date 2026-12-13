@@ -106,7 +106,7 @@ trait PhotoReportWiring
             $this->growoutRepository(),
             $this->reportRepository(),
             $this->reportReader(),
-            new ReportDetails($this->fieldValueService())
+            $this->memberVisits()
         );
     }
 

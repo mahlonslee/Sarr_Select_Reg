@@ -18,6 +18,7 @@ use SarrSelectReg\Corrections\CorrectionSuggestion;
 use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\Plants\Plant;
 
 /**
  * Growout pages.
@@ -62,6 +63,7 @@ final class GrowoutController extends Controller
         $batches = static fn (string $section): int => ShowMore::batchesFrom($request->query($section));
         $plants = $this->app->plantRepository();
         $morePlants = new ShowMore('plants', self::PLANTS_SHOWN, $batches('plants'), $plants->countForGrowout($growout->id));
+        $plantRows = $plants->forGrowout($growout->id, $morePlants->limit());
         $growouts = $this->app->growoutRepository();
         $moreLosses = new ShowMore('losses', self::LOSSES_SHOWN, $batches('losses'), $growouts->countLosses($growout->id));
         $reports = $this->app->reportReader()->latestForGrowout($user, $growout->id, $batches('reports'));
@@ -85,7 +87,9 @@ final class GrowoutController extends Controller
             // A Moderator or Admin recording a loss on someone else's Growout gives a reason (D61).
             'needsReason'      => ModeratorReason::isNeeded($this->currentUser(), $growout->createdBy),
             'canStrike'        => $this->currentUser()?->canModerate() ?? false,
-            'plants'           => $plants->forGrowout($growout->id, $morePlants->limit()),
+            'plants'           => $plantRows,
+            // Each listed plant's main photo, read for the whole table at once (D182).
+            'plantThumbs'      => $photos->mainOfPlants(array_map(static fn (Plant $plant): int => $plant->id, $plantRows)),
             'morePlants'       => $morePlants,
             // Its notes and grow reports, as far as this viewer may read them (D44).
             'reports'          => $photos->withReportPhotos($user, $reports['items']),

@@ -14,6 +14,7 @@ use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Reports\Report;
 use SarrSelectReg\Reports\ReportReader;
 use SarrSelectReg\Reports\ReportRepository;
+use SarrSelectReg\Users\MemberVisits;
 use SarrSelectReg\Users\User;
 
 /**
@@ -54,7 +55,8 @@ final class PhotoReader
         private readonly GrowerCopyRepository $copies,
         private readonly GrowoutRepository $growouts,
         private readonly ReportRepository $reports,
-        private readonly ReportReader $reportReader
+        private readonly ReportReader $reportReader,
+        private readonly MemberVisits $visits
     ) {
     }
 
@@ -143,7 +145,7 @@ final class PhotoReader
     /**
      * The photos this viewer may see, in the order of D73 (see order()), each
      * with what a page needs to show it: what the viewer may do with it,
-     * whether it is new, whether the viewer voted for it, and the uploader's
+     * whether it is new to the viewer (isNewTo()), whether the viewer voted for it, and the uploader's
      * name, which is null when the uploader is a copy's holder who does not
      * show their name (D40).
      *
@@ -175,6 +177,7 @@ final class PhotoReader
     {
         $seen = array_values(array_filter($photos, fn (Photo $photo): bool => $this->canSee($viewer, $photo)));
         $now = Clock::now();
+        $newSince = $viewer === null || $seen === [] ? null : $this->visits->newSince($viewer->id);
 
         $items = [];
         foreach (self::order($seen, $now) as $photo) {
@@ -185,11 +188,27 @@ final class PhotoReader
                 'canChange' => $canChange,
                 'canVote'   => $this->canVote($viewer, $photo),
                 'voted'     => in_array($photo->id, $voted, true),
-                'isNew'     => $photo->isNew($now),
+                'isNew'     => self::isNewTo($viewer, $photo, $newSince),
             ];
         }
 
         return $items;
+    }
+
+    /**
+     * Is the photo marked "new" for this viewer (D182, Dan's answer to W3-15)?
+     * Only for a signed-in member, and only when someone else added it after
+     * the member's previous visit ended (Users\MemberVisits::newSince()). A
+     * visitor is shown nothing as new. This is the tag only: the order of
+     * D73 still puts a photo of the last Photo::NEW_DAYS days ahead (order()).
+     *
+     * @param string|null $newSince the end of the viewer's previous visit, UTC; null when they have none
+     */
+    public static function isNewTo(?User $viewer, Photo $photo, ?string $newSince): bool
+    {
+        return $viewer !== null && $newSince !== null
+            && $photo->uploadedBy !== $viewer->id
+            && $photo->createdAt > $newSince;
     }
 
     /**

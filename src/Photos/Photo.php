@@ -127,7 +127,12 @@ final class Photo
         return $this->removedAt !== null;
     }
 
-    /** True for the first NEW_DAYS days after upload. $now and createdAt are UTC, "YYYY-MM-DD HH:MM:SS". */
+    /**
+     * True for the first NEW_DAYS days after upload: what the order of D73
+     * calls new (PhotoReader::order()). The "new" tag a member sees is
+     * another rule, PhotoReader::isNewTo() (D182). $now and createdAt are
+     * UTC, "YYYY-MM-DD HH:MM:SS".
+     */
     public function isNew(string $now): bool
     {
         return strtotime($now . ' UTC') - strtotime($this->createdAt . ' UTC') <= self::NEW_DAYS * 86400;

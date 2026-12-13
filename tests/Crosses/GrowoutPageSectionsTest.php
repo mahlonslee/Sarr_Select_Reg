@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace SarrSelectReg\Tests\Crosses;
 
 use SarrSelectReg\Core\Clock;
+use SarrSelectReg\Photos\PhotoSectionReader;
 
 /**
  * The long sections of a Growout's page show their first rows and a "Show
- * more" link (D128): 50 plants, 10 reports, 24 photos of the batch and 24
- * photos of its plants.
+ * more" link (D128): 50 plants, 10 reports, and one row of photos of the
+ * batch and one of its plants (PhotoSectionReader::CROSS_TOP, 6, D182).
  *
  * GO-000001 (added by $grower) is given 52 plants, 12 public reports and a
  * private one, 26 public photos of its own and a private one, and 26 photos of
@@ -56,12 +57,12 @@ final class GrowoutPageSectionsTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'Batch report of 2003.') && !str_contains($page, 'Batch report of 2002.'));
         $this->assertTrue(str_contains($page, 'href="/growouts/GO-000001?reports=2#reports">Show 2 more</a>'));
 
-        $this->assertSame(48, substr_count($page, 'class="photo-strip__item"'), '24 of the batch and 24 of its plants.');
-        $this->assertTrue(str_contains($page, 'id="photo-26"') && !str_contains($page, 'id="photo-2"'));
-        $this->assertTrue(str_contains($page, 'id="photo-53"') && !str_contains($page, 'id="photo-29"'));
-        $this->assertTrue(str_contains($page, 'href="/growouts/GO-000001?photos=2#photos">Show 2 more</a>'));
-        $this->assertTrue(str_contains($page, 'href="/growouts/GO-000001?plant_photos=2#plant_photos">Show 2 more</a>'));
-        $this->assertSame(2, substr_count($page, 'Showing 24 of 26.'));
+        $this->assertSame(2 * PhotoSectionReader::CROSS_TOP, substr_count($page, 'class="photo-strip__item"'), 'A row of the batch and a row of its plants.');
+        $this->assertTrue(str_contains($page, 'id="photo-26"') && str_contains($page, 'id="photo-21"') && !str_contains($page, 'id="photo-20"'));
+        $this->assertTrue(str_contains($page, 'id="photo-53"') && str_contains($page, 'id="photo-48"') && !str_contains($page, 'id="photo-47"'));
+        $this->assertTrue(str_contains($page, 'href="/growouts/GO-000001?photos=2#photos">Show 6 more</a>'));
+        $this->assertTrue(str_contains($page, 'href="/growouts/GO-000001?plant_photos=2#plant_photos">Show 6 more</a>'));
+        $this->assertSame(2, substr_count($page, 'Showing 6 of 26.'));
     }
 
     public function testShowMoreAddsTheNextBatchOfThatSectionOnly(): void
@@ -71,7 +72,7 @@ final class GrowoutPageSectionsTest extends ControllerTestCase
         $this->assertSame(10, substr_count($page, '<article class="report'));
         $this->assertTrue(str_contains($page, '?reports=2&amp;plants=2#reports'), 'The other links keep the plants open.');
 
-        $all = $this->send('GET', self::PAGE, null, [], ['plants' => '2', 'reports' => '2', 'photos' => '2', 'plant_photos' => '2'])->body();
+        $all = $this->send('GET', self::PAGE, null, [], ['plants' => '2', 'reports' => '2', 'photos' => '5', 'plant_photos' => '5'])->body();
         $this->assertSame(12, substr_count($all, '<article class="report'));
         $this->assertSame(52, substr_count($all, 'class="photo-strip__item"'));
         $this->assertFalse(str_contains($all, 'class="show-more"'), 'Every section shows everything.');
@@ -80,7 +81,7 @@ final class GrowoutPageSectionsTest extends ControllerTestCase
     public function testWhatAViewerMayNotSeeIsNeitherShownNorCounted(): void
     {
         foreach ([null, $this->otherGrower] as $viewer) {
-            $all = $this->send('GET', self::PAGE, $viewer, [], ['reports' => '2', 'photos' => '2'])->body();
+            $all = $this->send('GET', self::PAGE, $viewer, [], ['reports' => '2', 'photos' => '5'])->body();
             $this->assertFalse(str_contains($all, 'Private thoughts.') || str_contains($all, 'id="photo-27"'), 'Not shown.');
 
             $first = $this->send('GET', self::PAGE, $viewer)->body();
@@ -90,7 +91,7 @@ final class GrowoutPageSectionsTest extends ControllerTestCase
         foreach ([$this->grower, $this->moderator] as $viewer) {
             $first = $this->send('GET', self::PAGE, $viewer)->body();
             $this->assertTrue(str_contains($first, 'Private thoughts.') && str_contains($first, 'id="photo-27"'), 'Shown to those who may see them.');
-            $this->assertTrue(str_contains($first, 'Showing 10 of 13.') && str_contains($first, 'Showing 24 of 27.'));
+            $this->assertTrue(str_contains($first, 'Showing 10 of 13.') && str_contains($first, 'Showing 6 of 27.'));
         }
     }
 

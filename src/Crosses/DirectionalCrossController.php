@@ -118,6 +118,7 @@ final class DirectionalCrossController extends Controller
         // A cross has no photos of its own: these are of its Growouts and their plants (D47).
         $photos = $this->app->photoSectionReader()->topOfDirectionalCross($user, $cross->id, $batches('photos'));
         $seedCrossRows = $seedCrosses->forDirectionalCross($cross->id, $moreSeedCrosses->limit());
+        $plantRows = $plants->forDirectionalCross($cross->id, $morePlants->limit());
 
         return $this->render('crosses/directional-show', [
             'cross'       => $cross,
@@ -130,7 +131,9 @@ final class DirectionalCrossController extends Controller
             // The photo that stands for each listed Seed Cross, read for the whole table at once (D173).
             'seedCrossThumbs' => $this->app->photoReader()->topOfSeedCrosses(array_map(static fn (SeedCross $seedCross): int => $seedCross->id, $seedCrossRows)),
             // The plant records that come from this cross through its Growouts (D47).
-            'plants'      => $plants->forDirectionalCross($cross->id, $morePlants->limit()),
+            'plants'      => $plantRows,
+            // Each listed plant's main photo, read for the whole table at once (D182).
+            'plantThumbs' => $this->app->photoReader()->mainOfPlants(array_map(static fn (Plant $plant): int => $plant->id, $plantRows)),
             'morePlants'  => $morePlants,
             'photos'      => $photos['items'],
             'morePhotos'  => $photos['more'],
