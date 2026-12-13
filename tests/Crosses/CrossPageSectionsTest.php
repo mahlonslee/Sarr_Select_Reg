@@ -78,7 +78,7 @@ final class CrossPageSectionsTest extends ControllerTestCase
     {
         $page = $this->send('GET', self::SEED_CROSS)->body();
 
-        $this->assertSame(20, substr_count($page, '<td class="nowrap"><a href="/growouts/GO-') - 50, 'The first 20 Growouts (each listed plant links its Growout too).');
+        $this->assertSame(20, substr_count($page, '<td class="nowrap list-blocks__title"><a href="/growouts/GO-'), 'The first 20 Growouts.');
         $this->assertTrue(str_contains($page, 'href="/seed-crosses/SC-000001?growouts=2#growouts">Show 2 more</a>'));
         $this->assertTrue(str_contains($page, 'Showing 20 of 22.'));
 
@@ -119,5 +119,34 @@ final class CrossPageSectionsTest extends ControllerTestCase
                 $this->assertTrue(str_contains($this->send('GET', $path, $viewer)->body(), 'Showing 6 of 53.'), "$path: and counted for them.");
             }
         }
+    }
+
+    // ---- On a phone (R2-7) and the counts (R2-4), wave 5 batch X2, D188
+
+    public function testTheTablesOfACrossAreMarkedUpForTheirPhoneBlocks(): void
+    {
+        // SC-000002 (made in 2001) is the first listed; SC-000001 (2025) comes after the first 20.
+        $this->db->run('UPDATE seed_crosses SET seed_count = 1500 WHERE id = 2');
+        $page = $this->send('GET', self::CROSS)->body();
+
+        $this->assertSame(2, substr_count($page, '<table class="table list-blocks list-blocks--thumb">'), 'Seed Crosses and Plants from this cross.');
+        $this->assertTrue(str_contains($page, '<td class="nowrap list-blocks__title"><a href="/seed-crosses/SC-000002">SC-000002</a></td>'));
+        $this->assertTrue(str_contains($page, '<td data-label="Made by">'));
+        $this->assertTrue(str_contains($page, '<td class="list-blocks__count" data-label="Seeds">1,500</td>'), 'A count with its separator.');
+        $this->assertTrue(str_contains($page, '<td class="list-blocks__empty"><span class="muted">—</span></td>'), 'A Seed Cross with no count leaves the dash out of its block.');
+        $this->assertTrue(str_contains($page, '<td class="nowrap list-blocks__title"><a href="/plants/SARR-000001">SARR-000001</a></td>'));
+        $this->assertTrue(str_contains($page, '<td class="nowrap" data-label="Growout"><a href="/growouts/GO-000001">GO-000001</a></td>'));
+    }
+
+    public function testTheGrowoutsOfASeedCrossAreMarkedUpForTheirPhoneBlocks(): void
+    {
+        $this->db->run('UPDATE seed_crosses SET seed_count = 12000 WHERE id = ?', [$this->seedCross->id]);
+        $this->db->run('UPDATE growouts SET germinated = 2500 WHERE id = ?', [$this->growout->id]);
+        $page = $this->send('GET', self::SEED_CROSS)->body();
+
+        $this->assertTrue(str_contains($page, '<dd>12,000</dd>'), 'Seeds harvested, with its separator.');
+        $this->assertTrue(str_contains($page, '<td class="list-blocks__count" data-label="Germinated">2,500</td>'));
+        $this->assertTrue(str_contains($page, '<td data-label="Grower">'));
+        $this->assertTrue(str_contains($page, '<td class="nowrap list-blocks__count" data-label="Sown">'));
     }
 }

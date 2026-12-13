@@ -226,6 +226,8 @@ final class ReportController extends Controller
             'action'     => $report?->editPath() ?? $parentPath . '/reports/new',
             'parentPath' => $parentPath,
             'about'      => $about,
+            // A collection record's pages share one breadcrumb (templates/reports/form.php, R2-19).
+            'copy'       => $copy,
             'old'        => $old,
             'fields'     => $fields,
             'options'    => $fieldValues->formOptions($fields, $current),

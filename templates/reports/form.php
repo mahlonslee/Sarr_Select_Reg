@@ -9,6 +9,8 @@
  * @var string                                               $action     where the form is sent
  * @var string                                               $parentPath the page of the copy or Growout it is about
  * @var string                                               $about      what it is about, e.g. "GO-000004"
+ * @var \SarrSelectReg\Collections\GrowerCopy|null           $copy       the collection record it is about, or null for a Growout
+ * @var \SarrSelectReg\Users\User|null                        $currentUser (shared) the signed-in member, or null
  * @var array<string, mixed>                                 $old        built-in values in form shape
  * @var list<\SarrSelectReg\Fields\FieldDefinition>          $fields     empty for a note
  * @var array<int, list<\SarrSelectReg\Fields\OptionItem>>   $options
@@ -27,9 +29,11 @@ $visibility = ReportVisibility::fromInput($old['visibility'] ?? null);
 
 $isGrowReport = $kind === ReportKind::GrowReport;
 ?>
-<?= $this->partial('partials/breadcrumb', ['crumbs' => [
-    ['label' => $about, 'path' => $parentPath],
-]]) ?>
+<?php // About a collection record: the trail of its other pages (R2-19). ?>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $copy !== null
+    ? \SarrSelectReg\Collections\CopyBreadcrumb::throughRecord($copy, $currentUser?->id)
+    : [['label' => $about, 'path' => $parentPath]],
+]) ?>
 <h1><?= $this->e($heading) ?></h1>
 <p class="muted">
     <?= $isGrowReport

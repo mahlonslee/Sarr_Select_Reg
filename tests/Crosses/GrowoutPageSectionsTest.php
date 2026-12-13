@@ -103,4 +103,45 @@ final class GrowoutPageSectionsTest extends ControllerTestCase
             'created_by' => $this->grower->id, 'created_at' => Clock::now(),
         ]);
     }
+
+    // ---- On a phone (R2-7) and the counts (R2-4), wave 5 batch X2, D188
+
+    public function testTheCountsHaveThousandsSeparators(): void
+    {
+        $this->db->run('UPDATE growouts SET seeds_sown = 5000, germinated = 4000 WHERE id = ?', [$this->growout->id]);
+        $this->db->insert('growout_losses', [
+            'growout_id' => $this->growout->id, 'loss_date' => '2026-02-01', 'lost' => 1200, 'note' => null,
+            'created_by' => $this->grower->id, 'created_at' => Clock::now(),
+        ]);
+        $page = $this->send('GET', self::PAGE)->body();
+
+        foreach (['<dt>Seeds sown</dt>', '<dt>Germinated</dt>', '<dt>Lost</dt>', '<dt>Alive now</dt>'] as $index => $term) {
+            $this->assertSame(1, preg_match('~' . preg_quote($term, '~') . '\s*<dd>' . ['5,000', '4,000', '1,200', '2,800'][$index] . '</dd>~', $page), $term);
+        }
+        $this->assertTrue(str_contains($page, '52 of the 4,000 that germinated'));
+        $this->assertTrue(str_contains($page, '<td class="loss-row__value list-blocks__count" data-label="Lost">1,200</td>'));
+    }
+
+    public function testThePlantsAndLossesAreMarkedUpForTheirPhoneBlocks(): void
+    {
+        $this->db->insert('growout_losses', [
+            'growout_id' => $this->growout->id, 'loss_date' => '2026-02-01', 'lost' => 3, 'note' => null,
+            'created_by' => $this->grower->id, 'created_at' => Clock::now(),
+        ]);
+        $page = $this->send('GET', self::PAGE)->body();
+
+        $this->assertTrue(str_contains($page, '<table class="table list-blocks list-blocks--thumb">'), 'Plants picked out.');
+        $this->assertTrue(str_contains($page, '<td class="nowrap list-blocks__title"><a href="/plants/SARR-000001">SARR-000001</a></td>'));
+        $this->assertSame(50, substr_count($page, '<td class="list-blocks__lesser">'), 'Who added each plant is on its own page.');
+        $this->assertTrue(str_contains($page, '<th class="list-blocks__lesser">Added by</th>'));
+
+        $this->assertTrue(str_contains($page, '<table class="table list-blocks">'), 'Losses.');
+        $this->assertTrue(str_contains($page, '<td class="nowrap loss-row__value list-blocks__title">Feb 1, 2026</td>'));
+        $this->assertTrue(str_contains($page, '<td class="loss-row__value list-blocks__empty">'), 'No note: its dash is left out.');
+        $this->assertTrue(str_contains($page, '<td data-label="Added by">'));
+        $this->assertSame(1, preg_match('~<td class="list-blocks__empty">\s*<span class="muted">—</span>\s*</td>\s*</tr>~', $page), 'A visitor cannot strike it out: nothing to show.');
+
+        $moderated = $this->send('GET', self::PAGE, $this->moderator)->body();
+        $this->assertSame(1, preg_match('~<td>\s*<form method="post" class="inline-form"~', $moderated), 'The strike-out form stands alone in its block.');
+    }
 }

@@ -22,17 +22,18 @@
  * @var \SarrSelectReg\Core\ShowMore                      $morePhotos
  * @var array{path: string, query: array<string, scalar>} $moreLink      what the "Show more" links start from (partials/show-more.php)
  * @var string|null                                       $photoAddPath  where the viewer adds photos, or null
+ * @var \SarrSelectReg\Users\User|null                    $currentUser   (shared) the signed-in member, or null
  */
 
+use SarrSelectReg\Collections\CopyBreadcrumb;
 use SarrSelectReg\Collections\GrowerCopyCloneService;
 use SarrSelectReg\Collections\GrowerCopyDetails;
+use SarrSelectReg\Core\Text;
 
 $notRecorded = '<span class="muted">Not recorded</span>';
 ?>
-<?= $this->partial('partials/breadcrumb', ['crumbs' => [
-    ['label' => 'Plants', 'path' => '/plants'],
-    ['label' => $plant->code(), 'path' => $plant->path()],
-]]) ?>
+<?php // The same trail as the pages under this record, without the record itself (R2-19). ?>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => CopyBreadcrumb::toRecord($copy, $currentUser?->id)]) ?>
 <div class="card__header">
     <h1>
         <?= $this->e($plant->code()) ?><?= $plant->name !== null ? ' · ' . $this->e($plant->name) : '' ?>
@@ -81,7 +82,7 @@ $notRecorded = '<span class="muted">Not recorded</span>';
         <dt>Received as</dt>
         <dd><?= $copy->receivedAs !== null ? $this->e($receivedAs->label($copy->receivedAs)) : '<span class="muted">Not recorded</span>' ?></dd>
         <dt>Number received</dt>
-        <dd><?= $copy->numberReceived !== null ? $this->e((string) $copy->numberReceived) : '<span class="muted">Not recorded</span>' ?></dd>
+        <dd><?= $copy->numberReceived !== null ? $this->e(Text::number($copy->numberReceived)) : '<span class="muted">Not recorded</span>' ?></dd>
         <dt>Added</dt>
         <dd><?= $this->e($this->localDate($copy->createdAt)) ?></dd>
     </dl>
@@ -117,7 +118,7 @@ $notRecorded = '<span class="muted">Not recorded</span>';
                     <tr>
                         <td><?= $receipt->receivedDate !== null ? $this->e($receipt->receivedDate->format()) : $notRecorded ?></td>
                         <td><?= $receipt->receivedAs !== null ? $this->e($receivedAs->label($receipt->receivedAs)) : $notRecorded ?></td>
-                        <td><?= $receipt->numberReceived !== null ? $this->e((string) $receipt->numberReceived) : $notRecorded ?></td>
+                        <td><?= $receipt->numberReceived !== null ? $this->e(Text::number($receipt->numberReceived)) : $notRecorded ?></td>
                         <td>
                             <?= $source !== null ? $this->e($source) : $notRecorded ?>
                             <?php if ($canManage && $receipt->receivedFrom() !== null): ?>

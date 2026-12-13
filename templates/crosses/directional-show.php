@@ -24,6 +24,8 @@
  * @var bool                                           $needsReason  true for a Moderator or Admin on someone else's cross (D61)
  * @var array{0: \SarrSelectReg\Crosses\CrossParent, 1: \SarrSelectReg\Crosses\CrossParent} $parents the pod and pollen parent (CrossParentReader::of())
  */
+
+use SarrSelectReg\Core\Text;
 ?>
 <?= $this->partial('partials/breadcrumb', ['crumbs' => [
     ['label' => 'Crosses', 'path' => '/crosses'],
@@ -104,7 +106,8 @@
         <p class="muted">None recorded yet.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <?php // .list-blocks: on a phone each Seed Cross is a block (R2-7, D188). ?>
+            <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
                         <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
@@ -115,10 +118,14 @@
                 <?php foreach ($seedCrosses as $seedCross): ?>
                     <tr>
                         <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $seedCrossThumbs[$seedCross->id] ?? null]) ?></td>
-                        <td class="nowrap"><a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a></td>
-                        <td><?= $this->partial('partials/grower-name', ['id' => $seedCross->madeByUserId, 'name' => $seedCross->madeBy()]) ?></td>
-                        <td class="nowrap"><?= $this->e($seedCross->crossDate->format()) ?></td>
-                        <td><?= $seedCross->seedCount !== null ? $this->e((string) $seedCross->seedCount) : '<span class="muted">—</span>' ?></td>
+                        <td class="nowrap list-blocks__title"><a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a></td>
+                        <td data-label="Made by"><?= $this->partial('partials/grower-name', ['id' => $seedCross->madeByUserId, 'name' => $seedCross->madeBy()]) ?></td>
+                        <td class="nowrap list-blocks__count" data-label="Cross date"><?= $this->e($seedCross->crossDate->format()) ?></td>
+                        <?php if ($seedCross->seedCount !== null): ?>
+                            <td class="list-blocks__count" data-label="Seeds"><?= $this->e(Text::number($seedCross->seedCount)) ?></td>
+                        <?php else: ?>
+                            <td class="list-blocks__empty"><span class="muted">—</span></td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
