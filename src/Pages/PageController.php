@@ -13,12 +13,15 @@ use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Settings\Setting;
 use SarrSelectReg\Stages\ApprovalRule;
+use SarrSelectReg\Users\AccountRetention;
+use SarrSelectReg\Users\UserAdminService;
 
 /**
- * Public information pages (Home, About).
+ * Public information pages (Home, About, Privacy).
  *
- *   /        Home: search, the newest and featured plants, the newest Growouts, totals
- *   /about   About
+ *   /         Home: search, the newest and featured plants, the newest Growouts, totals
+ *   /about    About
+ *   /privacy  Privacy: what the site keeps, who sees it, how long (D186)
  *
  * What the Home page shows is decided in HomeReader (DECISIONS D149, D172).
  */
@@ -94,6 +97,20 @@ final class PageController extends Controller
         ], 'About', 200, PageMeta::open(
             'What the registry is for, how its records fit together, how a plant moves up through the stages,'
             . ' how to join, and what is public and what stays private.'
+        ));
+    }
+
+    /** @param array<string, string> $params */
+    public function privacy(Request $request, array $params): Response
+    {
+        return $this->render('pages/privacy', [
+            // The periods the page quotes are the code's own, so the page cannot drift from them.
+            'declinedKept' => AccountRetention::DECLINED_KEPT,
+            'waitingKept'  => AccountRetention::WAITING_KEPT,
+            'backupsKept'  => $this->app->backupService()->keep(),
+            'closedName'   => UserAdminService::CLOSED_NAME,
+        ], 'Privacy', 200, PageMeta::open(
+            'What the registry keeps about visitors and members, who can see it, and how long it is kept.'
         ));
     }
 

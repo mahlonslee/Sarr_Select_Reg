@@ -24,6 +24,10 @@ use SarrSelectReg\Settings\Setting;
  *   /admin/users/{id}/approve              POST: let in a waiting (or declined) account
  *   /admin/users/{id}/decline              POST: decline a waiting account
  *   /admin/users/{id}/temporary-password   POST: issue a temporary password; the answer shows it once
+ *   /admin/users/{id}/close                POST: close an account at its member's request (D186)
+ *
+ * Opening the list first clears the declined and waiting accounts whose time
+ * is up (AccountRetention, D186), so the lists never show one.
  *
  * The actions go back to the list as the Admin was reading it: the forms keep
  * the search and page in their address, and the redirect carries them on.
@@ -39,6 +43,7 @@ final class UserAdminController extends Controller
     public function index(Request $request, array $params): Response
     {
         $admin = $this->requireAdmin($request);
+        $this->app->accountRetention()->clearExpired();
         $users = $this->app->users();
         $search = self::searchFrom($request);
         $pagination = new Pagination(Pagination::pageFrom($request->query('page')), self::PER_PAGE, $users->countApproved($search));
@@ -118,6 +123,21 @@ final class UserAdminController extends Controller
             $user = $this->app->userAdminService()->decline($admin, self::userId($params));
 
             return $user->displayName . "'s account is declined and cannot sign in.";
+        });
+    }
+
+    /** @param array<string, string> $params */
+    public function close(Request $request, array $params): Response
+    {
+        $admin = $this->requireAdmin($request);
+
+        return $this->runAction($request, function () use ($admin, $params, $request): string {
+            if ($request->post('confirm') !== '1') {
+                throw new ValidationException(['confirm' => 'Tick the box to confirm that the member asked for their account to be closed.']);
+            }
+            $this->app->userAdminService()->close($admin, self::userId($params));
+
+            return 'The account is closed: its name, email address and password are deleted, and it can no longer sign in.';
         });
     }
 

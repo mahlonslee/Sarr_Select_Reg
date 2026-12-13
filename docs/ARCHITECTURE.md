@@ -137,6 +137,13 @@ to the trait of its area, rather than creating services inside controllers.
   `UserAdminService::approve()` and `decline()` are the Admin's decisions (each logged);
   `UserRepository::countWaiting()` is the count, which `Controller::requireAdmin()` shares
   with the admin menu (`partials/admin-nav`).
+- **Deleting an account's details (D186).** `UserRepository::erase()` is the one way: the row
+  stays (the change log and records point at it), `users.erased_at` is set and `User::isErased()`
+  is true from then on; `ChangeLog::forgetAccountDetails()` empties the log's copies in the same
+  transaction. Two callers: `Users\AccountRetention::clearExpired()` (declined and waiting
+  accounts past their time, run by `UserAdminController::index()`) and
+  `UserAdminService::close()` (an Admin closes an account at its member's request). Every other
+  `UserAdminService` action refuses an erased account.
 - Roles are `Users\Role`: Grower < Moderator < Admin. Use `$user->role->atLeast(Role::Moderator)`
   or `$user->canModerate()`; never compare role strings directly.
 - Hiding a menu item (`config/navigation.php`) is only a convenience, never the protection.

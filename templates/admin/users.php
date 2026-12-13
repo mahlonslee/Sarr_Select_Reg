@@ -1,8 +1,9 @@
 <?php
 /**
- * Admin > Users: every account, with role changes, blocking and temporary passwords.
- * Above them, the new accounts that wait for an Admin's approval, and the
- * ones that were declined (D148).
+ * Admin > Users: every account, with role changes, blocking, temporary passwords
+ * and closing an account at its member's request (D186). Above them, the new
+ * accounts that wait for an Admin's approval, and the ones that were declined
+ * (D148), each with the day it will be cleared (Users\AccountRetention, D186).
  *
  * @var \SarrSelectReg\Core\View         $this
  * @var list<\SarrSelectReg\Users\User>  $users    this page of the accounts that have been let in
@@ -17,6 +18,8 @@
  * @var list<\SarrSelectReg\Users\Role>  $roles
  */
 use SarrSelectReg\Audit\LoggedKind;
+use SarrSelectReg\Users\AccountRetention;
+use SarrSelectReg\Users\UserAdminService;
 
 ?>
 <?= $this->partial('partials/admin-nav') ?>
@@ -34,7 +37,9 @@ use SarrSelectReg\Audit\LoggedKind;
         <p class="muted">
             These people have registered and cannot sign in until an Admin approves them. Nothing
             is emailed to them: they find out when they next try to sign in. A declined account is
-            kept, so the same email address cannot simply register again.
+            kept for <?= $this->e(AccountRetention::DECLINED_KEPT) ?>, so the same email address
+            cannot simply register again. An account nobody decides on is cleared after
+            <?= $this->e(AccountRetention::WAITING_KEPT) ?>.
             <?php if (!$newAccountsWait): ?>
                 The setting is switched off now, so new registrations are let straight in; these
                 registered while it was on and still wait for your decision.
@@ -43,7 +48,7 @@ use SarrSelectReg\Audit\LoggedKind;
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>Name</th><th>Email</th><th>Registered</th><th>Decision</th></tr>
+                    <tr><th>Name</th><th>Email</th><th>Registered</th><th>Cleared on</th><th>Decision</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($waiting as $user): ?>
@@ -51,6 +56,7 @@ use SarrSelectReg\Audit\LoggedKind;
                         <td><?= $this->e($user->displayName) ?></td>
                         <td><?= $this->e($user->email) ?></td>
                         <td><?= $this->e($this->localDateTime($user->createdAt)) ?></td>
+                        <td><?= $this->e($this->localDate(AccountRetention::clearsOn($user))) ?></td>
                         <td>
                             <form method="post" action="<?= $this->e($this->url('/admin/users/' . $user->id . '/approve', $listQuery)) ?>" class="inline-form">
                                 <?= $this->csrfField() ?>
@@ -74,13 +80,15 @@ use SarrSelectReg\Audit\LoggedKind;
 <section class="card">
     <h2>Declined</h2>
     <p class="muted">
-        Declined accounts cannot sign in, and their email addresses cannot register again.
-        Approve one here if the decision changes.
+        Declined accounts cannot sign in, and their email addresses cannot register again until
+        the account is cleared, <?= $this->e(AccountRetention::DECLINED_KEPT) ?> after the decline:
+        its name, email address and password are then deleted. Approve one here if the decision
+        changes.
     </p>
     <div class="table-scroll">
         <table class="table">
             <thead>
-                <tr><th>Name</th><th>Email</th><th>Registered</th><th>Decision</th></tr>
+                <tr><th>Name</th><th>Email</th><th>Registered</th><th>Cleared on</th><th>Decision</th></tr>
             </thead>
             <tbody>
             <?php foreach ($declined as $user): ?>
@@ -91,6 +99,7 @@ use SarrSelectReg\Audit\LoggedKind;
                     </td>
                     <td><?= $this->e($user->email) ?></td>
                     <td><?= $this->e($this->localDateTime($user->createdAt)) ?></td>
+                    <td><?= $this->e($this->localDate(AccountRetention::clearsOn($user))) ?></td>
                     <td>
                         <form method="post" action="<?= $this->e($this->url('/admin/users/' . $user->id . '/approve', $listQuery)) ?>" class="inline-form">
                             <?= $this->csrfField() ?>
@@ -118,6 +127,11 @@ use SarrSelectReg\Audit\LoggedKind;
         A member who has forgotten their password: open "Temporary password…" in their row. The
         site makes one and shows it to you once, for you to pass on; they must choose a new
         password when they sign in with it. Your own password is changed on the My account page.
+    </p>
+    <p class="muted">
+        A member who asks for their account to be closed: open "Close account…" in their row. Their
+        name, email address and password are deleted and cannot be brought back; their records stay,
+        under “<?= $this->e(UserAdminService::CLOSED_NAME) ?>”. An Admin is made a Moderator or Grower first.
     </p>
 
     <form method="get" action="<?= $this->e($this->url('/admin/users')) ?>" class="inline-form" role="search">
@@ -157,7 +171,7 @@ use SarrSelectReg\Audit\LoggedKind;
                     </td>
                     <td><?= $this->e($user->email) ?></td>
                     <td>
-                        <?php if ($isMe): ?>
+                        <?php if ($isMe || $user->isErased()): ?>
                             <?= $this->e($user->role->label()) ?>
                         <?php else: ?>
                             <form method="post" action="<?= $this->e($this->url('/admin/users/' . $user->id . '/role', $listQuery)) ?>" class="inline-form">
@@ -175,7 +189,10 @@ use SarrSelectReg\Audit\LoggedKind;
                         <?php endif; ?>
                     </td>
                     <td>
-                        <?php if ($user->isBlocked): ?>
+                        <?php if ($user->isErased()): ?>
+                            <strong>Closed</strong>
+                            <div class="muted small"><?= $this->e($this->localDate($user->erasedAt)) ?></div>
+                        <?php elseif ($user->isBlocked): ?>
                             <strong>Blocked</strong>
                             <div class="muted small"><?= $this->e((string) $user->blockedReason) ?></div>
                             <form method="post" action="<?= $this->e($this->url('/admin/users/' . $user->id . '/unblock', $listQuery)) ?>" class="inline-form">
@@ -211,6 +228,23 @@ use SarrSelectReg\Audit\LoggedKind;
                                 </form>
                             </details>
                             <?php endif; ?>
+                        <?php endif; ?>
+                        <?php if (!$isMe && !$user->isAdmin() && !$user->isErased()): /* D186; an Admin is demoted first */ ?>
+                        <details class="block-form">
+                            <summary>Close account…</summary>
+                            <form method="post" action="<?= $this->e($this->url('/admin/users/' . $user->id . '/close', $listQuery)) ?>">
+                                <?= $this->csrfField() ?>
+                                <p class="small">
+                                    Only when the member asks. Their name, email address, password, location
+                                    and zone are deleted for good; their records stay, under “<?= $this->e(UserAdminService::CLOSED_NAME) ?>”.
+                                </p>
+                                <label class="small">
+                                    <input type="checkbox" name="confirm" value="1" required>
+                                    The member asked for this
+                                </label>
+                                <button type="submit" class="btn btn--small">Close <?= $this->e($user->displayName) ?>’s account</button>
+                            </form>
+                        </details>
                         <?php endif; ?>
                     </td>
                     <td><?= $this->e($this->localDate($user->createdAt)) ?></td>

@@ -20,7 +20,7 @@ proxy check and optional https redirect); and **wave 4a, the fixes from the brow
 **How work is done now (D170, D177):** each job on its own branch with a pull request; GitHub
 runs the whole suite, photo tests included, on PHP 8.4 and 8.5, and it must be green before a
 merge. **On the owner's PC:** bring `C:\xampp\htdocs\Sarr_Select_Reg` up to `main`, then run
-`tools\migrate.php` (**migration `0049`, `member_visits`**; the next is `0050`).
+`tools\migrate.php` (**migrations `0049`, `member_visits`, and `0050`, account retention (D186)**; the next is `0051`).
 **Next:** wave 4b, batch V7: breadcrumbs from one partial with no trailing "›" (W3-18); it must
 keep the corrections breadcrumb's "Suggestion N" item and its Reviews / My suggestions choice.
 Then the owner's round 2 notes: the Growout page, a plant's page, Parts B and C of the sheet,
@@ -127,8 +127,7 @@ Last updated 2026-12-10 by **import step 6, the real run** (report
   `REMAINING_WORK_ESTIMATES.md` section 8: 8a–8d done 2026-12-10; 8e done (D162, all three build steps).
 - **"Who runs the registry"** (`templates/pages/about-who-runs.php`) holds a draft written
   on 2026-12-10; the owner may reword it.
-- **From the Phase 8 review:** waiting accounts can pile up and a declined address is kept
-  for ever (D148: "later", until approval of accounts is switched on); read `RESTORE_RUNBOOK.md` once and say whether the rehearsal folder
+- **From the Phase 8 review:** read `RESTORE_RUNBOOK.md` once and say whether the rehearsal folder
   `C:\xampp\Sarr_Select_Reg_backups\2026-12-08_restore-rehearsal` may be deleted.
 - **`HOSTING_CHECKLIST.md`** is a draft to review; its section 3 lists the decisions a public
   launch waits for (password recovery, off-site backups, new-member safeguards, the `http`

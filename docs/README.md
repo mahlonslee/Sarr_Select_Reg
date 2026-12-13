@@ -15,6 +15,7 @@ through growouts and selection, to Registered Cultivar.
 | `ARCHITECTURE.md` | How the code is organised and the rules for changing it |
 | `ACCESSIBILITY.md` | How the site meets WCAG 2.2 AA, the tests that keep it so, and what is still open |
 | `CHANGELOG.md` | What has been built, phase by phase |
+| `EMAIL_TEXTS.md` | The texts of the emails the site will send once email is built (it sends none yet; D186) |
 | `HOSTING_CHECKLIST.md` | Moving the site to a web host: requirements, pre-launch steps, what is not built yet (a draft) |
 
 ## Requirements
