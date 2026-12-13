@@ -365,7 +365,8 @@ final class GrowerPageTest extends GrowersTestCase
         $this->report($this->grower);
         $link = 'href="/growers/' . $this->grower->id . '">Gus Grower</a>';
 
-        foreach (['/', '/crosses', '/plants', $this->cross->path(), $this->seedCross->path(), $this->growout->path(), $plant->path(), '/copies/' . $copyId] as $path) {
+        // Not /plants: its "Added by" column was left out so the table fits a desktop page (D180).
+        foreach (['/', '/crosses', $this->cross->path(), $this->seedCross->path(), $this->growout->path(), $plant->path(), '/copies/' . $copyId] as $path) {
             $this->assertTrue(str_contains($this->send('GET', $path)->body(), $link), "Gus's name is a link on $path.");
         }
     }

@@ -232,23 +232,90 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<option value="carries" selected>'));
     }
 
-    public function testTheSpeciesAndTraitFiltersStandOnASecondLineAlwaysInView(): void
+    public function testTheFiltersStandOnTwoLinesOfOneGridWithSearchEndingTheFirst(): void
     {
         $body = $this->list([]);
-        $this->assertFalse(str_contains($body, '<details'), 'Nothing is folded away any more (D175).');
-        $this->assertFalse(str_contains($body, 'More filters'));
 
-        // The first line holds the search box, stage and class; the second the species, trait and button.
-        $rows = explode('<div class="inline-form plant-filters__row">', $body);
-        $this->assertSame(3, count($rows), 'Two lines of filters.');
+        // The first line: the search box, stage, class and the Search button (D180).
+        $lines = explode('<div class="plant-filters__line">', $body);
+        $this->assertSame(3, count($lines), 'Two lines of filters.');
+        $first = substr($lines[1], 0, (int) strpos($lines[1], '<details'));
         foreach (['plants-search', 'plants-stage', 'plants-class'] as $id) {
-            $this->assertTrue(str_contains($rows[1], 'id="' . $id . '"'), $id);
+            $this->assertTrue(str_contains($first, 'id="' . $id . '"'), $id);
         }
-        $second = substr($rows[2], 0, (int) strpos($rows[2], '</form>'));
+        $this->assertTrue(str_contains($first, '<button type="submit" class="btn">Search</button>'));
+        $second = substr($lines[2], 0, (int) strpos($lines[2], '</form>'));
         foreach (['plants-species', 'plants-trait', 'plants-trait-is'] as $id) {
             $this->assertTrue(str_contains($second, 'id="' . $id . '"'), $id);
         }
-        $this->assertTrue(str_contains($second, '<button type="submit" class="btn">Search</button>'));
+
+        // Both lines have the same columns, so their boxes line up.
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $this->assertTrue((bool) preg_match('#\.plant-filters__line \{\s*display: grid;\s*grid-template-columns: [^;]+;#', $css));
+    }
+
+    public function testOnAPhoneTheSecondLineIsFoldedUnlessInUse(): void
+    {
+        // Open in the markup, so it shows without JavaScript; plant-filters.js folds it on a phone.
+        $body = $this->list([]);
+        $this->assertTrue(str_contains($body, '<details class="plant-filters__more" open data-fold-on-phone>'));
+        $this->assertTrue(str_contains($body, '<summary>More filters</summary>'));
+        $this->assertTrue(str_contains($body, 'src="/assets/js/plant-filters.js'));
+
+        // A species or trait in use keeps it open on a phone too.
+        foreach ([['species' => $this->species('Flava')], ['trait' => $this->trait('Lidless')]] as $values) {
+            $this->assertTrue(str_contains($this->list($values), '<details class="plant-filters__more" open>'), implode(',', array_keys($values)));
+        }
+        // A filter of the first line does not.
+        $this->assertTrue(str_contains($this->list(['stage' => 'candidate']), 'open data-fold-on-phone>'));
+
+        // The summary shows on a phone only; there every box is the screen's width.
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
+        $this->assertTrue(str_contains($css, ".plant-filters__more > summary {\n    display: none;"));
+        $this->assertTrue(str_contains($phone, ".plant-filters__line {\n        grid-template-columns: minmax(0, 1fr);"));
+        $this->assertTrue(str_contains($phone, ".plant-filters__more > summary {\n        display: list-item;"));
+    }
+
+    public function testShowAllStandsInTheLineSayingWhatMatches(): void
+    {
+        $body = $this->list(['class' => 'simple_hybrid']);
+        $this->assertTrue((bool) preg_match('#1 plant matches: Primary Hybrid\.\s*<a href="/plants">Show all</a></p>#', $body));
+
+        $none = $this->list(['class' => 'simple_hybrid', 'stage' => 'select']);
+        $this->assertTrue(str_contains($none, 'No plants match: at the stage Select; Primary Hybrid. <a href="/plants">Show all</a>'));
+
+        $this->assertFalse(str_contains($this->list([]), 'Show all'), 'Nothing to clear.');
+    }
+
+    public function testAPhoneSortsWithASortByDropdown(): void
+    {
+        $body = $this->list(['stage' => 'individual', 'sort' => '-added_by,name']);
+        $form = substr($body, (int) strpos($body, '<form method="get" action="/plants" class="plant-sort">'));
+        $form = substr($form, 0, (int) strpos($form, '</form>'));
+
+        // It keeps the filters, and offers every order, "Added by", "From" and "Added" included.
+        $this->assertTrue(str_contains($form, '<input type="hidden" name="stage" value="individual">'));
+        $this->assertTrue(str_contains($form, '<label for="plants-sort">Sort by</label>'));
+        $this->assertSame(14, substr_count($form, '<option '), 'Seven columns, each way round.');
+        foreach (['ID (highest first)', 'Stage (highest first)', 'Stage (lowest first)', 'From (lowest Growout ID first)', 'Added (newest first)', 'Added by (A to Z)'] as $label) {
+            $this->assertTrue(str_contains($form, '>' . $label . '</option>'), $label);
+        }
+        // The main column of the order in use is the one selected.
+        $this->assertTrue(str_contains($form, '<option value="-added_by" selected>Added by (Z to A)</option>'));
+        $this->assertSame(1, substr_count($form, ' selected>'));
+        $this->assertTrue(str_contains($form, '<button type="submit" class="btn btn--small btn--outline">Sort</button>'));
+
+        // The default order selects "ID (highest first)".
+        $this->assertTrue(str_contains($this->list([]), '<option value="-id" selected>ID (highest first)</option>'));
+
+        // A phone shows the dropdown and hides the headings; a wider screen the other way round.
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
+        $this->assertTrue((bool) preg_match('#\.plant-sort \{\s*display: none;#', $css));
+        $this->assertTrue((bool) preg_match('#\.plant-sort \{\s*display: flex;#', $phone));
+        $this->assertTrue((bool) preg_match('#\.plant-list thead \{\s*position: absolute;#', $phone));
+        $this->assertTrue((bool) preg_match('#\.plant-list thead:focus-within \{\s*position: static;#', $phone), 'A focused heading link shows.');
     }
 
     public function testFromIsALesserColumnAndTheParentsAreNot(): void
@@ -279,12 +346,14 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless Het.</span>'));
         $this->assertFalse(str_contains($body, 'Dwarf Het.'), 'A possible carrier earns no pill.');
-        // Every column of before is still there, now a sortable heading (D175); the lesser ones hide at phone width.
-        $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => '', 'From' => ' table__lesser', 'Stage' => '', 'Added by' => ' table__lesser', 'Added' => ' table__lesser'];
+        // Every column of before but "Added by" is still there, a sortable heading (D175); the lesser ones
+        // hide at phone width. "Added by" was left out so the table fits a desktop page (D180).
+        $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => '', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
         foreach ($headings as $heading => $lesser) {
             $pattern = '#<th class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
             $this->assertTrue((bool) preg_match($pattern, $body), $heading);
         }
+        $this->assertFalse(str_contains($body, '">Added by</a>'), 'No "Added by" heading.');
     }
 
     public function testAtPhoneWidthEachPlantIsABlockOfTheSameMarkup(): void
@@ -309,7 +378,8 @@ final class PlantListTest extends ControllerTestCase
         $body = $this->list([]);
         $row = explode('</tr>', explode($this->delta->code(), $body, 2)[1], 2)[0];
 
-        $this->assertSame(2, substr_count($row, '<td class="plant-list__empty">'), 'Name and Makeup are marked empty.');
+        $this->assertSame(2, substr_count($row, 'plant-list__empty">'), 'Name and Makeup are marked empty.');
+        $this->assertTrue(str_contains($row, '<td class="plant-list__name plant-list__empty">'));
         $this->assertSame(2, substr_count($row, '>—</span>'), 'A wide screen still shows the dash, so the columns line up.');
         $this->assertTrue(str_contains($row, 'Not from a recorded cross'), 'The parents line says something, and stays.');
 

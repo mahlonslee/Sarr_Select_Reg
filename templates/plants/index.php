@@ -8,18 +8,22 @@
  * Clicking a column heading sorts the whole list by it, and clicking it again
  * reverses it; the columns clicked before break ties (D175). The order is the
  * address's sort= value, kept by the filter form and the page links. At phone
- * width, where each plant is a block, the sortable headings show as one line
- * of links above the list.
+ * width, where each plant is a block and the headings are hidden, a "Sort by"
+ * dropdown offers the same orders, every column included (D180); it works
+ * without JavaScript.
  *
  * Under each name stand the plant's class pill and trait pills, as in the
- * header of its page; the Makeup column gives its shares in short. At phone
- * width the three lesser columns (From, Added by, Added: .table__lesser) are
- * hidden, so the rest fits with less sideways scrolling; the parents stay
- * (D160, item 1).
+ * header of its page; the Makeup column gives its shares in short. "Added by"
+ * is not a column, so the table fits a desktop page: it is on the plant's own
+ * page, and the list can still be sorted by it from the dropdown (D180). At
+ * phone width the two lesser columns (From, Added: .table__lesser) are hidden;
+ * the parents stay (D160, item 1).
  *
- * The search box, stage and class stand on one line; the species and trait
- * filters stand on a second line under them, always in view (D175, changing
- * D160 item 3, which folded them under "More filters").
+ * The filters stand on two lines on one grid, so their boxes line up: the
+ * search box, stage, class and the Search button; under them the species and
+ * trait filters (D175, D180). On a phone every box is the screen's width and
+ * the second line is folded under "More filters" unless it is in use
+ * (plant-filters.js; without JavaScript it stays open).
  *
  * @var \SarrSelectReg\Core\View                         $this
  * @var list<\SarrSelectReg\Plants\Plant>                $plants       this page's plants
@@ -35,6 +39,7 @@
  * @var string|null                                      $missingCode  a record ID that was searched for but does not exist
  * @var bool                                             $canAdd       true when someone is signed in
  */
+use SarrSelectReg\Core\Text;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Plants\TraitMatch;
@@ -58,7 +63,8 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
 </p>
 
 <form method="get" action="<?= $this->e($this->url('/plants')) ?>" class="plant-filters" role="search">
-    <div class="inline-form plant-filters__row">
+    <?php // Both lines use the same columns (site.css, .plant-filters__line), so the boxes line up. ?>
+    <div class="plant-filters__line">
         <label class="visually-hidden" for="plants-search">Search plants</label>
         <?php // data-suggest: search-suggest.js offers matching plants as the visitor types (D171). ?>
         <input type="search" name="q" id="plants-search" value="<?= $this->e($filter->query) ?>" maxlength="150"
@@ -77,69 +83,92 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                 <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->class) ?>><?= $this->e($option->label()) ?></option>
             <?php endforeach; ?>
         </select>
-    </div>
-    <div class="inline-form plant-filters__row">
-        <label class="visually-hidden" for="plants-species">Has this species in its makeup</label>
-        <select name="species" id="plants-species">
-            <option value="">Any species</option>
-            <?php foreach ($speciesList as $option): ?>
-                <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->species?->id) ?>>
-                    With <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-        <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
-        <label class="visually-hidden" for="plants-trait">Trait</label>
-        <select name="trait" id="plants-trait">
-            <option value="">Any trait</option>
-            <?php foreach ($traitList as $option): ?>
-                <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->trait?->id) ?>>
-                    <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-        <label class="visually-hidden" for="plants-trait-is">Shows, carries or lacks the trait</label>
-        <select name="trait_is" id="plants-trait-is">
-            <?php foreach (TraitMatch::cases() as $option): ?>
-                <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->traitMatch) ?>><?= $this->e($option->label()) ?></option>
-            <?php endforeach; ?>
-        </select>
         <?php // A new search keeps the order the list is sorted in. ?>
         <?php foreach ($filter->sortQuery() as $name => $value): ?>
             <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
         <?php endforeach; ?>
         <button type="submit" class="btn">Search</button>
-        <?php if ($filters !== []): ?>
-            <a href="<?= $this->e($this->url('/plants', $filter->sortQuery())) ?>">Show all</a>
-        <?php endif; ?>
     </div>
+    <?php
+    // The second line. Open everywhere; on a phone plant-filters.js folds it when it is not in
+    // use (data-fold-on-phone), and its "More filters" opens it. On a wider screen the summary
+    // is hidden and the line always shows (site.css).
+    ?>
+    <details class="plant-filters__more" open<?= $filter->usesSecondLine() ? '' : ' data-fold-on-phone' ?>>
+        <summary>More filters</summary>
+        <div class="plant-filters__line">
+            <label class="visually-hidden" for="plants-species">Has this species in its makeup</label>
+            <select name="species" id="plants-species">
+                <option value="">Any species</option>
+                <?php foreach ($speciesList as $option): ?>
+                    <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->species?->id) ?>>
+                        With <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
+            <label class="visually-hidden" for="plants-trait">Trait</label>
+            <select name="trait" id="plants-trait">
+                <option value="">Any trait</option>
+                <?php foreach ($traitList as $option): ?>
+                    <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->trait?->id) ?>>
+                        <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <label class="visually-hidden" for="plants-trait-is">Shows, carries or lacks the trait</label>
+            <select name="trait_is" id="plants-trait-is">
+                <?php foreach (TraitMatch::cases() as $option): ?>
+                    <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->traitMatch) ?>><?= $this->e($option->label()) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </details>
 </form>
+<script src="<?= $this->e($this->asset('js/plant-filters.js')) ?>" defer></script>
 
 <section class="card">
     <?php if ($missingCode !== null): ?>
         <p>There is no record <?= $this->e($missingCode) ?>.</p>
     <?php elseif ($plants === [] && $filters !== []): ?>
-        <p>No plants match: <?= $this->e($narrowedBy) ?>.</p>
+        <p>No plants match: <?= $this->e($narrowedBy) ?>. <a href="<?= $this->e($this->url('/plants', $filter->sortQuery())) ?>">Show all</a></p>
     <?php elseif ($plants === []): ?>
         <p class="muted">No plants are recorded yet.</p>
     <?php endif; ?>
     <?php // After an ID that does not exist, the plants whose ID contains its number are still listed (D171). ?>
     <?php if ($plants !== []): ?>
         <?php if ($filters !== []): ?>
-            <p class="muted"><?= $this->e((string) $pagination->total) ?> <?= $pagination->total === 1 ? 'plant matches' : 'plants match' ?>: <?= $this->e($narrowedBy) ?>.</p>
+            <?php // "Show all" clears the filters and keeps the order. ?>
+            <p class="muted"><?= $this->e(Text::number($pagination->total)) ?> <?= $pagination->total === 1 ? 'plant matches' : 'plants match' ?>: <?= $this->e($narrowedBy) ?>.
+                <a href="<?= $this->e($this->url('/plants', $filter->sortQuery())) ?>">Show all</a></p>
         <?php endif; ?>
         <p class="muted plant-list__sorting">
             <?php if ($sort->isDefault()): ?>
-                Newest first. Click a column heading to sort by it, and again to reverse it.
+                Newest first.
+                <?php // A phone has the "Sort by" dropdown instead of headings: the hint is hidden there. ?>
+                <span class="plant-list__heading-hint">Click a column heading to sort by it, and again to reverse it.</span>
             <?php else: ?>
                 Sorted by <?= $this->e(implode(', then ', $sort->describe())) ?>.
                 <a href="<?= $this->e($this->url('/plants', $filters)) ?>">Newest first</a>
             <?php endif; ?>
         </p>
+        <?php // Shown on a phone only, where the column headings are hidden (site.css). ?>
+        <form method="get" action="<?= $this->e($this->url('/plants')) ?>" class="plant-sort">
+            <?php foreach ($filters as $name => $value): ?>
+                <input type="hidden" name="<?= $this->e($name) ?>" value="<?= $this->e($value) ?>">
+            <?php endforeach; ?>
+            <label for="plants-sort">Sort by</label>
+            <select name="sort" id="plants-sort">
+                <?php foreach ($filter->sortChoices() as $choice): ?>
+                    <option value="<?= $this->e($choice['value']) ?>"<?= $selected($choice['selected']) ?>><?= $this->e($choice['label']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn--small btn--outline">Sort</button>
+        </form>
         <?php
         // .plant-list: at phone width each plant is a block (photo beside ID, name, makeup,
         // parents and stage) instead of a row of columns, so the list never scrolls sideways.
-        // It stays a table in the markup: the column headings are hidden from view but read out.
+        // It stays a table in the markup: the column headings are hidden from view there but read out.
         ?>
         <div class="table-scroll">
             <table class="table plant-list">
@@ -147,7 +176,7 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                     <tr>
                         <?php
                         // Each sortable heading is a link that sorts by its column (D175). Photo and
-                        // Makeup have no order to sort by.
+                        // Makeup have no order to sort by. "Added by" has no column (D180).
                         $heading = fn (string $column, array $more = []): string => $this->partial(
                             'partials/sort-heading',
                             ['sort' => $sort, 'column' => $column, 'path' => '/plants', 'query' => $filters] + $more
@@ -160,7 +189,6 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                         <?= $heading('parents', ['label' => 'Pod parent × pollen parent']) ?>
                         <?= $heading('from', ['class' => 'table__lesser']) ?>
                         <?= $heading('stage') ?>
-                        <?= $heading('added_by', ['class' => 'table__lesser']) ?>
                         <?= $heading('added', ['class' => 'table__lesser']) ?>
                     </tr>
                 </thead>
@@ -181,7 +209,7 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                         $nameEmpty = $plant->name === null && $makeup?->class === null && $pills === [];
                         $short = $makeup?->shortLine() ?? '';
                         ?>
-                        <td<?= $nameEmpty ? ' class="plant-list__empty"' : '' ?>>
+                        <td class="plant-list__name<?= $nameEmpty ? ' plant-list__empty' : '' ?>">
                             <?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted plant-list__none">—</span>' ?>
                             <?php if ($makeup?->class !== null || $pills !== []): ?>
                                 <?php // The same pills as the header of the plant's page. ?>
@@ -220,7 +248,6 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
                             <?php endif; ?>
                         </td>
                         <td><?= $this->partial('partials/stage-pill', ['plant' => $plant]) ?></td>
-                        <td class="table__lesser"><?= $this->partial('partials/grower-name', ['id' => $plant->createdBy, 'name' => $plant->createdByName]) ?></td>
                         <td class="table__lesser nowrap"><?= $this->e($this->localDate($plant->createdAt)) ?></td>
                     </tr>
                 <?php endforeach; ?>
