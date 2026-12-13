@@ -1938,8 +1938,11 @@ select.input--short {
         border-bottom: 0;
     }
 
+    /* A short date may wrap here (on a wide screen its column keeps it on
+       one line, .nowrap), so two of them fit beside a photo. */
     .list-blocks td.list-blocks__count {
         flex: 0 0 auto;
+        white-space: normal;
     }
 
     /* The title comes first even when its column is not the first one (a
@@ -2000,6 +2003,12 @@ select.input--short {
 
     .list-blocks--thumb td.list-blocks__count {
         grid-column: auto;
+    }
+
+    /* The first number of a line starts beside the photo, never under it,
+       when the block is taller than the photo's four rows. */
+    .list-blocks--thumb td:not(.list-blocks__count) + td.list-blocks__count {
+        grid-column-start: 2;
     }
 
     /* Beside the photo the title's line is one cell across the block; the
