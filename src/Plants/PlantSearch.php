@@ -45,20 +45,42 @@ final class PlantSearch
      * One page of the plants the filter lets through (of every plant when it
      * narrows nothing), with the makeup and traits of each.
      *
-     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>}
+     * 'makeupColumn' says whether any plant of the page has shares recorded:
+     * when none has, the list leaves its Makeup column out, so a page of dashes
+     * takes no room from the others (D187, as the Collections table, D183).
+     *
+     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>, makeupColumn: bool}
      */
     public function plantsListed(PlantListFilter $filter, int $page = 1, int $perPage = self::PER_PAGE): array
     {
         $pagination = new Pagination($page, $perPage, $this->plants->count($filter));
         $rows = $this->plants->page($filter, $pagination->perPage, $pagination->offset());
         $ids = array_map(static fn (Plant $plant): int => $plant->id, $rows);
+        $makeups = $this->makeups->ofPlants($ids);
 
         return [
-            'rows'       => $rows,
-            'pagination' => $pagination,
-            'makeups'    => $this->makeups->ofPlants($ids),
-            'traits'     => $this->traits->ofPlants($ids),
+            'rows'         => $rows,
+            'pagination'   => $pagination,
+            'makeups'      => $makeups,
+            'traits'       => $this->traits->ofPlants($ids),
+            'makeupColumn' => self::anyShortLine($makeups),
         ];
+    }
+
+    /**
+     * True when any of the makeups has something to show in the Makeup column.
+     *
+     * @param array<int, PlantMakeup> $makeups
+     */
+    private static function anyShortLine(array $makeups): bool
+    {
+        foreach ($makeups as $makeup) {
+            if ($makeup->shortLine() !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -66,7 +88,7 @@ final class PlantSearch
      * plant when it is empty), at the given stage when there is one: the
      * search box alone, without the other filters.
      *
-     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>}
+     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>, makeupColumn: bool}
      */
     public function plantsNamed(string $query, ?Stage $stage = null, int $page = 1, int $perPage = self::PER_PAGE): array
     {

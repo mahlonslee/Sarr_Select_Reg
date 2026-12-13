@@ -156,35 +156,6 @@ final class PlantListFilter
     }
 
     /**
-     * The choices of the "Sort by" dropdown a phone shows in place of the
-     * column headings (D180): every column the list can be sorted by, each
-     * way round, its first-click way first. The one selected is the main
-     * column of the order in use. A choice sorts by its column alone; the
-     * tie-breakers of the headings are for a wider screen.
-     *
-     * @return list<array{value: string, label: string, selected: bool}>
-     *         value in the form of SortOrder::toText() ('-stage'); label "Stage (highest first)"
-     */
-    public function sortChoices(): array
-    {
-        $order = $this->sort->columns();
-        $main = array_key_first($order);
-
-        $choices = [];
-        foreach ($this->sort->offered() as $column) {
-            foreach ([$column->firstDirection, $column->firstDirection->flipped()] as $direction) {
-                $choices[] = [
-                    'value'    => ($direction === SortDirection::Descending ? '-' : '') . $column->name,
-                    'label'    => $column->describe($direction),
-                    'selected' => $column->name === $main && $order[$main] === $direction,
-                ];
-            }
-        }
-
-        return $choices;
-    }
-
-    /**
      * True when the second line of filters (species, trait) narrows the list.
      * On a phone that line is folded under "More filters" unless it is in use
      * (D180), so a filter in use is never out of sight.

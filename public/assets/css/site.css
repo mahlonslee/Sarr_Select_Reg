@@ -508,9 +508,11 @@ p:last-child { margin-bottom: 0; }
     display: none;
 }
 
-/* The "Sort by" dropdown, shown on a phone only (section 5), where the
-   column headings are hidden (D180). */
-.plant-sort {
+/* The "Sort by" dropdown of a sorted list (partials/sort-select.php), shown
+   on a phone only (section 5), where the column headings of its table
+   (.table--sort-select) are hidden: the Plants, Crosses and Growers lists
+   (D180, D187). */
+.sort-select {
     display: none;
     flex-wrap: wrap;
     align-items: center;
@@ -518,7 +520,7 @@ p:last-child { margin-bottom: 0; }
     margin-bottom: 8px;
 }
 
-.plant-sort select {
+.sort-select select {
     width: auto;
     min-width: 0;
     flex: 1 1 12em;
@@ -1294,6 +1296,32 @@ textarea {
     min-width: 8em;
 }
 
+/* The Plants list's cells are a little closer side by side than other
+   tables', so its eight columns fit a desktop page (D187). */
+.plant-list th,
+.plant-list td {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+/* The parents' heading, "Pod parent × pollen parent", may wrap: kept on one
+   line it would be the narrowest the column can be (D187). */
+.plant-list__parents .sort-link {
+    white-space: normal;
+}
+
+/* The stage pill in the Plants list may wrap, so "Individual Plant Record"
+   takes two short lines rather than the room of the parents (D187). Its
+   corners are rounded less, so two lines still read as one pill. */
+.plant-list__stage {
+    min-width: 8.5em;
+}
+
+.plant-list__stage .stage-pill {
+    white-space: normal;
+    border-radius: 0.8em;
+}
+
 /* A plant's class and trait pills under its name in the Plants list: the
    pills of its page's header, on a line of their own, wrapping when many. */
 .plant-list__pills {
@@ -1670,6 +1698,18 @@ select.input--short {
     .home-plants__show-more .show-more {
         margin: 0 0 16px;
     }
+
+    /* "Newest growouts" is one block per Growout on a phone (.list-blocks,
+       section 5, D187). None of its headings sorts, so none stands above
+       the blocks: they are hidden from view but still read out. Two
+       classes, to come before .list-blocks's own rules for its headings. */
+    .table.home-growouts thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
 }
 
 
@@ -1754,14 +1794,13 @@ select.input--short {
         padding: 4px 0;
     }
 
-    /* The Plants list: one block per plant, the photo on the left and, beside
-       it, one under another, the ID, the name with its pills, the makeup in
-       short, the pod × pollen parents and the stage (D160, item 1). The
-       column headings are hidden from view but still read out; the "Sort by"
-       dropdown above the list sorts it instead (D180), and the line that
-       says to click a heading leaves that part out. "From" and "Added" stay
-       hidden (.table__lesser, above). */
-    .plant-list thead {
+    /* A sorted list with a "Sort by" dropdown (.table--sort-select: the
+       Plants, Crosses and Growers lists, D180, D187): the column headings
+       are hidden from view but still read out, the dropdown above the list
+       sorts it instead, and the line that says to click a heading leaves
+       that part out. Two classes, to come before the lists' own rules for
+       their headings (.list-blocks, below). */
+    .table.table--sort-select thead {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -1772,7 +1811,7 @@ select.input--short {
     /* The heading links can still take the keyboard focus, so while one has
        it they show, as a line above the list, rather than move the focus
        out of sight. */
-    .plant-list thead:focus-within {
+    .table.table--sort-select thead:focus-within {
         position: static;
         display: block;
         width: auto;
@@ -1781,19 +1820,19 @@ select.input--short {
         clip: auto;
     }
 
-    .plant-list thead tr {
+    .table--sort-select thead tr {
         display: flex;
         flex-wrap: wrap;
         gap: 4px 16px;
         padding: 0 0 8px;
     }
 
-    .plant-list thead th {
+    .table--sort-select thead th {
         padding: 0;
         border-bottom: 0;
     }
 
-    .plant-list thead th:not(.table__sortable) {
+    .table--sort-select thead th:not(.table__sortable) {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -1801,13 +1840,18 @@ select.input--short {
         clip: rect(0 0 0 0);
     }
 
-    .plant-list__heading-hint {
+    .sort-line__hint {
         display: none;
     }
 
-    .plant-sort {
+    .sort-select {
         display: flex;
     }
+
+    /* The Plants list: one block per plant, the photo on the left and, beside
+       it, one under another, the ID, the name with its pills, the makeup in
+       short, the pod × pollen parents and the stage (D160, item 1). "From"
+       and "Added" stay hidden (.table__lesser, above). */
 
     .plant-list,
     .plant-list tbody {

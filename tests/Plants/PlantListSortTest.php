@@ -109,10 +109,11 @@ final class PlantListSortTest extends ControllerTestCase
         $this->assertTrue((bool) preg_match('#href="/plants\?sort=id">ID<span class="sort-link__arrow" aria-hidden="true">▼</span></a>#u', $body));
         $this->assertTrue(str_contains($body, 'href="/plants?sort=name%2C-id">Name</a>'));
         $this->assertTrue(str_contains($body, 'href="/plants?sort=-stage%2C-id">Stage</a>'));
-        // Photo and Makeup are not sortable.
-        $this->assertTrue(str_contains($body, '<th>Makeup</th>'));
+        // Photo is not sortable, nor is Makeup, which these plants leave out: none has shares (D187).
+        $this->assertTrue(str_contains($body, '<th class="table__thumb"><span class="visually-hidden">Photo</span></th>'));
+        $this->assertFalse(str_contains($body, '<th>Makeup</th>'));
         // The hint about the headings is in a span of its own: a phone, which sorts with a dropdown instead, hides it (D180).
-        $this->assertTrue((bool) preg_match('#Newest first\.\s*<span class="plant-list__heading-hint">Click a column heading to sort by it, and again to reverse it\.</span>#u', $body));
+        $this->assertTrue((bool) preg_match('#Newest first\.\s*<span class="sort-line__hint">Click a column heading to sort by it, and again to reverse it\.</span>#u', $body));
 
         $body = $this->page(['sort' => '-stage,name']);
         $this->assertTrue((bool) preg_match('#<th class="table__sortable" aria-sort="descending">\s*<a class="sort-link" href="/plants\?sort=stage%2Cname">Stage<span class="sort-link__arrow" aria-hidden="true">▼</span>#u', $body));
