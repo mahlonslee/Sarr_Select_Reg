@@ -2286,3 +2286,18 @@ select.input--short {
 .correction-banner {
     border-left: 5px solid var(--color-heading);
 }
+
+/* Admin > Varieties from names (D195): the three choices of a proposal
+   (Set, Strike, Leave for now) side by side in their cell, each kept on one
+   line. */
+.variety-matches__choice {
+    white-space: nowrap;
+}
+
+.variety-matches__choice label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+    font-weight: normal;
+}

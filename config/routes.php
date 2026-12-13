@@ -34,6 +34,7 @@ use SarrSelectReg\Plants\IcpsController;
 use SarrSelectReg\Plants\PlantActionController;
 use SarrSelectReg\Plants\PlantController;
 use SarrSelectReg\Plants\PlantFormController;
+use SarrSelectReg\Plants\VarietyMatchAdminController;
 use SarrSelectReg\Reports\ReportController;
 use SarrSelectReg\Settings\SettingsAdminController;
 use SarrSelectReg\Stages\PlantVoteController;
@@ -253,4 +254,10 @@ return static function (Router $router): void {
     $router->post('/admin/list-items/{id}/retire', [OptionListAdminController::class, 'retireItem']);
     $router->post('/admin/list-items/{id}/restore', [OptionListAdminController::class, 'restoreItem']);
     $router->post('/admin/list-items/{id}/delete', [OptionListAdminController::class, 'deleteItem']);
+
+    // Admin: varieties read from plant names, for an Admin to tick or strike
+    // (D195). Nothing is set without a tick.
+    $router->get('/admin/variety-matches', [VarietyMatchAdminController::class, 'index']);
+    $router->post('/admin/variety-matches', [VarietyMatchAdminController::class, 'decide']);
+    $router->post('/admin/variety-matches/unstrike', [VarietyMatchAdminController::class, 'unstrike']);
 };
