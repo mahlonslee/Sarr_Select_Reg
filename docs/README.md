@@ -19,9 +19,11 @@ through growouts and selection, to Registered Cultivar.
 
 ## Requirements
 
-- PHP 8.3 or newer, with the `pdo_sqlite`, `mbstring`, `fileinfo` and `gd` extensions
-  (all included in XAMPP). The test suite needs PHP 8.4 or newer: one test file reads pages
-  with PHP's HTML reader (`Dom\HTMLDocument`).
+- PHP 8.4 or newer, with the `pdo_sqlite`, `mbstring`, `fileinfo` and `gd` extensions
+  (all included in XAMPP). 8.4 is the oldest because the backups, the integrity check and
+  the test copy open the database with `Pdo\Sqlite`, and the tests read pages with
+  `Dom\HTMLDocument`; both are new in 8.4 (decision D177). Every pull request runs the
+  tests on PHP 8.4 and 8.5 (`.github/workflows/tests.yml`).
 - Apache with `mod_rewrite` and `.htaccess` allowed (XAMPP's default).
 
 ## Running it on this PC (XAMPP)

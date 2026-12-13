@@ -40,12 +40,18 @@ final class RequestTest extends TestCase
         $this->assertSame(['a', 'b'], $request->postArray('list'));
     }
 
+    /**
+     * The folder in the 'several' name is written with '/' so the test means the
+     * same on Windows and Linux: basename() reads '\' as a folder mark only on
+     * Windows. (PHP itself already strips a browser's folder, '/' or '\', from
+     * an uploaded file's name on every system before Request sees it.)
+     */
     public function testUploadsAreListedTheSameForOneFileAndForSeveral(): void
     {
         $request = new Request('POST', '/', [], [], [
             'one'     => ['name' => 'a.jpg', 'tmp_name' => '/tmp/1', 'error' => UPLOAD_ERR_OK, 'size' => 10],
             'several' => [
-                'name' => ['C:\photos\b.jpg', '', 'c.png'], 'tmp_name' => ['/tmp/2', '', '/tmp/3'],
+                'name' => ['photos/b.jpg', '', 'c.png'], 'tmp_name' => ['/tmp/2', '', '/tmp/3'],
                 'error' => [UPLOAD_ERR_OK, UPLOAD_ERR_NO_FILE, UPLOAD_ERR_INI_SIZE], 'size' => [20, 0, 0],
             ],
         ]);

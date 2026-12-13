@@ -27,6 +27,12 @@ return [
         // computer or host, and never shared. Make one with:
         //   C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32));"
         'secret' => '',
+
+        // Only for a host with no "force HTTPS" option of its own: send visitors
+        // who type http:// on to https://. Needs 'app.public_url' (in 'app') set to
+        // the site's https:// address (for example 'https://registry.example.org'),
+        // and behind a proxy the 'proxy' setting below; see config/config.php.
+        // 'redirect_to_https' => true,
     ],
 
     // Only for a host that puts a proxy or load balancer in front of the site.
@@ -41,6 +47,8 @@ return [
     // The visitor's address and http/https are then read from the proxy's
     // X-Forwarded-For and X-Forwarded-Proto headers. List only the proxy:
     // anyone who can connect from a listed address can pretend to be any visitor.
+    // A mistyped entry (a host name, '10.0.0.0/33') stops the site, and the
+    // error log (storage/logs/php-errors.log) says which entry it was.
     'proxy' => [
         'trusted_addresses' => [],
     ],

@@ -120,8 +120,8 @@ None of this is needed while the site stays on this PC.
 | # | What | Est. | Owner input |
 |---|---|---|---|
 | 6a | The owner reads `HOSTING_CHECKLIST.md` and answers its section 3 | no usage | decisions |
-| 6b | `http` to `https` redirect in the site itself (else at the host) | 1–2 | which |
-| 6c | A start-up check of `proxy.trusted_addresses` | 1–2 | yes |
+| 6b | **Done 2026-12-13 (D179), off unless switched on.** `http` to `https` redirect in the site itself (else at the host) | 1–2 | which |
+| 6c | **Done 2026-12-13 (D179).** A start-up check of `proxy.trusted_addresses` | 1–2 | yes |
 | 6d | Email of any kind (address check, notices, reset links): a mail setting, a sender class, templates, tests | 10–15 | whether and which |
 | 6e | Off-site backups: depends on the host chosen | 2–5 | the host |
 | 6f | Privacy page, problem-report route, a second Admin | 2–4 | words and choices |

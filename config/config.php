@@ -99,6 +99,15 @@ return [
         // file. Each computer or host sets its own in config.local.php; sign-in and
         // registration refuse to work without one.
         'secret' => '',
+
+        // true = a visitor who opens the site with http:// is sent on to the same
+        // page at https:// (Core\HttpsRedirect, DECISIONS D179). OFF by default:
+        // most hosts have a "force HTTPS" option, the better place for it
+        // (HOSTING_CHECKLIST 1.9). Switch this on only on a host without one, and
+        // only with 'app.public_url' set to the site's https:// address; the site
+        // will not start otherwise. Behind a proxy, set 'proxy.trusted_addresses'
+        // first, or every page sends the visitor to itself again without end.
+        'redirect_to_https' => false,
     ],
 
     'proxy' => [
@@ -110,6 +119,8 @@ return [
         // https) headers believed; from anyone else they are ignored, so a visitor
         // cannot fake an address or a secure connection (Core\ClientConnection).
         // Never list an address that visitors themselves can connect from.
+        // An entry that is not an address or range (a host name, '10.0.0.0/33')
+        // stops the site from serving pages, and the error log names it.
         'trusted_addresses' => [],
     ],
 

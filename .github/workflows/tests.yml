@@ -1,0 +1,53 @@
+# Runs the whole test suite (tests/run.php) on every pull request and on every
+# push to main, once for each PHP version the site supports (decision D177).
+#
+# The suite needs no database or web server: each test builds its own empty
+# SQLite database in memory or in a temporary folder.
+
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      # Finish every version even when one fails, so the report shows them all.
+      fail-fast: false
+      matrix:
+        # The oldest version the site supports (docs/README.md) and the one
+        # it is built on (XAMPP on the owner's PC).
+        php: ['8.4', '8.5']
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          # The extensions docs/README.md lists; gd is needed by the photo tests.
+          extensions: pdo_sqlite, mbstring, fileinfo, gd
+          coverage: none
+
+      - name: Show the PHP version and extensions
+        run: php -v && php -m
+
+      - name: Check that no PHP file starts with a byte-order mark
+        run: |
+          # CLAUDE.md: PHP files are UTF-8 without a byte-order mark.
+          if grep -rlI --include='*.php' $'^\xEF\xBB\xBF' .; then
+            echo "The files above start with a byte-order mark; save them as UTF-8 without one."
+            exit 1
+          fi
+
+      - name: Run the test suite
+        run: php tests/run.php

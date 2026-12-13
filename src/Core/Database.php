@@ -24,6 +24,13 @@ final class Database
     private readonly PDO $pdo;
 
     /**
+     * True while transaction() has a transaction open. Kept here rather than
+     * asked of PDO::inTransaction(): on PHP 8.3 PDO does not notice a
+     * transaction started with the SQL text BEGIN IMMEDIATE (8.4 and newer do).
+     */
+    private bool $inTransaction = false;
+
+    /**
      * @param string $path path to the SQLite file, or ':memory:' for a
      *                     temporary database (used by tests)
      */
@@ -159,7 +166,7 @@ final class Database
      */
     public function transaction(callable $work): mixed
     {
-        if ($this->pdo->inTransaction()) {
+        if ($this->inTransaction) {
             // Already inside a transaction: the outer one decides.
             return $work($this);
         }
@@ -168,15 +175,23 @@ final class Database
         // Services check their rules (no duplicate cross, losses within germinated...)
         // inside the transaction, so two requests saving at the same moment run one
         // after the other and the second one sees what the first one saved.
+        //
+        // PDO::beginTransaction() cannot start an IMMEDIATE transaction, so the
+        // transaction is started, saved and undone with SQL text throughout.
+        // Mixing the two (BEGIN as text, then PDO::commit()) fails on PHP 8.3,
+        // whose PDO does not know a transaction is open (decision D177).
         $this->pdo->exec('BEGIN IMMEDIATE');
+        $this->inTransaction = true;
         try {
             $result = $work($this);
-            $this->pdo->commit();
+            $this->pdo->exec('COMMIT');
 
             return $result;
         } catch (\Throwable $error) {
-            $this->pdo->rollBack();
+            $this->rollBackQuietly();
             throw $error;
+        } finally {
+            $this->inTransaction = false;
         }
     }
 
@@ -195,6 +210,20 @@ final class Database
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?",
             [$table]
         ) > 0;
+    }
+
+    /**
+     * Undo the open transaction after an error. SQLite may already have undone
+     * it by itself (after a full disk, for example); the ROLLBACK error that
+     * follows then would hide the real one, so it is ignored.
+     */
+    private function rollBackQuietly(): void
+    {
+        try {
+            $this->pdo->exec('ROLLBACK');
+        } catch (\PDOException) {
+            // No transaction left to undo; the caller rethrows the first error.
+        }
     }
 
     /**

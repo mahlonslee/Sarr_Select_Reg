@@ -8,6 +8,7 @@ use SarrSelectReg\Collections\GrowerCopy;
 use SarrSelectReg\Collections\GrowerCopyRepository;
 use SarrSelectReg\Core\Pagination;
 use SarrSelectReg\Core\ShowMore;
+use SarrSelectReg\Core\SortOrder;
 
 /**
  * What the Growers list and a grower's own page show (DECISIONS D149 choices
@@ -97,13 +98,14 @@ final class GrowerReader
     }
 
     /**
-     * One page of the listed members, by name.
+     * One page of the listed members, by name unless another order is given.
      *
-     * @param string $search        part of a display name; '' lists everyone
-     * @param int    $requestedPage a page past the end gives the last page
+     * @param string         $search        part of a display name; '' lists everyone
+     * @param int            $requestedPage a page past the end gives the last page
+     * @param SortOrder|null $sort          the order (GrowerListOrder::from(), D178); null for by name
      * @return array{rows: list<GrowerListing>, pagination: Pagination}
      */
-    public function listed(string $search, int $requestedPage): array
+    public function listed(string $search, int $requestedPage, ?SortOrder $sort = null): array
     {
         $search = trim($search);
         $pagination = new Pagination($requestedPage, self::PER_PAGE, $this->growers->countListed($search));
@@ -111,7 +113,7 @@ final class GrowerReader
         return [
             'rows'       => array_map(
                 [GrowerListing::class, 'fromRow'],
-                $this->growers->listed($search, $pagination->perPage, $pagination->offset())
+                $this->growers->listed($search, $pagination->perPage, $pagination->offset(), $sort ?? GrowerListOrder::from(''))
             ),
             'pagination' => $pagination,
         ];

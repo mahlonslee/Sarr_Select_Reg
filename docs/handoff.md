@@ -11,24 +11,26 @@ documents it needs (`ARCHITECTURE.md`, `DECISIONS.md`, a plan); no session shoul
 
 ## Start here (a new conversation)
 
-**2026-12-12 update (D171 to D176, `CHANGELOG.md` of that day):** the owner's walk-through has
-begun. **Round 1 of the notes is built and merged into `main`**, all six batches of
-`WALKTHROUGH_FIX_PLAN.md` (the project's shared folder; pull requests 1 to 7): search by part
-of an ID with suggestions (D171), Home reordered with "Newest and featured" (D172), the cross
-pages (photos second, parent thumbnails, "Create this parent's record", D173), About (D174),
-the Plants list sortable by its headings with the filters in view (D175), thumbnails in the
-lists (D176). Work goes through GitHub branches and pull requests (D170); **the copy in
-`C:\xampp\htdocs\Sarr_Select_Reg` must be at `main` before the owner looks.** The owner has
-not yet walked the Growout page, a plant's page, or Parts B and C of the sheet (member and
-admin pages), and will review the rest of About later. **Next:** wave 3, proposed in section 7
-of the plan file, waiting for the owner's yes; then round 2 of the notes. The next list to get
-sorting (Crosses, Growers) needs only a `SortOrder` in its filter, an `orderBy()` in its
-repository and the heading partial. **For the owner to confirm:** D172 points (3) and (4)
-(how votes and collections make a featured plant), the choices listed in each B report, and
-the first paragraph of "Who runs the registry" (still a draft). **Open:** the tests that open
-a database fail under PHP 8.3 ("There is no active transaction",
-`Core\Database::transaction()`), though `README.md` and `HOSTING_CHECKLIST.md` 1.1 say 8.3 or
-newer; they pass under 8.5 (report B2, point 4). Wave 3 proposes the fix.
+**2026-12-13 update (D171 to D179, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
+walk-through has begun. **Round 1 of the notes is built and merged** (six batches, D171 to
+D176: search by part of an ID with suggestions, Home with "Newest and featured", the cross
+pages, About, the sortable Plants list, thumbnails in the lists). **Wave 3 is built** (section 7
+of `WALKTHROUGH_FIX_PLAN.md`, the project's shared folder): tests on every pull request and
+PHP 8.4 as the minimum (D177), the Crosses and Growers lists sortable (D178), the proxy check
+and the optional https redirect (D179). Every list with a table now sorts.
+**How work is done now (D170, D177):** each job on its own branch with a pull request; GitHub
+runs the whole suite, photo tests included, on PHP 8.4 and 8.5, and the run must be green
+before a merge, so a cloud session no longer needs the owner's PC to check itself. **The copy
+in `C:\xampp\htdocs\Sarr_Select_Reg` must be brought up to `main` before the owner looks.**
+**Still running or owed:** wave 3's batch W3, a report-only look at every page in a browser
+(its findings, once the owner accepts or strikes them, and the owner's round 2 notes make
+wave 4). The owner has not yet walked the Growout page, a plant's page, or Parts B and C of
+the sheet, and will review the rest of About later.
+**For the owner to confirm:** D172 points (3) and (4), D179, the "Choices made while building"
+of each batch report, and the first paragraph of "Who runs the registry" (still a draft).
+**Small things noted, not done:** `tests/run.php` calls `tearDown()` in a `finally` with no
+catch, so a failing `setUp()` followed by a throwing `tearDown()` stops the run with no report
+(W1 report); the Plants list's order line could move to `partials/sort-line.php` (W2 report).
 
 **2026-12-11 update (D169, report `agent-reports/2026-12-11-owner-items.md`):** the 20-row
 comparison was done for the owner (all 20 match the sheet). By the owner's yes: SARR-000002
