@@ -42,9 +42,14 @@ $noteBox = function (string $form, string $label, string $help, bool $required) 
         . '</div>';
 };
 ?>
+<?php /* The list it was opened from, then this page (W3-31): a Moderator deciding it comes from Reviews. */ ?>
 <p class="breadcrumb">
-    <a href="<?= $this->e($this->url($record->path())) ?>"><?= $this->e($record->code()) ?></a> ›
-    <a href="<?= $this->e($this->url('/my/suggestions')) ?>">My suggestions</a> ›
+    <?php if ($asModerator): ?>
+        <a href="<?= $this->e($this->url('/reviews')) ?>">Reviews</a> ›
+    <?php else: ?>
+        <a href="<?= $this->e($this->url('/my/suggestions')) ?>">My suggestions</a> ›
+    <?php endif; ?>
+    <span aria-current="page">Suggestion <?= $this->e((string) $suggestion->id) ?></span>
 </p>
 <h1>Suggested correction <?= $this->e((string) $suggestion->id) ?>: <?= $this->e($record->code()) ?></h1>
 
@@ -58,9 +63,9 @@ $noteBox = function (string $form, string $label, string $help, bool $required) 
         <dt>Field</dt>
         <dd><?= $this->e($suggestion->fieldLabel) ?></dd>
         <?php if (!$isOther): ?>
-            <dt>When suggested</dt>
+            <dt>Was (when suggested)</dt>
             <dd class="preserve-lines"><?= $this->e($suggestion->valueThen === '' ? '(empty)' : $suggestion->valueThen) ?></dd>
-            <dt>Now</dt>
+            <dt>Is now</dt>
             <dd>
                 <?php if ($valueNow === null): ?>
                     <span class="muted">The record no longer shows this field.</span>

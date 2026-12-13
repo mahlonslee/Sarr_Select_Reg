@@ -216,7 +216,9 @@ final class StageRequestTest extends ControllerTestCase
         $visitor = $this->send('GET', $made->path());
         $this->assertSame(200, $visitor->status());
         $this->assertTrue(str_contains($visitor->body(), 'Four growers &lt;b&gt;agree&lt;/b&gt;.') && str_contains($visitor->body(), 'Olive Other'));
-        $this->assertTrue(str_contains($visitor->body(), 'Evidence today') && str_contains($visitor->body(), 'Evidence when it was asked'));
+        // Nothing has changed since it was asked, so the evidence is shown once (W3-30).
+        $this->assertTrue(str_contains($visitor->body(), 'Evidence today') && str_contains($visitor->body(), 'Unchanged since it was asked'));
+        $this->assertFalse(str_contains($visitor->body(), 'Evidence when it was asked'));
         $this->assertFalse(str_contains($visitor->body(), $withdraw));
         $this->assertFalse(str_contains($this->send('GET', $made->path(), $this->admin)->body(), $withdraw));
         $this->assertTrue(str_contains($this->send('GET', $made->path(), $this->otherGrower)->body(), $withdraw));

@@ -180,7 +180,7 @@ final class CorrectionPageTest extends CorrectionTestCase
         $this->app()->plantService()->update($this->grower, $this->plant->id, ['name' => 'Big Red II'], []);
 
         $after = $this->send('GET', $made->path(), $this->moderator)->body();
-        $this->assertTrue(str_contains($after, '<dt>When suggested</dt>') && str_contains($after, 'Big Red</dd>'));
+        $this->assertTrue(str_contains($after, '<dt>Was (when suggested)</dt>') && str_contains($after, 'Big Red</dd>'));
         $this->assertTrue(str_contains($after, 'Big Red II'), 'The value now.');
         $this->assertTrue(str_contains($after, 'The record was changed since this was suggested, by ' . $this->grower->displayName));
     }

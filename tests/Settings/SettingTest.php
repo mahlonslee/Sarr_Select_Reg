@@ -15,7 +15,7 @@ use SarrSelectReg\Tests\TestCase;
  */
 final class SettingTest extends TestCase
 {
-    /** D141, choice 2: these six, and the seventh of step 5b (D147), and no other. A new one is a decision, so it is added here by hand. */
+    /** D141, choice 2: these six, the seventh of step 5b (D147), the three of D184, and no other. A new one is a decision, so it is added here by hand. */
     public function testTheListIsTheOneTheOwnerChose(): void
     {
         $this->assertSame([
@@ -26,6 +26,10 @@ final class SettingTest extends TestCase
             'review.registered_cultivar.moderator_approvals'  => 5,
             'review.registered_cultivar.admin_alone'          => 6,
             'accounts.approve_new'                            => 7,
+            // D184 (W3-29): the higher guidelines for a Registered Cultivar.
+            'evidence.registered_cultivar.collections'        => 8,
+            'evidence.registered_cultivar.report_growers'     => 9,
+            'evidence.registered_cultivar.photos'             => 10,
         ], array_column(
             array_map(static fn (Setting $setting): array => [$setting->value, $setting->number()], Setting::cases()),
             1,
@@ -55,7 +59,8 @@ final class SettingTest extends TestCase
 
     public function testAGuidelineIsAWholeNumberFromOneToNineHundredAndNinetyNine(): void
     {
-        foreach ([Setting::EvidenceCollections, Setting::EvidenceReportGrowers, Setting::EvidencePhotos] as $setting) {
+        foreach ([Setting::EvidenceCollections, Setting::EvidenceReportGrowers, Setting::EvidencePhotos,
+                  Setting::RegisteredCollections, Setting::RegisteredReportGrowers, Setting::RegisteredPhotos] as $setting) {
             $this->assertSame(SettingKind::WholeNumber, $setting->kind());
             $this->assertSame(1, $setting->read('1'));
             $this->assertSame(12, $setting->read(' 12 '));
