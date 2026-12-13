@@ -6,6 +6,8 @@ namespace SarrSelectReg\Core\Wiring;
 
 use SarrSelectReg\Pages\HomeReader;
 use SarrSelectReg\Pages\HomeRepository;
+use SarrSelectReg\Plants\ClassificationReader;
+use SarrSelectReg\Plants\ClassificationRepository;
 use SarrSelectReg\Plants\CultivarNameRule;
 use SarrSelectReg\Plants\IcpsService;
 use SarrSelectReg\Plants\ParentLinkService;
@@ -21,10 +23,12 @@ use SarrSelectReg\Plants\PlantStageService;
 use SarrSelectReg\Plants\PlantTraitRepository;
 use SarrSelectReg\Plants\PlantTraitService;
 use SarrSelectReg\Plants\StageHistoryRepository;
+use SarrSelectReg\Plants\VarietyMatchRepository;
+use SarrSelectReg\Plants\VarietyMatchService;
 
 /**
  * The wiring of Individual Plant Records: the plant's repository and
- * services (makeup, traits, stage, parent links, removal, ICPS designation),
+ * services (makeup, traits, stage, parent links, removal, ICPS designation, varieties from names),
  * plant search, the plant's family, and what the Home page shows.
  *
  * Part of Core\App, which uses this trait; it is not used anywhere else.
@@ -55,6 +59,16 @@ trait PlantWiring
         return new PlantListRepository($this->db());
     }
 
+    /** Browse by classification (D194): the counts at each level of the hierarchy. */
+    public function classificationReader(): ClassificationReader
+    {
+        return new ClassificationReader(
+            new ClassificationRepository($this->db()),
+            $this->plantMakeupService(),
+            $this->plantTraitService()
+        );
+    }
+
     public function plantFamily(): PlantFamily
     {
         return new PlantFamily($this->plantRepository(), $this->photoListRepository(), $this->photoReader());
@@ -78,6 +92,12 @@ trait PlantWiring
     public function plantMakeupService(): PlantMakeupService
     {
         return new PlantMakeupService($this->db(), new PlantMakeupRepository($this->db()), $this->changeLog());
+    }
+
+    /** Admin > Varieties from names: varieties proposed from plant names, and the Admin's decisions (D195). */
+    public function varietyMatchService(): VarietyMatchService
+    {
+        return new VarietyMatchService($this->db(), new VarietyMatchRepository($this->db()), $this->plantMakeupService(), $this->changeLog());
     }
 
     public function plantTraitService(): PlantTraitService

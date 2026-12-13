@@ -50,6 +50,7 @@
  * @var list<array<string, mixed>>     $photos       the first photos of its copies and their reports (PhotoSectionReader::topOfPlant())
  */
 use SarrSelectReg\Core\Text;
+use SarrSelectReg\Plants\ClassificationLine;
 use SarrSelectReg\Plants\PlantCards;
 use SarrSelectReg\Plants\PlantRemovalService;
 
@@ -65,7 +66,7 @@ $crumbs = $plant->isFromGrowout()
 <?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 
 <?= $this->partial('plants/show/header', [
-    'plant' => $plant, 'mainPhoto' => $mainPhoto, 'hybridClass' => $makeup->class,
+    'plant' => $plant, 'mainPhoto' => $mainPhoto, 'classification' => ClassificationLine::of($makeup),
     'traitPills' => $traits->pills(), 'canEdit' => $canEdit,
 ]) ?>
 

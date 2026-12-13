@@ -3,6 +3,24 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — Browse by classification (D194) and varieties from names (D195)
+
+Batches K2 and K3 of plan section 10.6, pull requests 33 and 34, side by side. **Migration `0052`.**
+
+- **Browse by classification** ("Classification" in the menu, `/classification`): plants counted
+  by class, species, variety and trait; each count is a link to the Plants list narrowed to it.
+  Primary Hybrids are also listed by their two species. About 50 ms on 10,000 plants.
+- **The Plants list has a Variety filter**, which follows the species chosen.
+- **A plant's page shows its classification under its name** ("Pure Species › Purpurea › var.
+  Venosa"); the class pill leads that line.
+- **Admin > Varieties from names**: the site reads each plant's name and proposes the variety
+  of each species share recorded without one, strongest reading first; an Admin chooses Set,
+  Strike or Leave for each. Nothing is set without a choice; each change is in the plant's
+  history. Struck proposals are kept (`variety_match_strikes`) until "Propose again".
+  `tools/suggest-varieties.php` lists the same proposals from a temporary copy.
+- Not built: links for the Primary Hybrid pairs, "No variety recorded" and "Class not
+  recorded" (the list has no filter for them); a "Set every proposal in this group" button.
+
 ## 2026-12-13 — Species, varieties and the traits of each species (D193)
 
 The first batch (K1, pull request 31) of the owner's classification hierarchy, plan section 10.6:

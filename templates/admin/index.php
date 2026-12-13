@@ -40,6 +40,11 @@
     </section>
 
     <section class="card">
+        <h2><a href="<?= $this->e($this->url('/admin/variety-matches')) ?>">Varieties from names</a></h2>
+        <p>The variety each plant's name names, for the species shares recorded without one: set or strike each.</p>
+    </section>
+
+    <section class="card">
         <h2><a href="<?= $this->e($this->url('/admin/change-log')) ?>">Change log</a></h2>
         <p>Who changed what, and when: every change to an account or a shared record, with filters.</p>
         <p class="muted small"><?= (int) $logCount ?> entr<?= $logCount === 1 ? 'y' : 'ies' ?></p>

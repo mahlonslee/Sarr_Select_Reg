@@ -1,9 +1,10 @@
 <?php
 /**
  * The plant list: Individual Plant Records, newest first, a page at a time,
- * with a search box and filters for stage, hybrid class, species and trait
- * (D159, answer i). The filters work together and stay in the address, so a
- * filtered list can be linked to and paged.
+ * with a search box and filters for stage, hybrid class, species, variety
+ * and trait (D159, answer i; D194). The filters work together and stay in
+ * the address, so a filtered list can be linked to and paged; Browse by
+ * classification (/classification) links here with them set.
  *
  * Clicking a column heading sorts the whole list by it, and clicking it again
  * reverses it; the columns clicked before break ties (D175). The order is the
@@ -23,8 +24,9 @@
  * .table__lesser) are hidden; the parents stay (D160, item 1).
  *
  * The filters stand on two lines on one grid, so their boxes line up: the
- * search box, stage, class and the Search button; under them the species and
- * trait filters (D175, D180). On a phone every box is the screen's width and
+ * search box, stage, class and the Search button; under them the species
+ * (with its variety beside it once a species with varieties is chosen, D194)
+ * and trait filters (D175, D180). On a phone every box is the screen's width and
  * the second line is folded under "More filters" unless it is in use
  * (plant-filters.js; without JavaScript it stays open).
  *
@@ -39,6 +41,7 @@
  * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var \SarrSelectReg\Plants\PlantListFilter            $filter       what the list is narrowed by
  * @var list<\SarrSelectReg\Plants\Species>              $speciesList  the species filter's choices
+ * @var list<\SarrSelectReg\Plants\Variety>              $varietyList  the variety filter's choices, each under its species (D194)
  * @var list<\SarrSelectReg\Plants\PlantTrait>           $traitList    the trait filter's choices
  * @var string|null                                      $missingCode  a record ID that was searched for but does not exist
  * @var bool                                             $canAdd       true when someone is signed in
@@ -53,6 +56,11 @@ $filters = $filter->withoutSort();
 $narrowedBy = implode('; ', $filter->describe());
 $sort = $filter->sort;
 $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : '';
+// Each variety's species by id, for the variety's words without JavaScript: "Venosa (Purpurea)".
+$speciesNames = [];
+foreach ($speciesList as $option) {
+    $speciesNames[$option->id] = $option->name;
+}
 
 ?>
 <div class="card__header">
@@ -101,19 +109,35 @@ $selected = static fn (bool $isSelected): string => $isSelected ? ' selected' : 
     <details class="plant-filters__more" open<?= $filter->usesSecondLine() ? '' : ' data-fold-on-phone' ?>>
         <summary>More filters</summary>
         <div class="plant-filters__line">
-            <label class="visually-hidden" for="plants-species">Has this species in its makeup</label>
-            <select name="species" id="plants-species">
-                <option value="">Any species</option>
-                <?php foreach ($speciesList as $option): ?>
-                    <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->species?->id) ?>>
-                        With <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-            <?php if ($filter->variety !== null): ?>
-                <?php // A variety from the address (an old link to a species form, D193) stays while its species does. ?>
-                <input type="hidden" name="variety" value="<?= $this->e((string) $filter->variety->id) ?>">
-            <?php endif; ?>
+            <?php
+            // The species and its variety share the species' column (site.css, .plant-filters__species).
+            // The variety dropdown offers only the varieties of the species chosen and is hidden while
+            // that species has none, or none is chosen (dependent-select.js, data-hide-when-empty, D194).
+            // Without JavaScript every variety is listed with its species' name, and a variety of
+            // another species is ignored (PlantListFilter::fromQuery()).
+            ?>
+            <div class="plant-filters__species">
+                <label class="visually-hidden" for="plants-species">Has this species in its makeup</label>
+                <select name="species" id="plants-species">
+                    <option value="">Any species</option>
+                    <?php foreach ($speciesList as $option): ?>
+                        <option value="<?= $this->e((string) $option->id) ?>"<?= $selected($option->id === $filter->species?->id) ?>>
+                            With <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="plant-filters__variety" data-hide-when-empty>
+                    <label class="visually-hidden" for="plants-variety">Variety of that species</label>
+                    <select name="variety" id="plants-variety" data-depends-on="plants-species">
+                        <option value="">Any variety</option>
+                        <?php foreach ($varietyList as $option): ?>
+                            <option value="<?= $this->e((string) $option->id) ?>" data-parent="<?= $this->e((string) $option->speciesId) ?>"<?= $selected($option->id === $filter->variety?->id) ?>>
+                                <?= $this->e($option->name) ?><?= isset($speciesNames[$option->speciesId]) ? ' (' . $this->e($speciesNames[$option->speciesId]) . ')' : '' ?><?= $option->isActive ? '' : ' (retired)' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </span>
+            </div>
             <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
             <label class="visually-hidden" for="plants-trait">Trait</label>
             <select name="trait" id="plants-trait">

@@ -1761,6 +1761,82 @@ select.input--short {
 }
 
 
+/* Browse by classification (D194) ------------------------------------------
+   The plants by class > species > variety (templates/plants/classification.php),
+   the Plants list's variety filter, and the classification line on a plant's
+   page (templates/plants/show/header.php). */
+
+/* The species and its variety share the species' column of the filter grid
+   (.plant-filters__line); the variety takes half once a species with
+   varieties is chosen, and is gone while it is hidden (dependent-select.js). */
+.plant-filters__species {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+}
+
+.plant-filters__species > select,
+.plant-filters__variety {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.plant-filters__variety[hidden] {
+    display: none;
+}
+
+.plant-filters__variety select {
+    width: 100%;
+}
+
+/* The tree: each level indented under the one above, a count after each name. */
+.classification__heading {
+    margin-bottom: 0.25em;
+}
+
+.classification__list {
+    list-style: none;
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.classification__list--top {
+    padding-left: 0;
+}
+
+.classification__list li {
+    margin: 6px 0;
+}
+
+.classification__list--top > li + li {
+    border-top: 1px solid var(--color-border);
+    padding-top: 6px;
+}
+
+.classification__count {
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.classification__traits {
+    margin: 2px 0 0;
+    font-size: 0.9rem;
+}
+
+/* Under a plant's name: "Pure Species › Purpurea › var. Venosa". */
+.classification-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 0 0 6px;
+}
+
+.classification-line__sep {
+    color: var(--color-muted);
+}
+
+
 /* 5. Small screens ---------------------------------------------------------- */
 
 @media (max-width: 700px) {
@@ -2285,4 +2361,19 @@ select.input--short {
 /* Above a record's edit form opened with "Make this change" (partials/correction-banner). */
 .correction-banner {
     border-left: 5px solid var(--color-heading);
+}
+
+/* Admin > Varieties from names (D195): the three choices of a proposal
+   (Set, Strike, Leave for now) side by side in their cell, each kept on one
+   line. */
+.variety-matches__choice {
+    white-space: nowrap;
+}
+
+.variety-matches__choice label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+    font-weight: normal;
 }

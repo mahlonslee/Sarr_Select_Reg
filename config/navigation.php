@@ -31,6 +31,8 @@ return [
     ['path' => '/',        'label' => 'Home',    'show' => 'everyone'],
     ['path' => '/crosses', 'label' => 'Crosses', 'show' => 'everyone'],
     ['path' => '/plants',  'label' => 'Plants',  'show' => 'everyone'],
+    // Browse by classification (D194): class > species > variety > traits, with counts.
+    ['path' => '/classification', 'label' => 'Classification', 'show' => 'everyone'],
     ['path' => '/growers', 'label' => 'Growers', 'show' => 'everyone'],
     ['path' => '/my/collection',  'label' => 'My collection',  'show' => 'signed_in', 'menu' => 'account'],
     ['path' => '/my/requests',    'label' => 'My requests',    'show' => 'signed_in', 'menu' => 'account'],

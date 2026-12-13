@@ -111,6 +111,19 @@ final class PlantSearch
     }
 
     /**
+     * The choices of the variety filter (D194): every variety, retired ones
+     * included, each under its species. The form shows only those of the
+     * species chosen (dependent-select.js); PlantListFilter::fromQuery()
+     * ignores a variety of another species.
+     *
+     * @return list<Variety>
+     */
+    public function varietyChoices(): array
+    {
+        return $this->makeups->allVarieties();
+    }
+
+    /**
      * The choices of the trait filter: every trait, retired ones included.
      *
      * @return list<PlantTrait>

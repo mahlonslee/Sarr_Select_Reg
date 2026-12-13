@@ -441,7 +441,8 @@ final class PlantMakeupTest extends ControllerTestCase
         $page = self::oneLine($this->send('GET', self::PAGE)->body());
         $header = substr($page, (int) strpos($page, 'class="card plant-header"'), 1500);
 
-        $this->assertTrue(str_contains($header, 'Individual Plant Record</span> <span class="class-pill">Pure Species</span>'));
+        // The pill leads the classification line under the name (D194), a link to the Plants list of its class.
+        $this->assertTrue(str_contains($header, '<p class="classification-line"> <span class="visually-hidden">Classification:</span> <a href="/plants?class=pure_species"><span class="class-pill">Pure Species</span></a> </p>'));
     }
 
     public function testTheMergeWarningNamesTheMakeupAsNotCopied(): void

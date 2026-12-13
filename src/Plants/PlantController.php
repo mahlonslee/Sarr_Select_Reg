@@ -20,7 +20,7 @@ use SarrSelectReg\Stages\StageRequest;
 /**
  * Individual Plant Record pages that show plants.
  *
- *   /plants                        list with search and filters (stage, class, species, trait), a page at a time (everyone)
+ *   /plants                        list with search and filters (stage, class, species, variety, trait), a page at a time (everyone)
  *   /plants/{code}                 one plant, e.g. /plants/SARR-000017 (everyone)
  *
  * Adding, picking out and changing a plant are in PlantFormController; the
@@ -77,6 +77,7 @@ final class PlantController extends Controller
             'pagination'  => $found['pagination'],
             'filter'      => $filter,
             'speciesList' => $search->speciesChoices(),
+            'varietyList' => $search->varietyChoices(),
             'traitList'   => $search->traitChoices(),
             'missingCode' => $missingCode,
             'canAdd'      => $this->currentUser() !== null,
