@@ -54,6 +54,28 @@ then change it on the My account page. `--role` can be `grower` (the default),
 > Save PHP files as UTF-8 **without** a byte-order mark (BOM). Windows PowerShell's
 > `Set-Content` adds one, and PHP then refuses `declare(strict_types=1)`.
 
+## Running it on Linux without PHP 8.4 (a cloud workspace)
+
+Dan's PC (XAMPP) and the GitHub test run already have PHP 8.4 or newer. A Linux workspace that
+has an older PHP (a cloud thread's image has 8.3, which stops at `Pdo\Sqlite` and at
+`new Foo()->bar()`) can run the tests and the test site in PHP's official 8.4 container
+instead, from the project folder:
+
+```
+docker run --rm -v "$PWD":/app -w /app php:8.4-cli php tests/run.php
+docker run --rm -v "$PWD":/app -w /app php:8.4-cli php tools/migrate.php run
+docker run --rm -v "$PWD":/app -w /app php:8.4-cli php tools/test-env.php beside
+docker run --rm -it --network host -v "$PWD":/app -w /app php:8.4-cli php tools/test-env.php serve
+```
+
+A fresh clone needs `config/config.local.php` first (copy `config.local.example.php` and give it
+a `security.secret`), and `tools/seed-test-data.php` fills the test copy when run with
+`-e SARRREG_TEST_SITE=1` after `docker run`. If Docker is installed but not running, start it
+first with `sudo dockerd &`. `--network host`
+lets a browser in the workspace open http://localhost:8081/, which "serve" listens on. That
+image has no `gd`, so the photo tests (about 36) fail there and photos cannot be uploaded; the
+GitHub run has `gd`. Nothing here is needed on the PC.
+
 ## Backups of the code
 
 The code is kept in Git, in the private GitHub repository `mahlonslee/Sarr_Select_Reg`

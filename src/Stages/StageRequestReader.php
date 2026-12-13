@@ -171,8 +171,7 @@ final class StageRequestReader
         if (StageRules::requestTarget($plant) === null) {
             // Below Select the grower sets the stages; a Registered Cultivar has no stage above it.
             return $plant->stage->rank() < StageRules::GROWER_TOP->rank()
-                ? "No stage can be asked for while {$plant->code()} is: {$plant->stage->label()}. "
-                    . Stage::Cultivar->label() . ' is asked for once a plant is a ' . Stage::Select->label() . '.'
+                ? self::grownBySetting($plant)
                 : "{$plant->code()} is a {$plant->stage->label()}, the highest stage, so there is none to ask for.";
         }
         if ($this->requests->openForPlant($plant->id) !== null) {
@@ -180,6 +179,26 @@ final class StageRequestReader
         }
 
         return null;
+    }
+
+    /**
+     * Why a plant below Select has nothing to ask for, and how it moves on (D190): "SARR-000490 is an
+     * Individual Plant Record. Its grower moves it to Candidate and to Select on its page; a request
+     * is needed from Select upward, for Cultivar."
+     */
+    private static function grownBySetting(Plant $plant): string
+    {
+        $label = $plant->stage->label();
+        $article = in_array(strtolower($label[0]), ['a', 'e', 'i', 'o', 'u'], true) ? 'an' : 'a';
+        $next = array_filter(
+            Stage::cases(),
+            static fn (Stage $stage): bool => $stage->rank() > $plant->stage->rank()
+                && $stage->rank() <= StageRules::GROWER_TOP->rank()
+        );
+        $steps = implode(' and ', array_map(static fn (Stage $stage): string => 'to ' . $stage->label(), $next));
+
+        return "{$plant->code()} is $article $label. Its grower moves it $steps on its page; "
+            . 'a request is needed from ' . StageRules::GROWER_TOP->label() . ' upward, for ' . Stage::Cultivar->label() . '.';
     }
 
     /** The stage that can be asked for, or null (StageRules::requestTarget()). */

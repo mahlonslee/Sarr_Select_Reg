@@ -288,8 +288,8 @@ p:last-child { margin-bottom: 0; }
 }
 
 /* Two classes, so this beats .btn (section 4), which also sets display. */
-.site-header__tools .site-header__menu-button {
-    display: none; /* shown on small screens, section 5 */
+.site-header__inner .site-header__menu-button {
+    display: none; /* shown on small screens with JavaScript, section 5 */
 }
 
 /* The member's own menu under their name (layout/account-menu.php, D185): a <details>
@@ -1517,6 +1517,24 @@ textarea {
     margin-bottom: 12px;
 }
 
+/* "More about names" and its kind on Add a plant (D190): the field's help is
+   one line, and the full explanation is folded under this link. Its own
+   paragraphs keep the small muted type of the help. */
+.form-help-more {
+    margin: 4px 0 12px;
+}
+
+.form-help-more > summary {
+    cursor: pointer;
+    color: var(--color-link);
+    font-size: 0.85rem;
+    padding: 2px 0; /* at least 24 px tall, WCAG 2.2's smallest target (D185) */
+}
+
+.form-help-more p {
+    margin: 6px 0 0;
+}
+
 .check-list {
     display: flex;
     flex-wrap: wrap;
@@ -1731,8 +1749,39 @@ select.input--short {
 /* 5. Small screens ---------------------------------------------------------- */
 
 @media (max-width: 700px) {
-    .site-header__tools .site-header__menu-button {
+    /* The header on a phone is one row: the site's name, and "Menu" at the
+       right (D190). The button opens the tools (theme, the member's menu,
+       Sign out) as a row of their own, with the main menu under them
+       (menu.js adds .is-open to both). Without JavaScript nothing is hidden
+       and the button, which could not work, is not shown. */
+    .js .site-header__inner {
+        flex-wrap: wrap;
+    }
+
+    .site-header__brand {
+        font-size: 1.1rem;
+    }
+
+    .js .site-header__inner .site-header__menu-button {
         display: inline-block;
+        flex: none;
+        margin-left: auto;
+    }
+
+    .js .site-header__tools {
+        display: none;
+        flex-basis: 100%;
+        justify-content: flex-start;
+    }
+
+    .js .site-header__tools.is-open {
+        display: flex;
+    }
+
+    /* The member's menu opens from the left of the panel, not off its edge. */
+    .account-menu__list {
+        left: 0;
+        right: auto;
     }
 
     /* Menu is hidden until the Menu button opens it (menu.js adds .is-open).

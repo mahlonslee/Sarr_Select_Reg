@@ -23,12 +23,18 @@ $hasError = array_filter(array_keys($errors), static fn (string $key): bool => s
 <fieldset class="form-field form-field__group<?= $hasError ? ' has-error' : '' ?>" id="field-traits">
     <legend>Traits (optional)</legend>
     <div class="form-field__help" id="field-traits-help">
-        What you know of this plant for each trait. <em>Homozygous (200%)</em>: it has the trait from both parents.
-        <em>Heterozygous (Het., 100%)</em>: it has it from one parent and can pass it on.
-        <em>66%, 50% or 25% pHet.</em>: possibly heterozygous, with the chance that follows from its parents.
-        <em>Not present (0%)</em>: looked into, and it does not have it.
-        <em>? (Unsure)</em>: looked into, and still not known. Leave "<?= $this->e(TraitState::NOT_RECORDED) ?>" for anything you have nothing to say about.
+        What you know of each trait; leave "<?= $this->e(TraitState::NOT_RECORDED) ?>" where you know nothing.
     </div>
+    <details class="form-help-more">
+        <summary>More about traits</summary>
+        <div class="form-field__help">
+            <em>Homozygous (200%)</em>: it has the trait from both parents.
+            <em>Heterozygous (Het., 100%)</em>: it has it from one parent and can pass it on.
+            <em>66%, 50% or 25% pHet.</em>: possibly heterozygous, with the chance that follows from its parents.
+            <em>Not present (0%)</em>: looked into, and it does not have it.
+            <em>? (Unsure)</em>: looked into, and still not known.
+        </div>
+    </details>
     <div class="trait-choices">
         <?php foreach ($traits as $trait): ?>
             <?php

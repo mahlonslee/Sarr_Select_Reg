@@ -1,9 +1,11 @@
 /*
  * The header's two menus.
  *
- * Phone-width menu: the "Menu" button (data-menu-toggle) opens and closes the
- * main menu named by its aria-controls attribute. On wide screens the menu is
- * always visible and the button is hidden by CSS.
+ * Phone-width menu: the "Menu" button (data-menu-toggle) opens and closes
+ * every part of the header named in its aria-controls attribute (a list of
+ * ids: the header's tools and the main menu), so the closed header is one
+ * row. On wide screens those parts are always visible and the button is
+ * hidden by CSS.
  *
  * The member's own menu (data-account-menu) is a <details> list that opens and
  * closes by itself; this only closes it when the member clicks elsewhere or
@@ -18,13 +20,18 @@
             return;
         }
 
-        var menu = document.getElementById(button.getAttribute('aria-controls'));
-        if (!menu) {
+        var parts = (button.getAttribute('aria-controls') || '').split(/\s+/)
+            .map(function (id) { return document.getElementById(id); })
+            .filter(function (part) { return part !== null; });
+        if (parts.length === 0) {
             return;
         }
 
         button.addEventListener('click', function () {
-            var isOpen = menu.classList.toggle('is-open');
+            var isOpen = button.getAttribute('aria-expanded') !== 'true';
+            parts.forEach(function (part) {
+                part.classList.toggle('is-open', isOpen);
+            });
             button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
     }

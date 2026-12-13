@@ -8,11 +8,14 @@
  * @var list<\SarrSelectReg\Corrections\CorrectionSuggestion> $suggestions
  * @var bool                                                  $showBy       optional: true adds the column "By" (the suggester)
  * @var bool                                                  $showOutcome  optional (default true): the columns "Status" and "Note"
+ * @var bool                                                  $showNote     optional (default true): the column "Note", with $showOutcome;
+ *                                                                          the review queue leaves it out, as it is empty until a suggestion is decided
  */
 use SarrSelectReg\Stages\RequestStatus;
 
 $showBy ??= false;
 $showOutcome ??= true;
+$showNote ??= true;
 // A long suggestion is cut here; its own page shows it whole.
 $short = static fn (string $text): string => mb_strlen($text) > 80 ? mb_substr($text, 0, 77) . '…' : $text;
 ?>
@@ -21,7 +24,7 @@ $short = static fn (string $text): string => mb_strlen($text) > 80 ? mb_substr($
         <thead>
             <tr>
                 <th>Suggestion</th><th>Record</th><th>Field</th><th>Suggested</th><?= $showBy ? '<th>By</th>' : '' ?><th>Made</th>
-                <?php if ($showOutcome): ?><th>Status</th><th>Note</th><?php endif; ?>
+                <?php if ($showOutcome): ?><th>Status</th><?= $showNote ? '<th>Note</th>' : '' ?><?php endif; ?>
             </tr>
         </thead>
         <tbody>
@@ -43,7 +46,9 @@ $short = static fn (string $text): string => mb_strlen($text) > 80 ? mb_substr($
                             by <?= $this->e($item->decidedByName) ?>
                         <?php endif; ?>
                     </td>
-                    <td><?= $this->e($short((string) ($item->decisionNote ?? $item->creatorNote))) ?></td>
+                    <?php if ($showNote): ?>
+                        <td><?= $this->e($short((string) ($item->decisionNote ?? $item->creatorNote))) ?></td>
+                    <?php endif; ?>
                 <?php endif; ?>
             </tr>
         <?php endforeach; ?>

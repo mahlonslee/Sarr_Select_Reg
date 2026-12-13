@@ -17,8 +17,10 @@ declare(strict_types=1);
  *            for 'signed_in' items, and "My account" always heads it
  *
  * 'count' (optional) names something to count and show after the label when
- * it is not zero, e.g. "Reviews (3)". What each name counts is set where the
- * menu is built, in Core\App::view().
+ * it is not zero, e.g. "Reviews (3)". It may instead list several names, each
+ * with the words that say what its number is, e.g. "Suggestions (1 to decide)";
+ * the member's name in the header shows them added up. What each name counts
+ * is set where the menu is built, in Core\App::view().
  *
  * Items are added here as each part of the site is built (see the build
  * phases in docs/REBUILD_PLAN.md). Hiding a menu item is only a convenience:
@@ -32,7 +34,10 @@ return [
     ['path' => '/growers', 'label' => 'Growers', 'show' => 'everyone'],
     ['path' => '/my/collection',  'label' => 'My collection',  'show' => 'signed_in', 'menu' => 'account'],
     ['path' => '/my/requests',    'label' => 'My requests',    'show' => 'signed_in', 'menu' => 'account'],
-    ['path' => '/my/suggestions', 'label' => 'My suggestions', 'show' => 'signed_in', 'menu' => 'account', 'count' => 'my_suggestions'],
+    // "Suggestions", not "My suggestions": the page holds what the member suggested and what others
+    // suggested about the member's records; the count says which kind is waiting (D190).
+    ['path' => '/my/suggestions', 'label' => 'Suggestions', 'show' => 'signed_in', 'menu' => 'account',
+        'count' => ['suggestions_to_decide' => 'to decide', 'suggestions_decided' => 'decided']],
     ['path' => '/reviews', 'label' => 'Reviews', 'show' => 'moderator', 'count' => 'waiting_reviews'],
     ['path' => '/about',   'label' => 'About',   'show' => 'everyone'],
     ['path' => '/admin',   'label' => 'Admin',   'show' => 'admin'],
