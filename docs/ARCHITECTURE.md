@@ -266,6 +266,23 @@ to the trait of its area, rather than creating services inside controllers.
   from `PlantRepository::namePartsInUse()` through the optional `suggestions` of
   `partials/form-field`. The card is `templates/plants/show/identity.php`
   (`Plant::nameParts()`).
+- **Browse by classification** (`/classification`, D194): `Plants\ClassificationReader`
+  (`App::classificationReader()`) builds the tree from `Plants\ClassificationRepository`, which
+  counts one level per grouped query (`countBy()` over class, species, variety, trait;
+  `primaryPairs()`) as the Plants list counts (removed plants left out, a trait when shown or
+  carried), so each count equals the list it links to. `Plants\ClassificationBranch` is one
+  branch. `Plants\ClassificationLine::of()` is the line under a plant's name ("Pure Species ›
+  Purpurea › var. Venosa"), from its makeup alone; the class pill leads that line, not the
+  pill row. The Plants list's Variety dropdown (`PlantSearch::varietyChoices()`) follows the
+  species through `dependent-select.js`.
+- **Varieties from names** (`/admin/variety-matches`, D195): `Plants\VarietyMatcher` reads a
+  name (no database); `VarietyMatchRow` is one share with what was found (a proposal, or
+  unclear with `problem()`); `VarietyMatchService` (`App::varietyMatchService()`) gives the
+  rows and carries out an Admin's choices, setting a variety only through
+  `PlantMakeupService::save()`, so nothing is set without a tick and each change is logged;
+  strikes are kept by `VarietyMatchRepository` (`variety_match_strikes`). The page is
+  `VarietyMatchAdminController`; `tools/suggest-varieties.php` prints the same list from a
+  temporary copy and never writes the real database.
 - **The Plants list** (`/plants`, D159 step 7). What it is narrowed by is a
   `Plants\PlantListFilter`: search text, stage, hybrid class, species (and a variety of it,
   `variety=`, D193; an old address of a species form is read as its species and variety), trait and
