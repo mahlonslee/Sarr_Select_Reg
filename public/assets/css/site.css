@@ -735,8 +735,10 @@ p:last-child { margin-bottom: 0; }
 .group-pill--2 { background: var(--group-2); }
 .group-pill--3 { background: var(--group-3); }
 
-/* The levels in order, one pill after another, ending at the first stage pill. */
-.group-levels {
+/* The levels in order, one pill after another, ending at the first stage pill.
+   About's classification levels (D196) are drawn the same way. */
+.group-levels,
+.classification-levels {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -746,7 +748,8 @@ p:last-child { margin-bottom: 0; }
     margin: 0 0 12px;
 }
 
-.group-levels li + li::before {
+.group-levels li + li::before,
+.classification-levels li + li::before {
     content: "\2192";
     content: "\2192" / "";       /* drawn only: the list itself says the order */
     margin-right: 4px;
