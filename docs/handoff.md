@@ -11,7 +11,7 @@ documents it needs (`ARCHITECTURE.md`, `DECISIONS.md`, a plan); no session shoul
 
 ## Start here (a new conversation)
 
-**2026-12-13 update (D171 to D196, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
+**2026-12-13 update (D171 to D199, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
 walk-through has begun; the plan and its state are `WALKTHROUGH_FIX_PLAN.md` in the project's
 shared folder. **Built and merged:** round 1 of the owner's notes (D171 to D176); wave 3 (D177
 tests on every pull request and PHP 8.4, D178 sortable Crosses and Growers lists, D179 proxy
@@ -28,7 +28,9 @@ the next is `0053`), and run the whole suite there once. **Classification (plan 
 `0051`, run on the owner's database 2026-12-12); D194 Browse by classification, the Variety
 filter and the classification line; D195 Admin > Varieties from names (migration `0052`, run on the owner's database 2026-12-12);
 D196 the classification on About. The classification batches are complete; the owner decides
-the proposals on Admin > Varieties from names himself.
+the proposals on Admin > Varieties from names himself. **Wave 6, the fixes from the third
+browser review** (D197 to D199, `agent-reports/2026-12-13-review3.md`), is merged; no migration.
+Still the owner's: the words of "How to reach an Admin" (Admin > Settings; Admin home reminds).
 **Next:** the owner's round 2 notes: the Growout page, a plant's page, Parts B and C of the
 sheet, and the rest of About (which quotes only the Cultivar guidelines; the Registered
 Cultivar ones now exist, D184).

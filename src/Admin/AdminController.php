@@ -36,6 +36,8 @@ final class AdminController extends Controller
             'lastBackup'         => $backups === [] ? null : $backups[0]->madeAt(),
             'lastBackupVerified' => $backups !== [] && $backups[0]->isVerified(),
             'settingsChanged'    => count(array_filter(Setting::cases(), $settings->isChanged(...))),
+            // The Privacy page still has the placeholder words for reaching an Admin (R3-6).
+            'adminContactUnset'  => !$settings->isChanged(Setting::AdminContact),
         ], 'Admin');
     }
 }

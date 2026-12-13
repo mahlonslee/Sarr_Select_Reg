@@ -1,6 +1,7 @@
 <?php
 /**
- * Registration page: creates a Grower account.
+ * Registration page: creates a Grower account. A line above the button
+ * links to the Privacy page (D198).
  *
  * @var \SarrSelectReg\Core\View $this
  * @var array<string, string>    $errors
@@ -51,6 +52,12 @@
             <label for="field-<?= $this->e($honeypotField) ?>">Leave this empty</label>
             <input type="text" id="field-<?= $this->e($honeypotField) ?>" name="<?= $this->e($honeypotField) ?>" tabindex="-1" autocomplete="off">
         </div>
+
+        <?php // Linked here as well as in the footer, before anything is sent (D198). ?>
+        <p class="muted">
+            What the site keeps about you, and who sees it:
+            <a href="<?= $this->e($this->url('/privacy')) ?>">Privacy</a>.
+        </p>
 
         <button type="submit" class="btn">Create account</button>
     </form>

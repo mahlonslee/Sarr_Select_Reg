@@ -168,17 +168,44 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertTrue(str_contains($errors['makeup.row.1.species'], 'Purpurea var. Venosa is in another row too'));
     }
 
-    public function testChangingAVarietyIsLoggedAsOneShareOffAndAnotherOn(): void
+    public function testChangingOnlyAVarietyIsLoggedAsOneRowUnderTheSpecies(): void
     {
         $this->save('', ['Purpurea' => '100']);
         $this->save('', ['Purpurea var. Venosa' => '100']);
+        $this->save('', ['Purpurea var. Montana' => '100']);
 
-        $logged = $this->db->fetchAll("SELECT field, old_value, new_value FROM change_log WHERE entity_type = 'plant' AND action = 'edit' ORDER BY id");
+        // R3-11: not "Purpurea share 100% → (empty)" and then "Purpurea var. Venosa share (empty) → 100%".
         $this->assertSame([
             ['field' => 'species_share:Purpurea', 'old_value' => null, 'new_value' => '100%'],
+            ['field' => 'species_share:Purpurea', 'old_value' => 'no variety', 'new_value' => 'var. Venosa'],
+            ['field' => 'species_share:Purpurea', 'old_value' => 'var. Venosa', 'new_value' => 'var. Montana'],
+        ], $this->loggedShares());
+        $this->assertSame('Purpurea var. Montana 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
+    }
+
+    public function testAChangeOfSpeciesOrOfSizeStaysTwoRows(): void
+    {
+        $this->save('', ['Flava' => '100']);
+        $this->save('', ['Purpurea' => '100']);
+        $this->save('', ['Purpurea var. Venosa' => '50']);
+
+        $this->assertSame([
+            ['field' => 'species_share:Flava', 'old_value' => null, 'new_value' => '100%'],
+            ['field' => 'species_share:Flava', 'old_value' => '100%', 'new_value' => null],
+            ['field' => 'species_share:Purpurea', 'old_value' => null, 'new_value' => '100%'],
             ['field' => 'species_share:Purpurea', 'old_value' => '100%', 'new_value' => null],
-            ['field' => 'species_share:Purpurea var. Venosa', 'old_value' => null, 'new_value' => '100%'],
-        ], $logged);
+            ['field' => 'species_share:Purpurea var. Venosa', 'old_value' => null, 'new_value' => '50%'],
+        ], $this->loggedShares());
+    }
+
+    public function testTwoVarietiesOfASpeciesChangedAtOnceAreNotPairedByGuess(): void
+    {
+        $this->save('', ['Purpurea var. Venosa' => '50', 'Purpurea var. Montana' => '50']);
+        $this->save('', ['Purpurea var. Rosea' => '50', 'Purpurea' => '50']);
+
+        $logged = array_slice($this->loggedShares(), 2);
+        $this->assertSame(4, count($logged), 'Two off and two on: which became which is not known.');
+        $this->assertSame([], array_values(array_filter($logged, static fn (array $row): bool => $row['old_value'] !== null && $row['new_value'] !== null)));
     }
 
     public function testARetiredVarietyStaysOnPlantsThatHaveItAndIsNotOfferedToOthers(): void
@@ -320,11 +347,43 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertSame(PlantMakeupService::MIN_ROWS, substr_count($form, '][percent]"'));
         $form = self::oneLine($form);
         // The variety follows its row's species, and hides for a species with none (dependent-select.js).
-        $this->assertTrue(str_contains($form, '<div class="makeup-row__part" data-hide-when-empty> <label for="field-makeup-row-0-variety">Variety</label>'));
+        $this->assertTrue(str_contains($form, '<div class="makeup-row__part makeup-row__variety" data-hide-when-empty> <label for="field-makeup-row-0-variety">Variety</label>'));
         $this->assertTrue(str_contains($form, 'data-depends-on="field-makeup-row-0-species"'));
-        $this->assertTrue(str_contains($form, '<option value="' . $this->varietyId('Purpurea', 'Venosa') . '" data-parent="' . $this->id('Purpurea') . '" >Venosa (Purpurea)</option>'));
+        // "Venosa (Purpurea)" without JavaScript; "Venosa" once the list is narrowed (data-short-label, D198).
+        $this->assertTrue(str_contains($form, '<option value="' . $this->varietyId('Purpurea', 'Venosa') . '" data-parent="' . $this->id('Purpurea') . '" data-short-label="Venosa" >Venosa (Purpurea)</option>'));
         $this->assertSame(8 + 1, substr_count(substr($form, (int) strpos($form, 'id="field-makeup-row-0-species"'), (int) strpos($form, '</select>', (int) strpos($form, 'id="field-makeup-row-0-species"')) - (int) strpos($form, 'id="field-makeup-row-0-species"')), '<option'), 'The eight species and None.');
         $this->assertTrue(str_contains($form, 'id="field-makeup-class-help"') && str_contains($form, 'id="field-makeup-shares-help"'), 'Each has a line of help.');
+    }
+
+    public function testTheShareBoxesLineUpWhetherOrNotARowHasAVariety(): void
+    {
+        // R3-14, R3-15, D198: each part has its own grid area, so a hidden variety leaves its column empty.
+        $form = self::oneLine($this->send('GET', '/plants/new', $this->grower)->body());
+        $this->assertTrue(str_contains($form, '<div class="makeup-row__part makeup-row__species"> <label for="field-makeup-row-0-species">'));
+        $this->assertTrue(str_contains($form, '<div class="makeup-row__part makeup-row__percent"> <label for="field-makeup-row-0-percent">'));
+
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $this->assertTrue(str_contains($css, 'grid-template-areas: "species variety share";'));
+        foreach (['species' => 'species', 'variety' => 'variety', 'percent' => 'share'] as $part => $area) {
+            $this->assertTrue(str_contains($css, ".makeup-row__{$part} {\n    grid-area: {$area};"), $part);
+        }
+        // On a phone the species and the share are on one line, the variety under them.
+        $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
+        $this->assertTrue((bool) preg_match('#\.makeup-row \{\s*grid-template-columns: [^;]+;\s*grid-template-areas:\s*"species share"\s*"variety variety";#', $phone));
+    }
+
+    public function testARunningTotalStandsUnderTheShareRows(): void
+    {
+        // R3-16, D198: hidden until makeup-total.js fills it, so it never shows a stale sum without JavaScript.
+        $form = self::oneLine($this->send('GET', '/plants/new', $this->grower)->body());
+        $this->assertTrue(str_contains($form, '<p class="makeup-total" id="field-makeup-total" role="status" hidden></p>'));
+        $this->assertSame(PlantMakeupService::MIN_ROWS, substr_count($form, 'data-makeup-share'));
+        $this->assertTrue(str_contains($form, 'src="/assets/js/makeup-total.js'));
+
+        // The script reads a share as the server does, and says when the total is short of or over 100.
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/makeup-total.js');
+        $this->assertTrue(str_contains($script, '/^\d{1,3}(\.\d{1,2})?$/'));
+        $this->assertTrue(str_contains($script, "'makeup-total--over'") && str_contains($script, "'makeup-total--short'"));
     }
 
     public function testAPlantIsAddedWithItsMakeupThroughTheForm(): void
@@ -560,6 +619,15 @@ final class PlantMakeupTest extends ControllerTestCase
     }
 
     // ---- Helpers --------------------------------------------------------------
+
+    /** @return list<array{field: string, old_value: ?string, new_value: ?string}> the makeup rows of the plant's history, oldest first */
+    private function loggedShares(): array
+    {
+        return $this->db->fetchAll(
+            "SELECT field, old_value, new_value FROM change_log
+             WHERE entity_type = 'plant' AND action = 'edit' AND field LIKE 'species_share:%' ORDER BY id"
+        );
+    }
 
     /**
      * Save a makeup on SARR-000001 as its grower, through PlantService, one row per share.

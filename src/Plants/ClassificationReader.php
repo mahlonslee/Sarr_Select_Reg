@@ -12,7 +12,8 @@ namespace SarrSelectReg\Plants;
  *   All plants
  *   ├─ Pure Species / Primary Hybrid / Complex Hybrid      (plants.hybrid_class)
  *   │   ├─ a species in the makeup                         (plant_species_shares)
- *   │   │   ├─ var. …, and "No variety recorded"           (the share's variety)
+ *   │   │   ├─ var. …                                      (the share's variety)
+ *   │   │   │   and, under Pure Species, "No variety recorded"
  *   │   │   └─ traits: shows or carries …                  (plant_traits)
  *   │   └─ Primary Hybrid also: by its two species, "Flava × Leucophylla"
  *   └─ Class not recorded
@@ -63,6 +64,7 @@ final class ClassificationReader
                 $query,
                 $this->speciesBranches(
                     $query,
+                    $class === HybridClass::PureSpecies,
                     $species,
                     $varieties,
                     $traitList,
@@ -93,6 +95,7 @@ final class ClassificationReader
      * The species under one class, each with its varieties and traits.
      *
      * @param array<string, string>                        $query           the class's address values
+     * @param bool                                         $sayNoVariety    true to add "No variety recorded" (Pure Species only)
      * @param list<Species>                                $species         the species list, retired ones included
      * @param list<Variety>                                $varieties       the variety list, retired ones included
      * @param list<PlantTrait>                             $traitList       the trait list, retired ones included
@@ -104,6 +107,7 @@ final class ClassificationReader
      */
     private function speciesBranches(
         array $query,
+        bool $sayNoVariety,
         array $species,
         array $varieties,
         array $traitList,
@@ -135,9 +139,11 @@ final class ClassificationReader
                     self::traitBranches($varietyQuery, $traitList, $traitsOfVariety[$one->id][$variety->id] ?? [])
                 );
             }
-            // Said only for a species that has varieties to record: for Leucophylla it would be every plant.
+            // Said only under Pure Species (D197), and only for a species that has varieties to record:
+            // for Leucophylla it would be every plant, and a hybrid rarely has a variety, so under the
+            // hybrids it would repeat almost the species' whole count.
             $without = $byVariety[$one->id][0] ?? 0;
-            if ($ownVarieties !== [] && $without > 0) {
+            if ($sayNoVariety && $ownVarieties !== [] && $without > 0) {
                 $children[] = new ClassificationBranch('No variety recorded', $without, null);
             }
 
@@ -202,7 +208,12 @@ final class ClassificationReader
         $branches = [];
         foreach ($traitList as $trait) {
             if (($counts[$trait->id] ?? 0) > 0) {
-                $branches[] = new ClassificationBranch($trait->name, $counts[$trait->id], $query + ['trait' => (string) $trait->id]);
+                $branches[] = new ClassificationBranch(
+                    $trait->name,
+                    $counts[$trait->id],
+                    $query + ['trait' => (string) $trait->id],
+                    trait: $trait
+                );
             }
         }
 

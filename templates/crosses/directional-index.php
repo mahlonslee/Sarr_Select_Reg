@@ -3,6 +3,9 @@
  * The crosses overview: Directional Crosses, newest first, a page at a time,
  * with a search box. Clicking a column heading sorts the whole list by it (D178);
  * on a phone, where each cross is a block, a "Sort by" dropdown does (D187).
+ * As in the Plants list, the parents' heading may wrap and "Added" shows only the
+ * month ("Dec 2026"), so the list fits a 1024 px window; the full date is on the
+ * cross's own page.
  *
  * @var \SarrSelectReg\Core\View $this
  * @var list<array{cross: \SarrSelectReg\Crosses\DirectionalCross, seed_crosses: int, growouts: int}> $rows  this page's crosses
@@ -99,8 +102,8 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
             'sort' => $sort, 'path' => '/crosses', 'query' => $searchQuery, 'id' => 'crosses-sort',
         ]) ?>
         <div class="table-scroll">
-            <?php // .list-blocks: on a phone each cross is a block, as in the Plants list (D181). ?>
-            <table class="table table--sort-select list-blocks list-blocks--thumb">
+            <?php // .list-blocks: on a phone each cross is a block, as in the Plants list (D181). .cross-list: on a tablet its lesser columns are left out (R3-19). ?>
+            <table class="table table--sort-select list-blocks list-blocks--thumb cross-list">
                 <thead>
                     <tr>
                         <?php
@@ -113,7 +116,7 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
                         ?>
                         <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
                         <?= $heading('id') ?>
-                        <?= $heading('parents', ['label' => 'Pod parent × pollen parent']) ?>
+                        <?= $heading('parents', ['label' => 'Pod parent × pollen parent', 'class' => 'table__wrap-heading']) ?>
                         <th>Reciprocal</th>
                         <?= $heading('seed_crosses') ?>
                         <?= $heading('growouts') ?>
@@ -142,7 +145,7 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
                         <td class="list-blocks__count" data-label="<?= $this->e($sort->column('seed_crosses')->label) ?>"><?= $this->e((string) $seedCrossCount) ?></td>
                         <td class="list-blocks__count" data-label="<?= $this->e($sort->column('growouts')->label) ?>"><?= $this->e((string) $growoutCount) ?></td>
                         <td class="nowrap list-blocks__lesser"><?= $this->partial('partials/grower-name', ['id' => $cross->createdBy, 'name' => $cross->createdByName]) ?></td>
-                        <td class="nowrap list-blocks__lesser"><?= $this->e($this->localDate($cross->createdAt)) ?></td>
+                        <td class="nowrap list-blocks__lesser"><?= $this->e($this->localMonth($cross->createdAt)) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

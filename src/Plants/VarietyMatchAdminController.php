@@ -7,13 +7,15 @@ namespace SarrSelectReg\Plants;
 use SarrSelectReg\Core\Controller;
 use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
+use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Core\Text;
 
 /**
  * Admin > Varieties from names (D195, batch K3): the varieties the site
  * reads from plant names, for an Admin to tick or strike.
  *
- *   /admin/variety-matches            the proposals, the unclear names and the struck proposals (Admins only)
+ *   /admin/variety-matches            the proposals, the unclear names and the struck proposals (Admins only);
+ *                                     ?with_species=2 (and after_marker, word_alone) shows more of a group
  *   /admin/variety-matches            POST: carry out the choices (choice[<key>] = set | strike | leave)
  *   /admin/variety-matches/unstrike   POST: let the struck proposal named in "key" be made again
  *
@@ -24,13 +26,43 @@ final class VarietyMatchAdminController extends Controller
 {
     private const PATH = '/admin/variety-matches';
 
+    /**
+     * The proposals a group shows at first, and how many more each "Show
+     * more" adds (R3-8): a group of hundreds would make one very long page.
+     */
+    public const ROWS_SHOWN = 50;
+
     /** @param array<string, string> $params */
     public function index(Request $request, array $params): Response
     {
         $this->requireAdmin($request);
         $service = $this->app->varietyMatchService();
+        ['proposals' => $proposals, 'unclear' => $unclear] = $service->rows();
 
-        return $this->render('admin/variety-matches', $service->rows() + ['struck' => $service->struck()], 'Varieties from names');
+        // The proposals come strongest first: one group per strength, each
+        // showing its first rows and growing on its own.
+        $byStrength = [];
+        foreach ($proposals as $row) {
+            $byStrength[$row->match()->strength->value][] = $row;
+        }
+        $groups = [];
+        foreach (VarietyMatchStrength::cases() as $strength) {
+            $rows = $byStrength[$strength->value] ?? [];
+            if ($rows === []) {
+                continue;
+            }
+            $name = $strength->sectionName();
+            $more = new ShowMore($name, self::ROWS_SHOWN, ShowMore::batchesFrom($request->query($name)), count($rows));
+            $groups[] = ['strength' => $strength, 'rows' => array_slice($rows, 0, $more->limit()), 'more' => $more];
+        }
+
+        return $this->render('admin/variety-matches', [
+            'proposalCount' => count($proposals),
+            'groups'        => $groups,
+            'moreLink'      => ['path' => self::PATH, 'query' => ShowMore::query(...array_column($groups, 'more'))],
+            'unclear'       => $unclear,
+            'struck'        => $service->struck(),
+        ], 'Varieties from names');
     }
 
     /** @param array<string, string> $params */

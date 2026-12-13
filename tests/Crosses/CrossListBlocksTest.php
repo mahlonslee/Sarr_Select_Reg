@@ -20,7 +20,7 @@ final class CrossListBlocksTest extends ControllerTestCase
     {
         $body = $this->send('GET', '/crosses')->body();
 
-        $this->assertTrue(str_contains($body, '<table class="table table--sort-select list-blocks list-blocks--thumb">'), 'One table, desktop and phone alike.');
+        $this->assertTrue(str_contains($body, '<table class="table table--sort-select list-blocks list-blocks--thumb cross-list">'), 'One table, desktop and phone alike.');
         $this->assertSame(1, substr_count($body, '<thead>'), 'The headings are still there to be read out.');
         $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__title"><a href="/crosses/DC-000001">DC-000001</a></td>'));
         $this->assertTrue(str_contains($body, '<td class="list-blocks__count" data-label="Seed Crosses">1</td>'));
@@ -30,6 +30,18 @@ final class CrossListBlocksTest extends ControllerTestCase
         // Who added it and when: on its own page, not in a phone's block.
         $this->assertSame(2, substr_count($body, '<th class="table__sortable list-blocks__lesser"'));
         $this->assertSame(2, substr_count($body, '<td class="nowrap list-blocks__lesser">'));
+    }
+
+    public function testTheListFitsA1024PxWindowAsThePlantsListDoes(): void
+    {
+        // The parents' heading may wrap and "Added" shows only the month, so the
+        // eight columns fit the 934 px a 1024 px window leaves (D187, review 3).
+        $this->db->run("UPDATE directional_crosses SET created_at = '2026-12-05 20:00:00' WHERE id = 1");
+        $body = $this->send('GET', '/crosses')->body();
+
+        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
+        $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__lesser">Dec 2026</td>'), 'Added: the month only.');
+        $this->assertFalse(str_contains($body, 'Dec 5, 2026'), 'Not the full date: that is on the cross\'s own page.');
     }
 
     public function testAPhoneSortsWithASortByDropdown(): void

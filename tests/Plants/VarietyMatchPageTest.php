@@ -7,6 +7,7 @@ namespace SarrSelectReg\Tests\Plants;
 use SarrSelectReg\Core\HttpException;
 use SarrSelectReg\Fields\OptionList;
 use SarrSelectReg\Plants\Plant;
+use SarrSelectReg\Plants\VarietyMatchAdminController;
 use SarrSelectReg\Plants\VarietyMatchRow;
 use SarrSelectReg\Plants\VarietyMatchService;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
@@ -62,8 +63,7 @@ final class VarietyMatchPageTest extends ControllerTestCase
             [$plant->id, $this->admin->id]
         );
         $this->assertSame([
-            ['user_id' => $this->admin->id, 'action' => 'edit', 'field' => 'species_share:Flava', 'old_value' => '100%', 'new_value' => null, 'note' => null],
-            ['user_id' => $this->admin->id, 'action' => 'edit', 'field' => 'species_share:Flava var. Rubricorpora', 'old_value' => null, 'new_value' => '100%', 'note' => null],
+            ['user_id' => $this->admin->id, 'action' => 'edit', 'field' => 'species_share:Flava', 'old_value' => 'no variety', 'new_value' => 'var. Rubricorpora', 'note' => null],
             ['user_id' => $this->admin->id, 'action' => 'moderator_edit', 'field' => null, 'old_value' => null, 'new_value' => null, 'note' => VarietyMatchService::REASON],
         ], $logged);
         $page = $this->send('GET', self::PAGE, $this->admin)->body();
@@ -128,6 +128,54 @@ final class VarietyMatchPageTest extends ControllerTestCase
         $this->assertThrows(HttpException::class, fn () => $this->app()->varietyMatchService()->decide($this->moderator, [$key => VarietyMatchService::SET]));
         $this->assertThrows(HttpException::class, fn () => $this->app()->varietyMatchService()->unstrike($this->grower, $key));
         $this->assertSame('Flava 100%', $this->makeupLine($plant));
+    }
+
+    public function testEachGroupShowsItsFirstRowsAndHasItsOwnSaveButton(): void
+    {
+        for ($i = 1; $i <= VarietyMatchAdminController::ROWS_SHOWN + 1; $i++) {
+            $this->plant('Flava Rubricorpora ' . $i, ['flava' => '100']);
+        }
+        $this->plant('Cuprea Gold', ['flava' => '100']);
+
+        $page = $this->send('GET', self::PAGE, $this->admin)->body();
+
+        $this->assertTrue(str_contains($page, '<h2>Proposals (52)</h2>'), 'The heading counts every proposal.');
+        $this->assertTrue(str_contains($page, '<h3 id="with_species">Species and variety named together (51)</h3>'));
+        $this->assertTrue(str_contains($page, '<h3 id="word_alone">The word alone in the name (1)</h3>'));
+        $this->assertSame(VarietyMatchAdminController::ROWS_SHOWN + 1, substr_count($page, 'value="set"'), 'The first 50 of the strong group, and the one of the other.');
+        $this->assertSame(2, substr_count($page, '>Save these choices</button>'), 'One button at the foot of each group, in one form.');
+        $this->assertSame(1, substr_count($page, '<form method="post" action="/admin/variety-matches" class="variety-matches">'));
+        $this->assertTrue(str_contains($page, 'href="/admin/variety-matches?with_species=2#with_species"'), 'Show more, for the long group only.');
+        $this->assertFalse(str_contains($page, 'word_alone=2'));
+
+        $more = $this->send('GET', self::PAGE, $this->admin, [], ['with_species' => '2'])->body();
+        $this->assertSame(VarietyMatchAdminController::ROWS_SHOWN + 2, substr_count($more, 'value="set"'));
+    }
+
+    public function testEachGroupOffersToChooseSetOnEveryRowWithTheScript(): void
+    {
+        $this->plant('Flava Rubricorpora', ['flava' => '100']);
+
+        $page = $this->send('GET', self::PAGE, $this->admin)->body();
+
+        $this->assertTrue(str_contains($page, '<p hidden data-choose-all-show>'), 'Hidden until the script shows it.');
+        $this->assertTrue(str_contains($page, 'data-choose-all="set"'));
+        $this->assertTrue(str_contains($page, 'js/choose-all.js'));
+        $script = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/choose-all.js');
+        $this->assertFalse(str_contains($script, 'submit'), 'The script only ticks; the Admin still saves.');
+    }
+
+    public function testOnAPhoneEachProposalIsABlock(): void
+    {
+        $plant = $this->plant('Flava Rubricorpora', ['flava' => '100']);
+
+        $page = $this->send('GET', self::PAGE, $this->admin)->body();
+
+        $this->assertTrue(str_contains($page, '<table class="table list-blocks">'));
+        $this->assertTrue(str_contains($page, '<td class="list-blocks__title"><a href="/plants/' . $plant->code() . '">'));
+        foreach (['Share now', 'Proposed', 'Read from'] as $label) {
+            $this->assertTrue(str_contains($page, '<td data-label="' . $label . '">'), $label);
+        }
     }
 
     /**

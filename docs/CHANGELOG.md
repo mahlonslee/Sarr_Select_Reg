@@ -3,6 +3,32 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — Wave 6: the third browser review's fixes (D197 to D199)
+
+The 17 accepted findings of the third review (`agent-reports/2026-12-13-wave6-Y1.md`, `-Y2.md`,
+`-Y3.md`; plan section 11), in three batches side by side, pull requests 42, 41 and 43, with
+pull request 38 (the Crosses list at 1024 px). No migration.
+
+- **Classification and About (Y1, D197).** Browse by classification is about a third as long:
+  each species' varieties and traits fold away under its name, the species stand in two
+  columns on a desktop, the class cards have links at the top, "No variety recorded" is said
+  under Pure Species only, and traits are written short (AF, VL, WDwarf) with a key. About's
+  classification card explains each trait pill, and its levels use "›".
+- **Forms and filters (Y2, D198).** Register links to Privacy above its button. A narrowed
+  variety list reads "Venosa", not "Venosa (Purpurea)". On a phone the Plants filters' Search
+  button stands after "More filters". The plant form's Share boxes line up, a row is two lines
+  on a phone, and a running total stands under the rows (`makeup-total.js`).
+- **Admin, layout and test data (Y3, D199).** A plant's page fits a phone again for its grower,
+  Moderators and Admins. The Plants and Crosses lists fit a tablet held upright (768 to 980
+  px). Varieties from names shows 50 proposals a group with a save button under each, "Choose
+  Set for every row shown" (`choose-all.js`), blocks on a phone, and is in the Admin menu.
+  Admin home reminds while the Privacy page does not say how to reach an Admin. Setting a
+  variety is one row in a plant's history. The seed tool fills makeups, varieties and traits,
+  and its normal size makes 400 plants.
+- **The Crosses list fits a 1024 px window** (pull request 38): the parents' heading may wrap
+  (`.table__wrap-heading`, shared with the Plants list) and "Added" shows the month.
+- Open: between 701 and 767 px the Plants list still scrolls inside its box.
+
 ## 2026-12-13 — The classification on About (D196)
 
 Batch K4 of plan section 10.6, pull request 36; the last of the classification batches. No migration.

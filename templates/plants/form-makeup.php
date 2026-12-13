@@ -5,11 +5,18 @@
  * percent. Everything is optional.
  *
  * The variety dropdown follows its row's species (js/dependent-select.js),
- * and is hidden for a species with no varieties; without JavaScript every
- * variety is listed under its species' name and the server refuses a variety
+ * offers that species' varieties by their names alone ("Venosa", from each
+ * option's data-short-label, D198), and is hidden for a species with no
+ * varieties; its column stays, so the Share boxes of every row line up
+ * (site.css, .makeup-row). Without JavaScript every variety is listed with
+ * its species' name, "Venosa (Purpurea)", and the server refuses a variety
  * of another species (PlantMakeupService::read()). The form shows the
  * plant's shares and two empty rows, at least four
  * (PlantMakeupService::rowCount()).
+ *
+ * Under the rows a "Total" line adds up the shares as they are typed and
+ * says when they come to less or more than 100 (js/makeup-total.js, D198).
+ * It is hidden without JavaScript; the server's check of the total stays.
  *
  * Not drawn when there is no species to offer, which is how the pick-out form
  * leaves the group out (PlantFormController::formPage()).
@@ -98,7 +105,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
                 $chosenVariety = $value($row, 'variety');
                 ?>
                 <div class="makeup-row<?= $rowErrors !== [] ? ' has-error' : '' ?>">
-                    <div class="makeup-row__part">
+                    <div class="makeup-row__part makeup-row__species">
                         <label for="<?= $this->e($id) ?>-species">Species <?= $n + 1 ?></label>
                         <select id="<?= $this->e($id) ?>-species" name="makeup[rows][<?= $n ?>][species]"
                                 aria-describedby="<?= $this->e($describedBy('species')) ?>"
@@ -109,7 +116,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="makeup-row__part" data-hide-when-empty>
+                    <div class="makeup-row__part makeup-row__variety" data-hide-when-empty>
                         <label for="<?= $this->e($id) ?>-variety">Variety</label>
                         <select id="<?= $this->e($id) ?>-variety" name="makeup[rows][<?= $n ?>][variety]"
                                 data-depends-on="<?= $this->e($id) ?>-species"
@@ -117,13 +124,14 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
                                 <?= isset($rowErrors['variety']) ? 'aria-invalid="true"' : '' ?>>
                             <option value="">No variety recorded</option>
                             <?php foreach ($varieties as $variety): ?>
-                                <option value="<?= $variety->id ?>" data-parent="<?= $variety->speciesId ?>" <?= $chosenVariety === (string) $variety->id ? 'selected' : '' ?>><?= $this->e($variety->name) ?> (<?= $this->e($speciesNames[$variety->speciesId] ?? '') ?>)<?= $variety->isActive ? '' : ' (retired)' ?></option>
+                                <?php $retired = $variety->isActive ? '' : ' (retired)'; ?>
+                                <option value="<?= $variety->id ?>" data-parent="<?= $variety->speciesId ?>" data-short-label="<?= $this->e($variety->name . $retired) ?>" <?= $chosenVariety === (string) $variety->id ? 'selected' : '' ?>><?= $this->e($variety->name) ?> (<?= $this->e($speciesNames[$variety->speciesId] ?? '') ?>)<?= $this->e($retired) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="makeup-row__part makeup-row__percent">
                         <label for="<?= $this->e($id) ?>-percent">Share (%)</label>
-                        <input type="text" inputmode="decimal" size="6" maxlength="7"
+                        <input type="text" inputmode="decimal" size="6" maxlength="7" data-makeup-share
                                id="<?= $this->e($id) ?>-percent" name="makeup[rows][<?= $n ?>][percent]"
                                value="<?= $this->e($value($row, 'percent')) ?>"
                                aria-describedby="<?= $this->e($describedBy('percent')) ?>"
@@ -135,8 +143,11 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
                 </div>
             <?php endfor; ?>
         </div>
+        <?php // Filled in and shown by makeup-total.js as the shares are typed; read out when it changes. ?>
+        <p class="makeup-total" id="field-makeup-total" role="status" hidden></p>
         <?php if ($totalError !== null): ?>
             <div class="form-field__error"><?= $this->e($totalError) ?></div>
         <?php endif; ?>
     </fieldset>
 </fieldset>
+<script src="<?= $this->e($this->asset('js/makeup-total.js')) ?>" defer></script>
