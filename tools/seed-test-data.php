@@ -954,13 +954,14 @@ function largePhotos(\SarrSelectReg\Core\Database $db, array $users, array $copi
 
     $photos = ['all' => [], 'popular' => []];
     $number = 0;
-    $make = static function ($db, string $type, int $entityId, int $user, bool $isPopular) use (&$photos, &$number, $bases, $folder): void {
+    // Windows wants backslashes for a hard link; elsewhere they are part of the name, so keep the slashes.
+    $native = static fn (string $path): string => DIRECTORY_SEPARATOR === '\\' ? str_replace('/', '\\', $path) : $path;
+    $make = static function ($db, string $type, int $entityId, int $user, bool $isPopular) use (&$photos, &$number, $bases, $folder, $native): void {
         $name = md5('large-test-photo-' . $number++);
         [$base, $width, $height] = $bases[$number % count($bases)];
         foreach (['', '_thumb'] as $suffix) {
             $target = $folder . '/' . $name . $suffix . '.jpg';
-            // Windows wants backslashes for a hard link.
-            if (!is_file($target) && !link(str_replace('/', '\\', $base . $suffix . '.jpg'), str_replace('/', '\\', $target))) {
+            if (!is_file($target) && !link($native($base . $suffix . '.jpg'), $native($target))) {
                 throw new \RuntimeException('Could not link the photo file ' . $target);
             }
         }

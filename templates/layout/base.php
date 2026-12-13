@@ -7,12 +7,16 @@
  * @var \SarrSelectReg\Core\PageMeta $pageMeta  what the page tells search engines and link previews
  * @var string                    $content     the page's own HTML (already rendered)
  * @var string                    $siteName
- * @var array<string, string>     $navigation  menu: path => label
+ * @var array<string, array{label: string, menu: string, waiting: int}> $navigation the menu items this
+ *                                            visitor sees, path => item (Pages\Navigation::visibleItems())
  * @var string                    $currentPath path of the current request
  * @var \SarrSelectReg\Users\User|null $currentUser the signed-in user, or null
  * @var \SarrSelectReg\Core\Flash $flash       one-time messages
  * @var bool                      $testCopyInUse true while tools/test-env.php has the site on the test copy
  */
+
+use SarrSelectReg\Pages\Navigation;
+
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -40,7 +44,10 @@
         <div class="site-header__tools">
             <button type="button" class="btn btn--header" data-theme-toggle>Light</button>
             <?php if ($currentUser !== null): ?>
-                <a class="btn btn--header" href="<?= $this->e($this->url('/account')) ?>"><?= $this->e($currentUser->displayName) ?></a>
+                <?= $this->partial('layout/account-menu', [
+                    'items'   => Navigation::itemsOf($navigation, Navigation::ACCOUNT),
+                    'waiting' => Navigation::waitingIn($navigation, Navigation::ACCOUNT),
+                ]) ?>
                 <form method="post" action="<?= $this->e($this->url('/sign-out')) ?>" class="inline-form">
                     <?= $this->csrfField() ?>
                     <button type="submit" class="btn btn--header">Sign out</button>
@@ -53,11 +60,11 @@
         </div>
     </div>
     <nav id="main-nav" class="main-nav" aria-label="Main menu">
-        <?php foreach ($navigation as $path => $label): ?>
+        <?php foreach (Navigation::itemsOf($navigation, Navigation::MAIN) as $path => $item): ?>
             <?php $isCurrent = $path === '/' ? $currentPath === '/' : str_starts_with($currentPath, $path); ?>
             <a href="<?= $this->e($this->url($path)) ?>"
                class="main-nav__link<?= $isCurrent ? ' is-current' : '' ?>"
-               <?= $isCurrent ? 'aria-current="page"' : '' ?>><?= $this->e($label) ?></a>
+               <?= $isCurrent ? 'aria-current="page"' : '' ?>><?= $this->e($item['label']) ?></a>
         <?php endforeach; ?>
     </nav>
 </header>

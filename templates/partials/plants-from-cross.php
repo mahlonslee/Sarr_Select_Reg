@@ -6,6 +6,7 @@
  *
  * @var \SarrSelectReg\Core\View              $this
  * @var list<\SarrSelectReg\Plants\Plant>     $plants  the first of them, oldest first; removed plants already left out
+ * @var array<int, \SarrSelectReg\Photos\Photo> $plantThumbs plant id => its main photo (PhotoReader::mainOfPlants()), as on the Plants list (D182)
  * @var \SarrSelectReg\Core\ShowMore          $more    how many of those plants are shown, and how many there are
  * @var array{path: string, query: array<string, scalar>} $moreLink what the "Show more" link starts from (partials/show-more.php)
  */
@@ -19,11 +20,15 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>ID</th><th>Name</th><th>Stage</th><th>Growout</th></tr>
+                    <tr>
+                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th>ID</th><th>Name</th><th>Stage</th><th>Growout</th>
+                    </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($plants as $plant): ?>
                     <tr>
+                        <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $plantThumbs[$plant->id] ?? null]) ?></td>
                         <td class="nowrap"><a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a></td>
                         <td><?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">—</span>' ?></td>
                         <td><span class="stage-pill stage-pill--<?= $plant->stage->rank() ?>"><?= $this->e($plant->stage->label()) ?></span></td>

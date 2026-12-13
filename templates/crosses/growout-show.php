@@ -18,6 +18,7 @@
  * @var bool                                        $needsReason true for a Moderator or Admin on someone else's Growout (D61)
  * @var bool                                        $canStrike   may strike out loss entries (Moderators, Admins)
  * @var list<\SarrSelectReg\Plants\Plant>           $plants      the first plants picked out of this growout, oldest first
+ * @var array<int, \SarrSelectReg\Photos\Photo>    $plantThumbs plant id => its main photo (PhotoReader::mainOfPlants())
  * @var \SarrSelectReg\Core\ShowMore                $morePlants  how many of those plants are shown, and how many there are
  * @var bool                                        $canPickOut  may pick out another plant now
  * @var list<array<string, mixed>>                  $reports       its newest notes and grow reports (ReportReader::latestForGrowout())
@@ -112,11 +113,15 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>ID</th><th>Name</th><th>Stage</th><th>Picked out</th><th>Added by</th></tr>
+                    <tr>
+                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th>ID</th><th>Name</th><th>Stage</th><th>Picked out</th><th>Added by</th>
+                    </tr>
                 </thead>
                 <tbody>
                 <?php foreach ($plants as $plant): ?>
                     <tr>
+                        <td class="table__thumb"><?= $this->partial('partials/list-thumb', ['photo' => $plantThumbs[$plant->id] ?? null]) ?></td>
                         <td class="nowrap"><a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a></td>
                         <td><?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">—</span>' ?></td>
                         <td><span class="stage-pill stage-pill--<?= $plant->stage->rank() ?>"><?= $this->e($plant->stage->label()) ?></span></td>

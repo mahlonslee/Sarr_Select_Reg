@@ -18,6 +18,7 @@ use SarrSelectReg\Corrections\CorrectionSuggestion;
 use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\Plants\Plant;
 
 /**
  * Seed Cross pages.
@@ -57,6 +58,7 @@ final class SeedCrossController extends Controller
         $plants = $this->app->plantRepository();
         $moreGrowouts = new ShowMore('growouts', self::GROWOUTS_SHOWN, $batches('growouts'), $growouts->countForSeedCross($seedCross->id));
         $morePlants = new ShowMore('plants', self::PLANTS_SHOWN, $batches('plants'), $plants->countForSeedCross($seedCross->id));
+        $plantRows = $plants->forSeedCross($seedCross->id, $morePlants->limit());
         // A cross has no photos of its own: these are of its Growouts and their plants (D47).
         $photos = $this->app->photoSectionReader()->topOfSeedCross($this->currentUser(), $seedCross->id, $batches('photos'));
         $growoutRows = $growouts->forSeedCross($seedCross->id, $moreGrowouts->limit());
@@ -72,7 +74,9 @@ final class SeedCrossController extends Controller
             // The photo that stands for each listed Growout, read for the whole table at once (D173).
             'growoutThumbs'    => $this->app->photoReader()->topOfGrowouts(array_map(static fn (Growout $growout): int => $growout->id, $growoutRows)),
             // The plant records that come from this seed cross through its Growouts (D47).
-            'plants'           => $plants->forSeedCross($seedCross->id, $morePlants->limit()),
+            'plants'           => $plantRows,
+            // Each listed plant's main photo, read for the whole table at once (D182).
+            'plantThumbs'      => $this->app->photoReader()->mainOfPlants(array_map(static fn (Plant $plant): int => $plant->id, $plantRows)),
             'morePlants'       => $morePlants,
             'photos'           => $photos['items'],
             'morePhotos'       => $photos['more'],

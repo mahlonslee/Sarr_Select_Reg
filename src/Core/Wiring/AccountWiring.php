@@ -14,6 +14,8 @@ use SarrSelectReg\Settings\SettingsAdminService;
 use SarrSelectReg\Settings\SettingsRepository;
 use SarrSelectReg\Users\AccountPreferenceService;
 use SarrSelectReg\Users\AccountService;
+use SarrSelectReg\Users\MemberVisitRepository;
+use SarrSelectReg\Users\MemberVisits;
 use SarrSelectReg\Users\UserAdminService;
 
 /**
@@ -87,5 +89,11 @@ trait AccountWiring
     public function userAdminService(): UserAdminService
     {
         return new UserAdminService($this->db(), $this->users(), $this->requestCloser(), $this->changeLog());
+    }
+
+    /** When each member was last on the site, for the "new" tag on photos (D182). */
+    public function memberVisits(): MemberVisits
+    {
+        return new MemberVisits(new MemberVisitRepository($this->db()));
     }
 }

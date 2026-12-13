@@ -102,6 +102,19 @@ final class ThemeContrastTest extends TestCase
         ['species-other', 'color-surface'],
     ];
 
+    /**
+     * Pills that stand for neighbouring levels, and how far apart they must be to be
+     * told apart at a glance (D185): Registered Cultivar is clearly stronger than
+     * Cultivar, and the three group pills on About are clear steps in the dark theme too.
+     *
+     * @var list<array{string, string, float, list<string>}> front, back, contrast needed, themes
+     */
+    private const STEP_PAIRS = [
+        ['stage-4', 'stage-5', 3.0, ['light', 'dark']],
+        ['group-1', 'group-2', 1.4, ['dark']],
+        ['group-2', 'group-3', 1.4, ['dark']],
+    ];
+
     public function testTextCanBeReadInBothThemes(): void
     {
         $this->assertPairsReach(self::TEXT_PAIRS, self::TEXT);
@@ -110,6 +123,30 @@ final class ThemeContrastTest extends TestCase
     public function testFieldEdgesAndTheFocusOutlineShowInBothThemes(): void
     {
         $this->assertPairsReach(self::SHAPE_PAIRS, self::SHAPE);
+    }
+
+    public function testNeighbouringPillsAreToldApart(): void
+    {
+        $themes = self::themes();
+        foreach (self::STEP_PAIRS as [$one, $other, $needed, $inThemes]) {
+            foreach ($inThemes as $theme) {
+                $contrast = self::contrast($themes[$theme][$one], $themes[$theme][$other]);
+                $this->assertTrue(
+                    $contrast >= $needed,
+                    sprintf('%s theme: --%s and --%s are %.2f to 1 apart; they need %.1f.', $theme, $one, $other, $contrast, $needed)
+                );
+            }
+        }
+    }
+
+    public function testAnInactivePageLinkIsNotMadeFainter(): void
+    {
+        // Its colour is --color-muted, checked above; an opacity would take it under 4.5 to 1 again.
+        $found = preg_match('/\.pagination__link\.is-disabled\s*\{([^}]*)\}/', self::stylesheet(), $rule);
+
+        $this->assertSame(1, $found);
+        $this->assertTrue(str_contains($rule[1], 'var(--color-muted)'));
+        $this->assertFalse(str_contains($rule[1], 'opacity'));
     }
 
     public function testTheContrastSumIsTheStandardOne(): void

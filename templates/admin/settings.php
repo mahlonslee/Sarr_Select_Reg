@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin > Settings: the settings an Admin can change without touching a
- * file, in four groups, with one "Save settings" button for all of them and
+ * file, in five groups, with one "Save settings" button for all of them and
  * a "Back to the default" button beside each one that has been changed.
  *
  * The "Back to the default" buttons belong to a second, empty form at the
@@ -29,6 +29,14 @@ $groups = [
             . 'the reviewer decides. A change shows on every plant and every open request at once; the evidence '
             . 'kept with a request when it was made or decided stays as it was.',
         'settings' => [Setting::EvidenceCollections, Setting::EvidenceReportGrowers, Setting::EvidencePhotos],
+    ],
+    [
+        'title'    => 'Guidelines for a Registered Cultivar',
+        'intro'    => 'The same three, for a Cultivar that is asked to become a Registered Cultivar: a Registered Cultivar '
+            . 'is meant to be in many collections and well documented, so these are usually higher. Shown on every '
+            . 'Cultivar and Registered Cultivar and on a request for Registered Cultivar; like the ones above, they '
+            . 'are advice and stop nothing.',
+        'settings' => [Setting::RegisteredCollections, Setting::RegisteredReportGrowers, Setting::RegisteredPhotos],
     ],
     [
         'title'    => 'Approving a Registered Cultivar',

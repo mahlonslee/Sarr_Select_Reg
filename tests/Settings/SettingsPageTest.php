@@ -33,16 +33,23 @@ final class SettingsPageTest extends ControllerTestCase
     private const COLLECTIONS = 'evidence.cultivar.collections';
     private const GROWERS = 'evidence.cultivar.report_growers';
     private const PHOTOS = 'evidence.cultivar.photos';
+    private const RC_COLLECTIONS = 'evidence.registered_cultivar.collections';
+    private const RC_GROWERS = 'evidence.registered_cultivar.report_growers';
+    private const RC_PHOTOS = 'evidence.registered_cultivar.photos';
     private const APPROVALS = 'review.registered_cultivar.moderator_approvals';
     private const ADMIN_ALONE = 'review.registered_cultivar.admin_alone';
 
+    /** A Cultivar: its evidence is measured against the guidelines for a Registered Cultivar (D184). */
     private Plant $plant;
+
+    /** A Select: its evidence is measured against the guidelines for a Cultivar (D84). */
+    private Plant $select;
 
     public function setUp(): void
     {
         parent::setUp();
-        $picked = $this->app()->plantService()->pickOut($this->grower, $this->growout->id, ['name' => 'Big Red', 'clone_name' => 'Big Red'], []);
-        $this->plant = $this->app()->plantStageService()->change($this->admin, $picked->id, Stage::Cultivar->value, 'Set up for the test');
+        $this->plant = $this->plantAt(Stage::Cultivar, 'Big Red');
+        $this->select = $this->plantAt(Stage::Select, 'Little Green');
     }
 
     // ---- Who
@@ -136,17 +143,38 @@ final class SettingsPageTest extends ControllerTestCase
 
     public function testTheCultivarGuidelinesShowOnAPlantsEvidenceAtOnce(): void
     {
-        $before = array_column($this->app()->evidenceService()->summary($this->plant)['guidelines'], 'needed');
+        $before = array_column($this->app()->evidenceService()->summary($this->select)['guidelines'], 'needed');
         $this->assertSame([3, 2, 3], $before, 'The built-in guidelines (D84).');
 
         $this->save([self::COLLECTIONS => '5', self::GROWERS => '4', self::PHOTOS => '12']);
 
-        $guidelines = $this->app()->evidenceService()->summary($this->plant)['guidelines'];
+        $guidelines = $this->app()->evidenceService()->summary($this->select)['guidelines'];
         $this->assertSame([5, 4, 12], array_column($guidelines, 'needed'));
-        $page = $this->send('GET', '/plants/' . $this->plant->code(), $this->moderator)->body();
+        $page = $this->send('GET', '/plants/' . $this->select->code(), $this->moderator)->body();
+        $this->assertContains('Guidelines for a Cultivar', $page);
         $this->assertContains('Held in at least 5 collections', $page);
         $this->assertContains('Public grow reports from at least 4 growers', $page);
         $this->assertContains('At least 12 public photos', $page);
+
+        $this->assertSame([10, 5, 10], array_column($this->app()->evidenceService()->summary($this->plant)['guidelines'], 'needed'), 'A Cultivar is measured against the other set.');
+    }
+
+    public function testTheRegisteredCultivarGuidelinesShowOnACultivarsEvidenceAtOnce(): void
+    {
+        $before = array_column($this->app()->evidenceService()->summary($this->plant)['guidelines'], 'needed');
+        $this->assertSame([10, 5, 10], $before, 'The built-in guidelines for a Registered Cultivar (D184).');
+
+        [, $flash] = $this->save([self::RC_COLLECTIONS => '20', self::RC_GROWERS => '8', self::RC_PHOTOS => '25']);
+        $this->assertContains('Public photos, for Registered Cultivar', $flash[0]['message']);
+
+        $this->assertSame([20, 8, 25], array_column($this->app()->evidenceService()->summary($this->plant)['guidelines'], 'needed'));
+        $page = $this->send('GET', '/plants/' . $this->plant->code(), $this->moderator)->body();
+        $this->assertContains('Guidelines for a Registered Cultivar', $page);
+        $this->assertContains('Held in at least 20 collections', $page);
+        $this->assertContains('Public grow reports from at least 8 growers', $page);
+        $this->assertContains('At least 25 public photos', $page);
+
+        $this->assertSame([3, 2, 3], array_column($this->app()->evidenceService()->summary($this->select)['guidelines'], 'needed'), 'The Cultivar set is untouched.');
     }
 
     public function testTheApprovalRuleIsTheOneSavedOnThePage(): void
@@ -346,7 +374,7 @@ final class SettingsPageTest extends ControllerTestCase
         $this->assertSame('success', $flash[0]['type']);
         $this->assertContains('Public photos is back to its default: 3.', $flash[0]['message']);
         $this->assertSame([self::NAME], array_keys($this->stored()));
-        $this->assertSame(3, $this->app()->evidenceService()->summary($this->plant)['guidelines'][2]['needed']);
+        $this->assertSame(3, $this->app()->evidenceService()->summary($this->select)['guidelines'][2]['needed']);
 
         $entry = $this->logged()[2];
         $this->assertSame(
@@ -498,6 +526,14 @@ final class SettingsPageTest extends ControllerTestCase
     private function handle(\SarrSelectReg\Core\App $app, string $method, string $path, array $post = []): Response
     {
         return $app->handle(new Request($method, $path, [], $post, [], '', false, ['User-Agent' => self::BROWSER]));
+    }
+
+    /** A plant of the grower's, picked out of the growout and placed at this stage by the Admin. */
+    private function plantAt(Stage $stage, string $name): Plant
+    {
+        $picked = $this->app()->plantService()->pickOut($this->grower, $this->growout->id, ['name' => $name, 'clone_name' => $name], []);
+
+        return $this->app()->plantStageService()->change($this->admin, $picked->id, $stage->value, 'Set up for the test');
     }
 
     private function secondModerator(): User

@@ -7,7 +7,9 @@
  * Build $items with PhotoReader::visibleTo(), which already leaves out what
  * the viewer may not see and puts the rest in order. An uploader's name links
  * to their own page (partials/grower-name) unless the photo is of a holding
- * that hides its name, which only its uploader and Moderators see named.
+ * that hides its name, which only its uploader and Moderators see named;
+ * anyone else reads "name hidden" (D182). The "new" tag is shown to a
+ * signed-in member only (PhotoReader::isNewTo()).
  *
  * @var \SarrSelectReg\Core\View $this
  * @var list<array{photo: \SarrSelectReg\Photos\Photo, uploader: ?string, canChange: bool, canVote: bool, voted: bool, isNew: bool}> $items
@@ -28,23 +30,26 @@ $linkSubject ??= false;
                              width="<?= $photo->thumbSide() ?>" height="<?= $photo->thumbSide() ?>" loading="lazy">
                     </a>
                     <figcaption class="small">
-                        <?php if ($photo->caption !== null): ?>
-                            <span class="photo-strip__caption"><?= $this->e($photo->caption) ?></span>
-                        <?php endif; ?>
-                        <?php if ($linkSubject): ?>
-                            <?php if ($photo->plantCode() !== null): ?>
-                                <a href="<?= $this->e($this->url('/plants/' . $photo->plantCode())) ?>"><?= $this->e($photo->plantCode()) ?></a> ·
-                            <?php else: ?>
-                                <a href="<?= $this->e($this->url($photo->parentPath())) ?>">Growout</a> ·
+                        <?php /* Three lines, the same on every photo so the captions line up (D182, W3-14):
+                                 the caption, cut to one line (an empty line when there is none); what the
+                                 photo is of, "new" and the votes; then the date, the clone and who added it. */ ?>
+                        <span class="photo-strip__caption"<?= $photo->caption !== null ? ' title="' . $this->e($photo->caption) . '"' : '' ?>><?= $photo->caption !== null ? $this->e($photo->caption) : '' ?></span>
+                        <span class="photo-strip__line">
+                            <?php if ($linkSubject): ?>
+                                <?php if ($photo->plantCode() !== null): ?>
+                                    <a href="<?= $this->e($this->url('/plants/' . $photo->plantCode())) ?>"><?= $this->e($photo->plantCode()) ?></a> ·
+                                <?php else: ?>
+                                    <a href="<?= $this->e($this->url($photo->parentPath())) ?>">Growout</a> ·
+                                <?php endif; ?>
                             <?php endif; ?>
-                        <?php endif; ?>
-                        <span class="muted">
                             <?= $item['isNew'] ? '<span class="photo-tag">new</span>' : '' ?>
-                            <?= $photo->votes ?> <?= $photo->votes === 1 ? 'vote' : 'votes' ?><?= $item['voted'] ? ' (yours too)' : '' ?> ·
+                            <span class="muted"><?= $photo->votes ?> <?= $photo->votes === 1 ? 'vote' : 'votes' ?><?= $item['voted'] ? ' (yours too)' : '' ?></span>
+                        </span>
+                        <span class="photo-strip__line muted">
                             <?= $photo->takenDate !== null ? $this->e($photo->takenDate->format()) . ' ·' : '' ?>
                             <?= $photo->cloneLabel !== null ? 'clone: ' . $this->e($photo->cloneLabel) . ' ·' : '' ?>
                             <?php if ($item['uploader'] === null): ?>
-                                a member who does not show their name
+                                name hidden
                             <?php elseif ($photo->holderShown): ?>
                                 <?= $this->partial('partials/grower-name', ['id' => $photo->uploadedBy, 'name' => $item['uploader']]) ?>
 
@@ -52,13 +57,13 @@ $linkSubject ??= false;
                                 <?= $this->e($item['uploader']) ?>
                             <?php endif; ?>
                             <?= $photo->isPublic ? '' : '· private' ?>
+                            <?php if ($linkCopy && $photo->copyId !== null): ?>
+                                · <a href="<?= $this->e($this->url($photo->parentPath())) ?>">their record</a>
+                            <?php endif; ?>
+                            <?php if ($item['canChange']): ?>
+                                · <a href="<?= $this->e($this->url($photo->editPath())) ?>">Edit<span class="visually-hidden"> photo <?= $photo->id ?></span></a>
+                            <?php endif; ?>
                         </span>
-                        <?php if ($linkCopy && $photo->copyId !== null): ?>
-                            · <a href="<?= $this->e($this->url($photo->parentPath())) ?>">their record</a>
-                        <?php endif; ?>
-                        <?php if ($item['canChange']): ?>
-                            · <a href="<?= $this->e($this->url($photo->editPath())) ?>">Edit<span class="visually-hidden"> photo <?= $photo->id ?></span></a>
-                        <?php endif; ?>
                     </figcaption>
                 </figure>
             </li>

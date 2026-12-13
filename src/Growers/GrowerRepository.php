@@ -6,6 +6,7 @@ namespace SarrSelectReg\Growers;
 
 use SarrSelectReg\Collections\GrowerCopyRepository;
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Core\SortDirection;
 use SarrSelectReg\Core\SortOrder;
 use SarrSelectReg\Photos\PhotoListRepository;
 use SarrSelectReg\Reports\ReportRepository;
@@ -137,7 +138,23 @@ final class GrowerRepository
                 (SELECT COUNT(*)' . self::REPORTS . ') AS reports_listed,
                 (SELECT COUNT(*)' . self::PHOTOS . ') AS photos_listed';
 
-    /** The name as the list sorts it, capitals ignored. */
+    /*
+     * The name as the list sorts it, capitals ignored, in natural order: a
+     * number at the end of a name counts as a number, so "Load User 2" comes
+     * before "Load User 10" (W3-11). SQLite has no natural order of its own,
+     * so the name is sorted by three keys, each in the list's direction:
+     *
+     *   NAME_STEM    the name without the digits at its end ("Load User ")
+     *   NAME_DIGITS  those digits without leading zeros ("10"), compared by
+     *                their length first and then as text, which is their order
+     *                as numbers at any length
+     *   NAME_KEY     the whole name, for names the first keys leave equal
+     *                ("Bea 7" and "Bea 007")
+     *
+     * A number inside a name ("Clone 10 red") is still compared as text.
+     */
+    private const NAME_STEM = "RTRIM(u.display_name, '0123456789') COLLATE NOCASE";
+    private const NAME_DIGITS = "LTRIM(SUBSTR(u.display_name, LENGTH(RTRIM(u.display_name, '0123456789')) + 1), '0')";
     private const NAME_KEY = 'u.display_name COLLATE NOCASE';
 
     /*
@@ -255,7 +272,8 @@ final class GrowerRepository
      * tie the chosen columns leave, and the member's number any tie after it,
      * so members keep one order from page to page.
      *
-     *   name      the display name, capitals ignored.
+     *   name      the display name, capitals ignored, a number at its end in
+     *             natural order (nameTerms()).
      *   zone      the growing zone as shown, as text ("USDA 10a" before
      *             "USDA 8a"); members who do not show it last, whichever way.
      *   location  where they grow as shown; the same.
@@ -267,6 +285,10 @@ final class GrowerRepository
     {
         $terms = [];
         foreach ($sort->columns() as $name => $direction) {
+            if ($name === 'name') {
+                array_push($terms, ...self::nameTerms($direction));
+                continue;
+            }
             $expression = self::sortExpression($name);
             if ($name === 'zone' || $name === 'location') {
                 // A missing value goes last either way; SQLite would put it first when ascending.
@@ -275,18 +297,35 @@ final class GrowerRepository
             $terms[] = $expression . ' ' . $direction->sql();
         }
         if ($sort->directionOf('name') === null) {
-            $terms[] = self::NAME_KEY;
+            array_push($terms, ...self::nameTerms(SortDirection::Ascending));
         }
         $terms[] = 'u.id';
 
         return ' ORDER BY ' . implode(', ', $terms);
     }
 
-    /** The SQL a sort column sorts by (see orderBy()). */
+    /**
+     * The ORDER BY terms that sort by name in natural order (see NAME_STEM),
+     * each in the direction given.
+     *
+     * @return list<string>
+     */
+    private static function nameTerms(SortDirection $direction): array
+    {
+        $order = ' ' . $direction->sql();
+
+        return [
+            self::NAME_STEM . $order,
+            'LENGTH(' . self::NAME_DIGITS . ')' . $order,
+            self::NAME_DIGITS . $order,
+            self::NAME_KEY . $order,
+        ];
+    }
+
+    /** The SQL a sort column other than the name sorts by (see orderBy()). */
     private static function sortExpression(string $name): string
     {
         return match ($name) {
-            'name'     => self::NAME_KEY,
             'zone'     => self::SHOWN_ZONE,
             'location' => self::SHOWN_LOCATION,
             'joined'   => 'u.created_at',

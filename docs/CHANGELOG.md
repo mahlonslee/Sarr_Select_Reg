@@ -3,6 +3,40 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-13 — Wave 4a: the browser review's fixes (D180 to D185)
+
+The 33 accepted findings of the browser review (`agent-reports/2026-12-13-wave3-W3.md`; plan
+section 8), less the breadcrumbs (wave 4b). Seven batches side by side, pull requests 14 to 20.
+**One migration, `0049` (`member_visits`): run `tools\migrate.php` on the owner's copy.**
+
+- **Home and the Plants list (V1, D180).** Counts read "10,000" and all four totals are links;
+  on a phone "Newest and featured" shows six with "Show more". The Plants list fits a desktop
+  page ("Added by" is on the plant's page), its two filter rows line up, and on a phone the
+  second row folds and a "Sort by" dropdown replaces the headings.
+- **Crosses and Growers lists (V2, D181).** One block per row on a phone; the Growers list
+  sorts names in natural order; a short example in the Crosses search box with the hint under it.
+- **Cross pages and photos (V3, D182).** Six photos, then "Show more"; captions even, "name
+  hidden"; the "new" tag only for a signed-in member, on photos added since their last visit;
+  thumbnails in "Plants from this cross". Migration `0049`.
+- **A plant's page (V4, D183).** Collections moved below the photos and reports, lists 5
+  growers at a time, leaves out a column with nothing in it, and is one block per grower on a
+  phone. The Origin card shows a linked parent's thumbnail, as the cross pages do.
+- **Members' forms and pages (V5 first half, D184).** Asking for a stage when the name or an
+  open request is in the way now links to what to do (the Edit page, a suggested correction, or
+  the open request). "Create this parent's record" no longer ticks "I grow this plant". A "Not
+  allowed" page can lead back to the record. My collection's last column is named for screen
+  readers; a gap below a form group's help.
+- **Review pages (V5 second half, D184).** Registered Cultivar has its own, higher guidelines
+  in Admin > Settings; the Reviews intro names both cards; the request page's wording, and one
+  evidence card when nothing changed; a suggestion's breadcrumb and row labels.
+- **Menu, themes, dates and Admin lists (V6, D185).** The member's pages are in a menu under
+  their name; the Admin row scrolls on a phone; a first visit follows the device's light or
+  dark setting; the dark theme's pills are further apart; one date style for people ("Dec 12,
+  2026"), ISO kept in the change log and backups; natural order and taller openers on Admin >
+  Users; the seed tool runs on Linux.
+
+Reports: `agent-reports/2026-12-13-wave4-V1.md` to `-V6.md` (V5 as `-V5a` and `-V5b`).
+
 ## 2026-12-13 — Wave 3: tests on every pull request, sorting on two more lists, two launch items (D177 to D179)
 
 Drawn from the open points on the books (`WALKTHROUGH_FIX_PLAN.md` section 7, approved by the

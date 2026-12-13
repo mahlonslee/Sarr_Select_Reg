@@ -101,7 +101,7 @@ $problemsShown = 10;
                 <?php foreach ($backups as $backup): ?>
                     <tr>
                         <td>
-                            <span class="table__when"><?= $this->e($this->localDateTime($backup->madeAt())) ?></span>
+                            <span class="table__when"><?= $this->e($this->isoDateTime($backup->madeAt())) ?></span>
                             <div class="muted small table__when">Folder <code><?= $this->e($backup->name) ?></code></div>
                         </td>
                         <?php if ($backup->manifest === null): ?>
@@ -119,7 +119,7 @@ $problemsShown = 10;
                                 <?php else: ?>
                                     <strong class="status-word status-word--bad">FAILED: do not rely on it</strong>
                                 <?php endif; ?>
-                                <div class="muted small table__when">checked <?= $this->e($this->localDateTime($backup->checkedAt)) ?></div>
+                                <div class="muted small table__when">checked <?= $this->e($this->isoDateTime($backup->checkedAt)) ?></div>
                                 <?php if ($backup->problems !== []): ?>
                                     <ul class="small">
                                         <?php foreach (array_slice($backup->problems, 0, $problemsShown) as $problem): ?>

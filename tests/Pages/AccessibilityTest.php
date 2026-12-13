@@ -127,6 +127,17 @@ final class AccessibilityTest extends ControllerTestCase
         $this->assertPageIsAccessible('/admin', $this->grower, 403);
     }
 
+    public function testEveryColumnOfMyCollectionHasAHeadingName(): void
+    {
+        $page = HTMLDocument::createFromString($this->send('GET', '/my/collection', $this->grower)->body(), LIBXML_NOERROR);
+
+        $headings = $page->querySelectorAll('table th');
+        $this->assertTrue($headings->length > 0, 'The table is drawn: the grower holds a plant.');
+        foreach ($headings as $heading) {
+            $this->assertTrue(trim($heading->textContent) !== '', 'A screen reader names every column; the last one is "Actions".');
+        }
+    }
+
     public function testTheSkipLinkIsTheFirstLinkAndLeadsToTheMainPart(): void
     {
         $page = HTMLDocument::createFromString($this->send('GET', '/plants')->body(), LIBXML_NOERROR);

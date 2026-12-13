@@ -1,7 +1,7 @@
 <?php
 /**
- * The review queue: the requests waiting for a decision, oldest first, for
- * Moderators and Admins. Nothing is decided here; each request is decided
+ * The review queue for Moderators and Admins: the stage requests and the
+ * suggested corrections waiting for a decision, oldest first. Nothing is decided here; each request is decided
  * on its own page, with a note.
  *
  * @var \SarrSelectReg\Core\View                 $this
@@ -13,10 +13,12 @@
  */
 ?>
 <h1>Reviews</h1>
+<?php /* Names both cards below, and so what the menu's count adds up (W3-28). */ ?>
 <p class="muted">
-    Requests for a higher stage, and suggestions about the ICPS designation, that are waiting for a decision,
-    the oldest first. Open a request to read the reason and the evidence, then approve or decline it with a
-    note. Opening a request does not decide it.
+    What is waiting for a decision, the oldest first, in two lists: stage requests (a request for a higher
+    stage, or a suggestion about the ICPS designation) and members' suggested corrections to a record. The
+    count beside Reviews in the menu adds up both. Open one to read the reason and the evidence, then decide
+    it with a note; opening it decides nothing.
 </p>
 
 <section class="card">

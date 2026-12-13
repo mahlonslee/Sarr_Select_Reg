@@ -12,6 +12,7 @@
  * @var array<int, \SarrSelectReg\Photos\Photo>       $seedCrossThumbs Seed Cross id => the photo that stands for it (PhotoReader::topOfSeedCrosses())
  * @var \SarrSelectReg\Core\ShowMore                   $moreSeedCrosses how many of them are shown, and how many there are
  * @var list<\SarrSelectReg\Plants\Plant>               $plants       the first plant records from this cross, oldest first
+ * @var array<int, \SarrSelectReg\Photos\Photo>       $plantThumbs  plant id => its main photo (PhotoReader::mainOfPlants())
  * @var \SarrSelectReg\Core\ShowMore                   $morePlants
  * @var list<array<string, mixed>>                     $photos       the first photos that descend from it (PhotoSectionReader::topOfDirectionalCross())
  * @var \SarrSelectReg\Core\ShowMore                   $morePhotos
@@ -127,7 +128,7 @@
     <?php endif; ?>
 </section>
 
-<?= $this->partial('partials/plants-from-cross', ['plants' => $plants, 'more' => $morePlants, 'moreLink' => $moreLink]) ?>
+<?= $this->partial('partials/plants-from-cross', ['plants' => $plants, 'plantThumbs' => $plantThumbs, 'more' => $morePlants, 'moreLink' => $moreLink]) ?>
 
 <?php if ($canModerate && !$cross->isSelf): ?>
     <section class="card">

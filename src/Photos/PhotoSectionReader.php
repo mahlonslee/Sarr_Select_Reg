@@ -9,10 +9,11 @@ use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Users\User;
 
 /**
- * The photo sections of the record pages: the first TOP photos of a plant,
- * a grower copy, a Growout, its plants, a Seed Cross, a Directional Cross
- * and a member's Growers page, each with its "Show more" (D128), and the
- * number the evidence summary counts. Reads only.
+ * The photo sections of the record pages, each with its "Show more" (D128):
+ * the first TOP photos of a plant, a grower copy and a member's Growers
+ * page, and the first CROSS_TOP of a Growout, its plants, a Seed Cross and a
+ * Directional Cross (D182); and the number the evidence summary counts.
+ * Reads only.
  *
  * The database leaves out and counts what the viewer may not see
  * (PhotoListRepository); each list is then given to PhotoReader::visibleTo(),
@@ -22,6 +23,13 @@ final class PhotoSectionReader
 {
     /** How many photos a long photo section shows at first, and adds with each "Show more" (D128). */
     public const TOP = 24;
+
+    /**
+     * The same for the photo sections of the three cross pages (Directional
+     * Cross, Seed Cross, Growout): one row, so the Seed Crosses, Growouts and
+     * plants below come up sooner (D182, W3-13).
+     */
+    public const CROSS_TOP = 6;
 
     public function __construct(
         private readonly PhotoListRepository $lists,
@@ -57,7 +65,7 @@ final class PhotoSectionReader
      */
     public function topOfGrowout(?User $viewer, int $growoutId, int $batches = 1): array
     {
-        return $this->topOfSubject($viewer, PhotoSubject::Growout, $growoutId, $batches);
+        return $this->topOfSubject($viewer, PhotoSubject::Growout, $growoutId, $batches, self::CROSS_TOP);
     }
 
     /**
@@ -68,7 +76,7 @@ final class PhotoSectionReader
      */
     public function topOfCopy(?User $viewer, int $copyId, int $batches = 1): array
     {
-        return $this->topOfSubject($viewer, PhotoSubject::GrowerCopy, $copyId, $batches);
+        return $this->topOfSubject($viewer, PhotoSubject::GrowerCopy, $copyId, $batches, self::TOP);
     }
 
     /**
@@ -79,7 +87,7 @@ final class PhotoSectionReader
     public function topOfGrowoutPlants(?User $viewer, int $growoutId, int $batches = 1): array
     {
         [$viewerId, $moderates] = self::asViewer($viewer);
-        $more = new ShowMore('plant_photos', self::TOP, $batches, $this->lists->countOfGrowoutPlants($growoutId, $viewerId, $moderates));
+        $more = new ShowMore('plant_photos', self::CROSS_TOP, $batches, $this->lists->countOfGrowoutPlants($growoutId, $viewerId, $moderates));
 
         return [
             'items' => $this->reader->visibleTo($viewer, $this->lists->topOfGrowoutPlants($growoutId, $viewerId, $moderates, Photo::newSince(Clock::now()), $more->limit())),
@@ -97,7 +105,7 @@ final class PhotoSectionReader
     public function topOfSeedCross(?User $viewer, int $seedCrossId, int $batches = 1): array
     {
         [$viewerId, $moderates] = self::asViewer($viewer);
-        $more = new ShowMore('photos', self::TOP, $batches, $this->lists->countOfSeedCross($seedCrossId, $viewerId, $moderates));
+        $more = new ShowMore('photos', self::CROSS_TOP, $batches, $this->lists->countOfSeedCross($seedCrossId, $viewerId, $moderates));
 
         return [
             'items' => $this->reader->visibleTo($viewer, $this->lists->topOfSeedCross($seedCrossId, $viewerId, $moderates, Photo::newSince(Clock::now()), $more->limit())),
@@ -113,7 +121,7 @@ final class PhotoSectionReader
     public function topOfDirectionalCross(?User $viewer, int $crossId, int $batches = 1): array
     {
         [$viewerId, $moderates] = self::asViewer($viewer);
-        $more = new ShowMore('photos', self::TOP, $batches, $this->lists->countOfDirectionalCross($crossId, $viewerId, $moderates));
+        $more = new ShowMore('photos', self::CROSS_TOP, $batches, $this->lists->countOfDirectionalCross($crossId, $viewerId, $moderates));
 
         return [
             'items' => $this->reader->visibleTo($viewer, $this->lists->topOfDirectionalCross($crossId, $viewerId, $moderates, Photo::newSince(Clock::now()), $more->limit())),
@@ -153,14 +161,14 @@ final class PhotoSectionReader
 
     /**
      * The first photos attached to one record itself that this viewer may
-     * see, with the section's "Show more".
+     * see, $size of them a batch, with the section's "Show more".
      *
      * @return array{items: list<array<string, mixed>>, more: ShowMore}
      */
-    private function topOfSubject(?User $viewer, PhotoSubject $subject, int $subjectId, int $batches): array
+    private function topOfSubject(?User $viewer, PhotoSubject $subject, int $subjectId, int $batches, int $size): array
     {
         [$viewerId, $moderates] = self::asViewer($viewer);
-        $more = new ShowMore('photos', self::TOP, $batches, $this->lists->countOfSubject($subject, $subjectId, $viewerId, $moderates));
+        $more = new ShowMore('photos', $size, $batches, $this->lists->countOfSubject($subject, $subjectId, $viewerId, $moderates));
 
         return [
             'items' => $this->reader->visibleTo($viewer, $this->lists->topOfSubject($subject, $subjectId, $viewerId, $moderates, Photo::newSince(Clock::now()), $more->limit())),

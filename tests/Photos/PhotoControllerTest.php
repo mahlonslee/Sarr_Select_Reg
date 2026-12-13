@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Tests\Photos;
 
+use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Photos\Photo;
 use SarrSelectReg\Photos\PhotoReader;
+use SarrSelectReg\Photos\PhotoSectionReader;
 use SarrSelectReg\Photos\PhotoSubject;
 use SarrSelectReg\Reports\ReportKind;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
@@ -378,7 +380,25 @@ final class PhotoControllerTest extends ControllerTestCase
         $page = $this->send('GET', '/copies/1')->body();
         preg_match_all('/id="photo-(\d+)"/', $page, $found);
         $this->assertSame(['2', '4', '1', '3'], $found[1], 'Most votes; then a new photo without a vote; then most views; then the newest (D73).');
-        $this->assertSame(1, substr_count($page, 'class="photo-tag"'), 'Only photo 4 is marked as new.');
+        $this->assertSame(0, substr_count($page, 'class="photo-tag"'), 'A visitor is shown no photo as new (D182).');
+    }
+
+    public function testAPhotoIsNewToAMemberWhenAddedSinceTheirPreviousVisit(): void
+    {
+        // Photos 1 to 3 were added in 2020, photo 4 now. The other member's previous visit ended in 2021.
+        $this->upload('/copies/1/photos/new', $this->grower, [$this->picture(), $this->picture(), $this->picture(), $this->picture()]);
+        $this->db->run("UPDATE photos SET created_at = '2020-01-01 00:00:00' WHERE id <= 3");
+        $this->db->run('DELETE FROM member_visits');
+        $this->db->insert('member_visits', ['user_id' => $this->otherGrower->id, 'last_seen_at' => Clock::now(), 'previous_visit_at' => '2021-01-01 00:00:00']);
+
+        $page = $this->send('GET', '/copies/1', $this->otherGrower)->body();
+        $this->assertSame(1, substr_count($page, 'class="photo-tag"'), 'Only photo 4 is new to the member.');
+        $this->assertTrue(str_contains($this->photoItem($page, 4), 'class="photo-tag"'));
+        $this->assertTrue(str_contains($this->send('GET', '/photos/4/view', $this->otherGrower)->body(), '<span class="photo-tag">new</span>'), 'And on its own page.');
+
+        // Nothing is new to its uploader, nor to a member who has had no previous visit.
+        $this->assertSame(0, substr_count($this->send('GET', '/copies/1', $this->grower)->body(), 'class="photo-tag"'), 'Not their own photos.');
+        $this->assertSame(0, substr_count($this->send('GET', '/copies/1', $this->moderator)->body(), 'class="photo-tag"'), 'No previous visit yet.');
     }
 
     public function testTheUploaderFramesTheThumbnail(): void
@@ -649,6 +669,8 @@ final class PhotoControllerTest extends ControllerTestCase
         $this->app()->growerCopyService()->update($this->grower, 1, ['show_holder' => false], []);
         $name = $this->grower->displayName;
         $unnamed = 'a member who does not show their name';
+        // The galleries say it shorter, so a caption keeps to its lines (D182).
+        $unnamedInGallery = 'name hidden';
 
         // The photo's own page, at the address its thumbnail links to.
         preg_match('/id="photo-1">\s*<figure>\s*<a href="([^"]+)"/', $this->send('GET', '/plants/SARR-000001')->body(), $link);
@@ -662,7 +684,7 @@ final class PhotoControllerTest extends ControllerTestCase
             $this->assertFalse(str_contains($page, "<dd>$name</dd>") || str_contains($page, "Photo by $name"), 'The photo page does not name the holder.');
             foreach (['/plants/SARR-000001', $this->cross->path(), $this->seedCross->path()] as $path) {
                 $item = $this->photoItem($this->send('GET', $path, $viewer)->body(), 1);
-                $this->assertTrue(str_contains($item, $unnamed), "$path: the gallery says the name is not shown.");
+                $this->assertTrue(str_contains($item, $unnamedInGallery), "$path: the gallery says the name is not shown.");
                 $this->assertFalse(str_contains($item, $name), "$path: the gallery does not name the holder.");
             }
         }
@@ -672,15 +694,15 @@ final class PhotoControllerTest extends ControllerTestCase
             $this->assertTrue(str_contains($this->send('GET', $photoPage, $viewer)->body(), "<dd>$name</dd>"), $viewer->displayName);
             foreach (['/plants/SARR-000001', $this->cross->path()] as $path) {
                 $item = $this->photoItem($this->send('GET', $path, $viewer)->body(), 1);
-                $this->assertTrue(str_contains($item, $name) && !str_contains($item, $unnamed), "$path, seen by {$viewer->displayName}");
+                $this->assertTrue(str_contains($item, $name) && !str_contains($item, $unnamedInGallery), "$path, seen by {$viewer->displayName}");
             }
         }
     }
 
-    public function testACrossPageShowsItsFirstTwentyFourPhotos(): void
+    public function testACrossPageShowsItsFirstRowOfPhotos(): void
     {
         // Photos 1 to 20 are of the plant's copy, 21 to 26 of the Growout, 27 is private:
-        // 26 that a visitor may see, two more than a cross page shows.
+        // 26 that a visitor may see, more than the one row a cross page shows first (D182).
         $pictures = fn (int $count): array => array_map(fn (): string => $this->picture(), range(1, $count));
         $this->upload('/copies/1/photos/new', $this->grower, $pictures(10));
         $this->upload('/copies/1/photos/new', $this->grower, $pictures(10));
@@ -693,22 +715,24 @@ final class PhotoControllerTest extends ControllerTestCase
         $this->db->run('UPDATE photos SET view_count = 99 WHERE id = 27');
         $this->send('POST', '/photos/5/vote', $this->otherGrower);
 
-        // What the page should list: the photos a visitor may see, in the order of D73, cut at 24.
+        // What the page should list: the photos a visitor may see, in the order of D73.
         $visible = array_filter(
             $this->app()->photoRepository()->forDirectionalCross($this->cross->id),
             static fn (Photo $photo): bool => $photo->isPublic
         );
-        $expected = array_map(
+        $all = array_map(
             static fn (Photo $photo): string => (string) $photo->id,
-            array_slice(PhotoReader::order(array_values($visible), gmdate('Y-m-d H:i:s')), 0, 24)
+            PhotoReader::order(array_values($visible), gmdate('Y-m-d H:i:s'))
         );
-        $this->assertSame(24, count($expected));
-        $this->assertSame('5', $expected[0], 'The photo with a vote comes first.');
-        $this->assertFalse(in_array('26', $expected, true) || in_array('15', $expected, true), 'The two with the fewest views are the ones left out.');
+        $this->assertSame(26, count($all));
+        $this->assertSame('5', $all[0], 'The photo with a vote comes first.');
 
         foreach ([$this->cross->path(), $this->seedCross->path()] as $path) {
             preg_match_all('/id="photo-(\d+)"/', $this->send('GET', $path)->body(), $found);
-            $this->assertSame($expected, $found[1], "$path: 24 photos, in the order of PhotoReader::order().");
+            $this->assertSame(array_slice($all, 0, PhotoSectionReader::CROSS_TOP), $found[1], "$path: one row, in the order of PhotoReader::order().");
+
+            preg_match_all('/id="photo-(\d+)"/', $this->send('GET', $path, null, [], ['photos' => '5'])->body(), $found);
+            $this->assertSame($all, $found[1], "$path: after \"Show more\", all of them in the same order.");
         }
     }
 

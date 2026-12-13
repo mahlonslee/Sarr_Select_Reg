@@ -13,6 +13,7 @@
  * @var array{0: \SarrSelectReg\Crosses\CrossParent, 1: \SarrSelectReg\Crosses\CrossParent} $parents its Directional Cross's parents (CrossParentReader::of())
  * @var \SarrSelectReg\Core\ShowMore              $moreGrowouts how many of them are shown, and how many there are
  * @var list<\SarrSelectReg\Plants\Plant>          $plants      the first plant records from this seed cross, oldest first
+ * @var array<int, \SarrSelectReg\Photos\Photo>  $plantThumbs plant id => its main photo (PhotoReader::mainOfPlants())
  * @var \SarrSelectReg\Core\ShowMore              $morePlants
  * @var list<array<string, mixed>>                $photos      the first photos that descend from it (PhotoSectionReader::topOfSeedCross())
  * @var \SarrSelectReg\Core\ShowMore              $morePhotos
@@ -101,7 +102,7 @@
     <?php endif; ?>
 </section>
 
-<?= $this->partial('partials/plants-from-cross', ['plants' => $plants, 'more' => $morePlants, 'moreLink' => $moreLink]) ?>
+<?= $this->partial('partials/plants-from-cross', ['plants' => $plants, 'plantThumbs' => $plantThumbs, 'more' => $morePlants, 'moreLink' => $moreLink]) ?>
 
 <?= $this->partial('partials/correction-link', ['target' => \SarrSelectReg\Corrections\CorrectionTarget::SeedCross, 'id' => $seedCross->id, 'link' => $correctionLink]) ?>
 

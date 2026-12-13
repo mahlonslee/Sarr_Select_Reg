@@ -49,8 +49,14 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
         <?= $this->partial('partials/sort-line', [
             'sort' => $sort, 'path' => '/growers', 'query' => $searchQuery, 'defaultWords' => 'By name',
         ]) ?>
+        <?php
+        // A cell's label, for the phone layout, where the headings are a line of links
+        // above the list and each row is a block (.list-blocks, D181).
+        $label = fn (string $column): string => $sort->column($column)->label;
+        $dash = '<span class="muted">—</span>';
+        ?>
         <div class="table-scroll">
-            <table class="table">
+            <table class="table list-blocks">
                 <thead>
                     <tr>
                         <?php // Every column is sortable, in the order GrowerListOrder names them; each heading is a link (D178). ?>
@@ -64,14 +70,15 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
                 <tbody>
                 <?php foreach ($growers as $grower): ?>
                     <tr>
-                        <td><a href="<?= $this->e($this->url($grower->path())) ?>"><?= $this->e($grower->displayName) ?></a></td>
-                        <td><?= $grower->growingZone !== null ? $this->e($grower->growingZone) : '<span class="muted">—</span>' ?></td>
-                        <td><?= $grower->location !== null ? $this->e($grower->location) : '<span class="muted">—</span>' ?></td>
-                        <td class="nowrap"><?= $this->e($grower->joinedMonth()) ?></td>
-                        <td><?= $this->e((string) $grower->records) ?></td>
-                        <td><?= $this->e((string) $grower->holdings) ?></td>
-                        <td><?= $this->e((string) $grower->reports) ?></td>
-                        <td><?= $this->e((string) $grower->photos) ?></td>
+                        <td class="list-blocks__title"><a href="<?= $this->e($this->url($grower->path())) ?>"><?= $this->e($grower->displayName) ?></a></td>
+                        <?php // A dash keeps the columns in line on a wide screen; in a phone's block its line is left out. ?>
+                        <td<?= $grower->growingZone === null ? ' class="list-blocks__empty"' : '' ?> data-label="<?= $this->e($label('zone')) ?>"><?= $grower->growingZone !== null ? $this->e($grower->growingZone) : $dash ?></td>
+                        <td<?= $grower->location === null ? ' class="list-blocks__empty"' : '' ?> data-label="<?= $this->e($label('location')) ?>"><?= $grower->location !== null ? $this->e($grower->location) : $dash ?></td>
+                        <td class="nowrap" data-label="<?= $this->e($label('joined')) ?>"><?= $this->e($grower->joinedMonth()) ?></td>
+                        <?php // The four numbers share one line in a phone's block. ?>
+                        <?php foreach (['records' => $grower->records, 'holdings' => $grower->holdings, 'reports' => $grower->reports, 'photos' => $grower->photos] as $column => $count): ?>
+                            <td class="list-blocks__count" data-label="<?= $this->e($label($column)) ?>"><?= $this->e((string) $count) ?></td>
+                        <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Collections;
 
 use SarrSelectReg\Core\Pagination;
+use SarrSelectReg\Core\PartialDate;
 use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Users\User;
@@ -31,8 +32,15 @@ final class GrowerCopyReader
     /** How many copies one page of "My collection" lists (D128). */
     public const PER_PAGE = 50;
 
-    /** How many holders a plant's page names at first, and adds with each "Show more" (D128). */
-    public const HOLDERS_SHOWN = 20;
+    /** How many holders a plant's page names at first, and adds with each "Show more" (D128, D183). */
+    public const HOLDERS_SHOWN = 5;
+
+    /**
+     * The columns of a plant's Collections table after "Grower", in their
+     * order. Each is drawn only when one of the lines shown has something in
+     * it (holdersOf(), D183).
+     */
+    public const HOLDER_COLUMNS = ['received', 'received_as', 'number', 'from'];
 
     public function __construct(
         private readonly GrowerCopyRepository $copies,
@@ -68,9 +76,13 @@ final class GrowerCopyReader
      * each of them was received from as this viewer may read it, and
      * 'receipts', by copy ID, its later receipts with their sources read the
      * same way (D159, question f).
+     * 'columns' says, for each of HOLDER_COLUMNS, whether any of those lines,
+     * later receipts included, has something recorded in it: a column empty
+     * in every line shown is left out of the table (D183). A source this
+     * viewer may not read ("Not shown") counts as something recorded.
      *
      * @param int $batches how many batches of names to show (ShowMore::batchesFrom())
-     * @return array{count: int, backups: int, named: list<GrowerCopy>, more: ShowMore, sources: array<int, ?string>, receipts: array<int, list<array{receipt: LaterReceipt, source: ?string}>>}
+     * @return array{count: int, backups: int, named: list<GrowerCopy>, more: ShowMore, sources: array<int, ?string>, receipts: array<int, list<array{receipt: LaterReceipt, source: ?string}>>, columns: array<string, bool>}
      */
     public function holdersOf(Plant $plant, ?User $viewer = null, int $batches = 1): array
     {
@@ -94,7 +106,35 @@ final class GrowerCopyReader
             'more'    => $more,
             'sources' => $sources,
             'receipts' => $receipts,
+            'columns'  => self::filledColumns($named, $sources, $receipts),
         ];
+    }
+
+    /**
+     * Which of HOLDER_COLUMNS hold something in at least one line (holdersOf()).
+     *
+     * @param list<GrowerCopy> $named
+     * @param array<int, ?string> $sources by copy ID
+     * @param array<int, list<array{receipt: LaterReceipt, source: ?string}>> $receipts by copy ID
+     * @return array<string, bool> keyed by the names in HOLDER_COLUMNS
+     */
+    private static function filledColumns(array $named, array $sources, array $receipts): array
+    {
+        $filled = array_fill_keys(self::HOLDER_COLUMNS, false);
+        $note = static function (?PartialDate $date, ?string $receivedAs, ?int $number, ?string $source) use (&$filled): void {
+            $filled['received'] = $filled['received'] || $date !== null;
+            $filled['received_as'] = $filled['received_as'] || $receivedAs !== null;
+            $filled['number'] = $filled['number'] || $number !== null;
+            $filled['from'] = $filled['from'] || $source !== null;
+        };
+        foreach ($named as $copy) {
+            $note($copy->acquiredDate, $copy->receivedAs, $copy->numberReceived, $sources[$copy->id] ?? null);
+            foreach ($receipts[$copy->id] ?? [] as ['receipt' => $receipt, 'source' => $source]) {
+                $note($receipt->receivedDate, $receipt->receivedAs, $receipt->numberReceived, $source);
+            }
+        }
+
+        return $filled;
     }
 
     /**

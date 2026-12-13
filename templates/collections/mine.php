@@ -23,7 +23,7 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th class="table__thumb"><span class="visually-hidden">Photo</span></th><th>Plant</th><th>Name</th><th>Stage</th><th>Status</th><th>Acquired</th><th>Clones listed</th><th></th></tr>
+                    <tr><th class="table__thumb"><span class="visually-hidden">Photo</span></th><th>Plant</th><th>Name</th><th>Stage</th><th>Status</th><th>Acquired</th><th>Clones listed</th><th><span class="visually-hidden">Actions</span></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($copies as $copy): ?>

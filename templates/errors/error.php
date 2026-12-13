@@ -6,6 +6,7 @@
  * @var \SarrSelectReg\Core\View $this
  * @var int                      $status
  * @var string                   $message
+ * @var array{path: string, label: string}|null $back the record the visitor came from (HttpException::withBackLink()), or null
  */
 $headings = [
     400 => 'Something was wrong with that request',
@@ -17,5 +18,10 @@ $headings = [
 <h1><?= $this->e($headings[$status] ?? 'Problem') ?></h1>
 <section class="card">
     <p><?= $this->e($message) ?></p>
-    <p><a href="<?= $this->e($this->url('/')) ?>">Go to the Home page</a></p>
+    <p class="button-row">
+        <?php if (($back ?? null) !== null): ?>
+            <a class="btn btn--outline" href="<?= $this->e($this->url($back['path'])) ?>">Back to <?= $this->e($back['label']) ?></a>
+        <?php endif; ?>
+        <a href="<?= $this->e($this->url('/')) ?>">Go to the Home page</a>
+    </p>
 </section>

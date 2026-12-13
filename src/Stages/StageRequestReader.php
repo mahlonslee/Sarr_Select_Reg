@@ -18,7 +18,8 @@ use SarrSelectReg\Users\User;
  * - What this person may do with a request: canDecide(), approvalSettles(),
  *   canTakeBackApproval(), canWithdraw(), and whyNotDeciding() for a reviewer
  *   who is kept out.
- * - What can be asked for a plant: target(), blockers(), declineToAnswer().
+ * - What can be asked for a plant: target(), blockers(), nameProblem(),
+ *   declineToAnswer().
  * - The lists: queue(), openCount(), madeBy(), open(), forPlant(), find().
  *
  * The four actions that change something (ask, withdraw, decide,
@@ -135,23 +136,50 @@ final class StageRequestReader
      */
     public function blockers(Plant $plant): array
     {
-        if ($plant->isRemoved()) {
-            return ["{$plant->code()} has been removed, so no stage can be asked for it."];
+        $first = $this->blockerBeforeName($plant);
+        if ($first !== null) {
+            return [$first];
         }
-        $to = StageRules::requestTarget($plant);
-        if ($to === null) {
-            // Below Select the grower sets the stages; a Registered Cultivar has no stage above it.
-            return $plant->stage->rank() < StageRules::GROWER_TOP->rank()
-                ? ["No stage can be asked for while {$plant->code()} is: {$plant->stage->label()}. "
-                    . Stage::Cultivar->label() . ' is asked for once a plant is a ' . Stage::Select->label() . '.']
-                : ["{$plant->code()} is a {$plant->stage->label()}, the highest stage, so there is none to ask for."];
-        }
-        if ($this->requests->openForPlant($plant->id) !== null) {
-            return ["{$plant->code()} already has an open request. A plant has one at a time."];
-        }
-        $nameProblem = $this->nameRule->problemFor($plant, $to);
+        $nameProblem = $this->nameProblem($plant);
 
         return $nameProblem === null ? [] : [$nameProblem];
+    }
+
+    /**
+     * The one blocker that is about the plant's name (CultivarNameRule): it
+     * has no clone name, or its name does not hold the clone name once. Null
+     * when the name is fine, or when another blocker comes first. The form
+     * page asks it to tell a member who cannot edit the plant what they can
+     * do instead (suggest a correction).
+     */
+    public function nameProblem(Plant $plant): ?string
+    {
+        if ($this->blockerBeforeName($plant) !== null) {
+            return null;
+        }
+        $to = StageRules::requestTarget($plant);
+
+        return $to === null ? null : $this->nameRule->problemFor($plant, $to);
+    }
+
+    /** The blockers checked before the name: removed, no stage to ask for, a request already open. */
+    private function blockerBeforeName(Plant $plant): ?string
+    {
+        if ($plant->isRemoved()) {
+            return "{$plant->code()} has been removed, so no stage can be asked for it.";
+        }
+        if (StageRules::requestTarget($plant) === null) {
+            // Below Select the grower sets the stages; a Registered Cultivar has no stage above it.
+            return $plant->stage->rank() < StageRules::GROWER_TOP->rank()
+                ? "No stage can be asked for while {$plant->code()} is: {$plant->stage->label()}. "
+                    . Stage::Cultivar->label() . ' is asked for once a plant is a ' . Stage::Select->label() . '.'
+                : "{$plant->code()} is a {$plant->stage->label()}, the highest stage, so there is none to ask for.";
+        }
+        if ($this->requests->openForPlant($plant->id) !== null) {
+            return "{$plant->code()} already has an open request. A plant has one at a time.";
+        }
+
+        return null;
     }
 
     /** The stage that can be asked for, or null (StageRules::requestTarget()). */

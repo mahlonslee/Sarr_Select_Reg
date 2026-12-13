@@ -57,7 +57,12 @@ final class PlantFormController extends Controller
         }
 
         // The parent's name as typed on the cross; the member can change it before saving.
-        $input = ['name' => $side === 'pod' ? $cross->podParent : $cross->pollenParent] + self::emptyInput();
+        // "I grow this plant" starts unticked here: someone recording a cross's parent
+        // often does not hold it, and ticks the box when they do.
+        $input = [
+            'name'     => $side === 'pod' ? $cross->podParent : $cross->pollenParent,
+            'grows_it' => false,
+        ] + self::emptyInput();
 
         return $this->formPage(null, null, $input, [], [], [], null, $parentOf);
     }
@@ -93,7 +98,8 @@ final class PlantFormController extends Controller
         $growout = $this->growoutFrom($params);
         $service = $this->app->plantService();
         if (!$service->canPickOut($user, $growout)) {
-            throw HttpException::forbidden('Only the person who added this growout can pick plants out of it.');
+            throw HttpException::forbidden('Only the person who added this growout can pick plants out of it.')
+                ->withBackLink($growout->path(), $growout->code());
         }
         if (!$service->hasRoom($growout)) {
             $this->flash()->warning("All {$growout->germinated} seedlings that germinated in {$growout->code()} already have plant records.");
@@ -130,7 +136,11 @@ final class PlantFormController extends Controller
     {
         $user = $this->requireUser($request);
         $plant = $this->plantFrom($params);
-        $this->app->plantService()->guardEditable($user, $plant);
+        try {
+            $this->app->plantService()->guardEditable($user, $plant);
+        } catch (HttpException $notAllowed) {
+            throw $notAllowed->withBackLink($plant->path(), $plant->code());
+        }
         $correction = $this->correctionFor($request, CorrectionTarget::Plant, $plant->id);
 
         $fieldValues = $this->app->fieldValueService();
@@ -277,7 +287,8 @@ final class PlantFormController extends Controller
     /** @return array<string, mixed> an empty form */
     private static function emptyInput(): array
     {
-        // "I grow this plant" starts ticked on a direct entry (D37).
+        // "I grow this plant" starts ticked on a direct entry (D37), but not on the
+        // record of a cross's parent (newForm()).
         return array_fill_keys(array_keys(PlantName::PARTS), '') + ['name' => '', 'picked_date' => [], 'no_cross' => false, 'pod_parent' => '', 'pollen_parent' => '', 'grows_it' => true, 'makeup' => [], 'traits' => []];
     }
 

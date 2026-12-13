@@ -82,12 +82,13 @@ final class PlantPageSectionsTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?photos=2#photos">Show 2 more</a>'));
         $this->assertTrue(str_contains($page, 'Showing 24 of 26.'));
 
-        $this->assertTrue(str_contains($page, 'Held in 23 collections; 22 show their name (20 listed here).'), 'The three numbers in one sentence (D149 choice 13).');
-        $holders = substr($page, (int) strpos($page, 'id="holders"'), (int) strpos($page, 'id="photos"') - (int) strpos($page, 'id="holders"'));
-        $this->assertSame(20, substr_count($holders, 'href="/copies/'), 'The first 20 holders who show their name.');
-        $this->assertTrue(str_contains($page, 'Gus Grower') && str_contains($page, 'Holder 19') && !str_contains($page, 'Holder 20'));
-        $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?holders=2#holders">Show 2 more</a>'));
-        $this->assertTrue(str_contains($page, 'Showing 20 of 22.'));
+        $this->assertTrue(str_contains($page, 'Held in 23 collections; 22 show their name (5 listed here).'), 'The three numbers in one sentence (D149 choice 13).');
+        $holders = explode('</section>', explode('id="holders"', $page, 2)[1], 2)[0];
+        $this->assertSame(5, substr_count($holders, 'href="/copies/'), 'The first 5 holders who show their name (D183).');
+        $this->assertTrue(str_contains($page, 'Gus Grower') && str_contains($page, 'Holder 04') && !str_contains($page, 'Holder 05'));
+        $this->assertTrue(str_contains($page, 'href="/plants/SARR-000001?holders=2#holders">Show 5 more</a>'));
+        $this->assertTrue(str_contains($page, 'aria-label="Show 5 more growers"'));
+        $this->assertTrue(str_contains($page, 'Showing 5 of 22.'));
         $this->assertTrue(str_contains($page, '1 member who does not show their name'), 'Names still to be shown are not counted as hidden.');
 
         $this->assertTrue(str_contains($page, 'Pollen 20') && !str_contains($page, 'Pollen 21'), 'The first 20 crosses.');
@@ -106,7 +107,7 @@ final class PlantPageSectionsTest extends ControllerTestCase
         $this->assertSame(10, substr_count($page, '<article class="report'), 'The reports stay at their first batch.');
         $this->assertTrue(str_contains($page, '?reports=2&amp;photos=2#reports'), 'The other links keep the photos open.');
 
-        $both = $this->send('GET', self::PAGE, null, [], ['photos' => '2', 'reports' => '2', 'holders' => '2', 'crosses' => '2', 'plants' => '2'])->body();
+        $both = $this->send('GET', self::PAGE, null, [], ['photos' => '2', 'reports' => '2', 'holders' => '5', 'crosses' => '2', 'plants' => '2'])->body();
         $this->assertSame(12, substr_count($both, '<article class="report'));
         $this->assertTrue(str_contains($both, 'Public report of 2001.') && str_contains($both, 'Holder 21') && str_contains($both, 'Pollen 21') && str_contains($both, 'Child 21'));
         $this->assertFalse(str_contains($both, 'class="show-more"'), 'Every section shows everything.');
@@ -134,7 +135,7 @@ final class PlantPageSectionsTest extends ControllerTestCase
 
             $first = $this->send('GET', self::PAGE, $viewer)->body();
             $this->assertTrue(str_contains($first, 'Showing 10 of 12.') && str_contains($first, 'Showing 24 of 26.'), 'Not counted.');
-            $this->assertTrue(str_contains($first, 'Showing 20 of 22.'), 'The hidden holder is not among the names to come.');
+            $this->assertTrue(str_contains($first, 'Showing 5 of 22.'), 'The hidden holder is not among the names to come.');
         }
     }
 
@@ -148,12 +149,12 @@ final class PlantPageSectionsTest extends ControllerTestCase
         }
 
         // Only Moderators and Admins are told the holder who does not show their name (D62).
-        $this->assertTrue(str_contains($this->send('GET', self::PAGE, $this->grower)->body(), 'Showing 20 of 22.'));
+        $this->assertTrue(str_contains($this->send('GET', self::PAGE, $this->grower)->body(), 'Showing 5 of 22.'));
         $this->assertTrue(
-            str_contains($this->send('GET', self::PAGE, $this->moderator)->body(), 'Held in 23 collections (20 listed here).'),
+            str_contains($this->send('GET', self::PAGE, $this->moderator)->body(), 'Held in 23 collections (5 listed here).'),
             'A Moderator is given every name, so nothing is said about who shows theirs.'
         );
-        $moderator = $this->send('GET', self::PAGE, $this->moderator, [], ['holders' => '2'])->body();
+        $moderator = $this->send('GET', self::PAGE, $this->moderator, [], ['holders' => '5'])->body();
         $this->assertTrue(str_contains($moderator, 'Hidden Holder') && !str_contains($moderator, 'who does not show their name</span>'));
     }
 

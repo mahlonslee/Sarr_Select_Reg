@@ -6,11 +6,13 @@ namespace SarrSelectReg\Tests\Crosses;
 
 use SarrSelectReg\Crosses\GrowoutService;
 use SarrSelectReg\Crosses\SeedCrossService;
+use SarrSelectReg\Photos\PhotoSectionReader;
 
 /**
  * The long sections of a Directional Cross's page and of a Seed Cross's page
  * show their first rows and a "Show more" link (D129): 20 Seed Crosses or
- * Growouts, 50 plants and 24 photos.
+ * Growouts, 50 plants, and one row of photos (PhotoSectionReader::CROSS_TOP,
+ * 6, D182).
  *
  * DC-000001 is given 22 Seed Crosses; its first, SC-000001, 22 Growouts; the
  * first of those, GO-000001, 52 plants, 26 public photos of its own and a
@@ -66,10 +68,10 @@ final class CrossPageSectionsTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'href="/crosses/DC-000001?plants=2#plants">Show 2 more</a>'));
         $this->assertTrue(str_contains($page, 'Showing 50 of 52.'));
 
-        $this->assertSame(24, substr_count($page, 'class="photo-strip__item"'), 'The first 24 photos.');
-        $this->assertTrue(str_contains($page, 'id="photo-53"') && !str_contains($page, 'id="photo-29"'), 'The most seen come first (D73).');
-        $this->assertTrue(str_contains($page, 'href="/crosses/DC-000001?photos=2#photos">Show 24 more</a>'));
-        $this->assertTrue(str_contains($page, 'Showing 24 of 52.'));
+        $this->assertSame(PhotoSectionReader::CROSS_TOP, substr_count($page, 'class="photo-strip__item"'), 'The first row of photos.');
+        $this->assertTrue(str_contains($page, 'id="photo-53"') && str_contains($page, 'id="photo-48"') && !str_contains($page, 'id="photo-47"'), 'The most seen come first (D73).');
+        $this->assertTrue(str_contains($page, 'href="/crosses/DC-000001?photos=2#photos">Show 6 more</a>'));
+        $this->assertTrue(str_contains($page, 'Showing 6 of 52.'));
     }
 
     public function testASeedCrossShowsOneBatchOfEachSection(): void
@@ -83,20 +85,20 @@ final class CrossPageSectionsTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'Seedling 50') && !str_contains($page, 'Seedling 51'), 'The first 50 plants.');
         $this->assertTrue(str_contains($page, 'href="/seed-crosses/SC-000001?plants=2#plants">Show 2 more</a>'));
 
-        $this->assertSame(24, substr_count($page, 'class="photo-strip__item"'), 'The first 24 photos.');
-        $this->assertTrue(str_contains($page, 'href="/seed-crosses/SC-000001?photos=2#photos">Show 24 more</a>'));
-        $this->assertTrue(str_contains($page, 'Showing 24 of 52.'));
+        $this->assertSame(PhotoSectionReader::CROSS_TOP, substr_count($page, 'class="photo-strip__item"'), 'The first row of photos.');
+        $this->assertTrue(str_contains($page, 'href="/seed-crosses/SC-000001?photos=2#photos">Show 6 more</a>'));
+        $this->assertTrue(str_contains($page, 'Showing 6 of 52.'));
     }
 
     public function testShowMoreAddsTheNextBatchOfThatSectionOnly(): void
     {
         foreach ([self::CROSS => 'seed_crosses', self::SEED_CROSS => 'growouts'] as $path => $list) {
             $page = $this->send('GET', $path, null, [], ['photos' => '2'])->body();
-            $this->assertSame(48, substr_count($page, 'class="photo-strip__item"'), "$path: two batches of photos.");
-            $this->assertTrue(str_contains($page, 'Showing 48 of 52.') && str_contains($page, 'Showing 50 of 52.'), "$path: the plants stay at their first batch.");
+            $this->assertSame(12, substr_count($page, 'class="photo-strip__item"'), "$path: two batches of photos.");
+            $this->assertTrue(str_contains($page, 'Showing 12 of 52.') && str_contains($page, 'Showing 50 of 52.'), "$path: the plants stay at their first batch.");
             $this->assertTrue(str_contains($page, '?plants=2&amp;photos=2#plants'), "$path: the other links keep the photos open.");
 
-            $all = $this->send('GET', $path, null, [], [$list => '2', 'plants' => '2', 'photos' => '3'])->body();
+            $all = $this->send('GET', $path, null, [], [$list => '2', 'plants' => '2', 'photos' => '9'])->body();
             $this->assertTrue(str_contains($all, 'Seedling 52'));
             $this->assertSame(52, substr_count($all, 'class="photo-strip__item"'));
             $this->assertFalse(str_contains($all, 'class="show-more"'), "$path: every section shows everything.");
@@ -107,14 +109,14 @@ final class CrossPageSectionsTest extends ControllerTestCase
     {
         foreach ([self::CROSS, self::SEED_CROSS] as $path) {
             foreach ([null, $this->otherGrower] as $viewer) {
-                $all = $this->send('GET', $path, $viewer, [], ['photos' => '3'])->body();
+                $all = $this->send('GET', $path, $viewer, [], ['photos' => '9'])->body();
                 $this->assertFalse(str_contains($all, 'id="photo-27"'), "$path: the private photo is not shown.");
-                $this->assertTrue(str_contains($this->send('GET', $path, $viewer)->body(), 'Showing 24 of 52.'), "$path: nor counted.");
+                $this->assertTrue(str_contains($this->send('GET', $path, $viewer)->body(), 'Showing 6 of 52.'), "$path: nor counted.");
             }
             foreach ([$this->grower, $this->moderator] as $viewer) {
-                $all = $this->send('GET', $path, $viewer, [], ['photos' => '3'])->body();
+                $all = $this->send('GET', $path, $viewer, [], ['photos' => '9'])->body();
                 $this->assertTrue(str_contains($all, 'id="photo-27"'), "$path: shown to those who may see it.");
-                $this->assertTrue(str_contains($this->send('GET', $path, $viewer)->body(), 'Showing 24 of 53.'), "$path: and counted for them.");
+                $this->assertTrue(str_contains($this->send('GET', $path, $viewer)->body(), 'Showing 6 of 53.'), "$path: and counted for them.");
             }
         }
     }

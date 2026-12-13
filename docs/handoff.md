@@ -11,26 +11,31 @@ documents it needs (`ARCHITECTURE.md`, `DECISIONS.md`, a plan); no session shoul
 
 ## Start here (a new conversation)
 
-**2026-12-13 update (D171 to D179, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
-walk-through has begun. **Round 1 of the notes is built and merged** (six batches, D171 to
-D176: search by part of an ID with suggestions, Home with "Newest and featured", the cross
-pages, About, the sortable Plants list, thumbnails in the lists). **Wave 3 is built** (section 7
-of `WALKTHROUGH_FIX_PLAN.md`, the project's shared folder): tests on every pull request and
-PHP 8.4 as the minimum (D177), the Crosses and Growers lists sortable (D178), the proxy check
-and the optional https redirect (D179). Every list with a table now sorts.
+**2026-12-13 update (D171 to D185, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
+walk-through has begun; the plan and its state are `WALKTHROUGH_FIX_PLAN.md` in the project's
+shared folder. **Built and merged:** round 1 of the owner's notes (D171 to D176); wave 3
+(D177 tests on every pull request and PHP 8.4, D178 sortable Crosses and Growers lists, D179
+proxy check and optional https redirect); and **wave 4a, the fixes from the browser review**
+(D180 to D185; `agent-reports/2026-12-13-wave3-W3.md` is the review).
 **How work is done now (D170, D177):** each job on its own branch with a pull request; GitHub
-runs the whole suite, photo tests included, on PHP 8.4 and 8.5, and the run must be green
-before a merge, so a cloud session no longer needs the owner's PC to check itself. **The copy
-in `C:\xampp\htdocs\Sarr_Select_Reg` must be brought up to `main` before the owner looks.**
-**Still running or owed:** wave 3's batch W3, a report-only look at every page in a browser
-(its findings, once the owner accepts or strikes them, and the owner's round 2 notes make
-wave 4). The owner has not yet walked the Growout page, a plant's page, or Parts B and C of
-the sheet, and will review the rest of About later.
+runs the whole suite, photo tests included, on PHP 8.4 and 8.5, and it must be green before a
+merge. **On the owner's PC:** bring `C:\xampp\htdocs\Sarr_Select_Reg` up to `main`, then run
+`tools\migrate.php` (**migration `0049`, `member_visits`**; the next is `0050`).
+**Next:** wave 4b, batch V7: breadcrumbs from one partial with no trailing "›" (W3-18); it must
+keep the corrections breadcrumb's "Suggestion N" item and its Reviews / My suggestions choice.
+Then the owner's round 2 notes: the Growout page, a plant's page, Parts B and C of the sheet,
+and the rest of About (which quotes only the Cultivar guidelines; the Registered Cultivar ones
+now exist, D184).
 **For the owner to confirm:** D172 points (3) and (4), D179, the "Choices made while building"
 of each batch report, and the first paragraph of "Who runs the registry" (still a draft).
-**Small things noted, not done:** `tests/run.php` calls `tearDown()` in a `finally` with no
-catch, so a failing `setUp()` followed by a throwing `tearDown()` stops the run with no report
-(W1 report); the Plants list's order line could move to `partials/sort-line.php` (W2 report).
+**Small things noted, not done:** a `NATURAL` collation in `Core\Database` would serve both the
+Growers list and Admin > Users and handle numbers inside names (V2 report); three more tables
+have an empty column heading (`stages/review-queue.php`, `collections/show.php`,
+`admin/fields/record-type.php`; V5a report); `withBackLink()` on the other refusals (V5a);
+the pagination line and the Crosses and Growers lists still write bare numbers (V1); nothing
+checks that the Registered Cultivar guideline numbers are at or above the Cultivar ones (V5b);
+`tests/run.php` stops with no report when a `setUp()` fails and its `tearDown()` then throws
+(W1).
 
 **2026-12-11 update (D169, report `agent-reports/2026-12-11-owner-items.md`):** the 20-row
 comparison was done for the owner (all 20 match the sheet). By the owner's yes: SARR-000002

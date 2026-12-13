@@ -25,7 +25,7 @@
         <tbody>
         <?php foreach ($entries as $entry): ?>
             <tr>
-                <td class="change-log__when"><?= $this->e($this->localDateTime($entry->createdAt)) ?></td>
+                <td class="change-log__when"><?= $this->e($this->isoDateTime($entry->createdAt)) ?></td>
                 <td><?= $entry->userName === null ? '<em>' . $this->e($entry->who()) . '</em>' : $this->e($entry->who()) ?></td>
                 <td><?= $this->e($entry->actionLabel()) ?></td>
                 <?php if ($showRecord): ?>

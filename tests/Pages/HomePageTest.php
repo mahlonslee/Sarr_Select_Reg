@@ -244,7 +244,91 @@ final class HomePageTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'waiting for review') && str_contains($page, 'href="/reviews"'));
     }
 
+    // ---- Counts, links and a phone's view (D180)
+
+    public function testEveryTotalIsALinkToItsList(): void
+    {
+        $page = $this->send('GET', '/')->body();
+        $records = $this->between($page, '<h3>Records</h3>', '</ul>');
+
+        foreach (['/plants' => 'plant', '/crosses' => 'cross', '/growers' => 'grower'] as $path => $word) {
+            $this->assertTrue((bool) preg_match('#<a href="' . $path . '"><strong>\d+</strong>\s*' . $word . 's?</a>#', $records), $word);
+        }
+        // Growouts have no list of their own: they are found under their crosses.
+        $this->assertTrue((bool) preg_match('#<a href="/crosses"><strong>1</strong>\s*growout</a>#', $records), 'growout');
+        $this->assertSame(4, substr_count($records, '<a href='), 'All four totals are links.');
+    }
+
+    public function testCountsAreWrittenWithAThousandsSeparator(): void
+    {
+        // Text::number() is the one place a count is written (tests/Core/TextTest.php); the page uses it.
+        $template = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/pages/home.php');
+        $this->assertFalse(str_contains($template, '(string) $'), 'No count is written as a bare number.');
+        $this->assertSame(6, substr_count($template, 'Text::number('), 'Your registry (3), the stages and the totals.');
+    }
+
+    public function testTheSearchBoxHasAShortExampleAndTheFullHintUnderIt(): void
+    {
+        $page = $this->send('GET', '/')->body();
+
+        $this->assertTrue(str_contains($page, 'placeholder="Name or ID" aria-describedby="home-search-hint"'), 'Short enough for a phone.');
+        $this->assertTrue(str_contains($page, '<p class="muted small home-search__hint" id="home-search-hint">A plant\'s name or ID, for example SARR-000017.</p>'));
+    }
+
+    public function testAPhoneShowsSixOfNewestAndFeaturedThenShowMore(): void
+    {
+        // Six new plants, then two featured by their votes: eight rows.
+        foreach (range(1, 8) as $number) {
+            $this->photo($this->plant("Plant $number"), $number <= 2 ? ['vote_count' => 3 - $number] : []);
+        }
+
+        $page = $this->send('GET', '/')->body();
+        $section = $this->between($page, '<section class="card" id="newest">', '</section>');
+
+        // Every row is drawn, so a wide screen shows them all; past the sixth, a phone hides them.
+        $rows = array_slice(explode('<li', $section), 1);
+        $this->assertSame(8, count($rows));
+        foreach ($rows as $index => $row) {
+            $this->assertSame($index >= 6, str_starts_with($row, ' class="home-plants__more">'), 'Row ' . ($index + 1));
+        }
+        $this->assertTrue(str_contains($rows[5], 'Plant 3') && str_contains($rows[6], 'Plant 1'), 'In the order of before.');
+        $this->assertTrue(str_contains($section, 'href="/?newest=2#newest">Show 2 more</a>'));
+        $this->assertTrue(str_contains($section, 'aria-label="Show 2 more newest and featured plants"'));
+        $this->assertTrue(str_contains($section, 'Showing 6 of 8.'));
+
+        // After "Show more" nothing is hidden and the link is gone.
+        $more = $this->between($this->send('GET', '/', null, [], ['newest' => '2'])->body(), 'id="newest">', '</section>');
+        $this->assertFalse(str_contains($more, 'home-plants__more"'));
+        $this->assertFalse(str_contains($more, 'Show 2 more'));
+
+        // The link and the hiding are for a phone only (site.css).
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $this->assertTrue((bool) preg_match('#\.home-plants__show-more \{\s*display: none;\s*\}\s*@media \(max-width: 700px\) \{\s*/\*[^*]*\*/\s*\.home-plants \.home-plants__more \{\s*display: none;#', $css));
+    }
+
+    public function testSixOrFewerPlantsNeedNoShowMore(): void
+    {
+        foreach (range(1, 6) as $number) {
+            $this->photo($this->plant("Plant $number"));
+        }
+
+        $section = $this->between($this->send('GET', '/')->body(), 'id="newest">', '</section>');
+
+        $this->assertFalse(str_contains($section, 'home-plants__more"'));
+        $this->assertFalse(str_contains($section, 'class="show-more"'));
+    }
+
     // ---- Helpers
+
+    /** The part of $page from $start to the first $end after it. */
+    private function between(string $page, string $start, string $end): string
+    {
+        $from = strpos($page, $start);
+        $this->assertTrue($from !== false, "The page has $start");
+        $rest = substr($page, (int) $from);
+
+        return substr($rest, 0, (int) strpos($rest, $end));
+    }
 
     /**
      * What "Newest and featured" lists, in order.

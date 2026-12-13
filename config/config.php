@@ -10,9 +10,10 @@ declare(strict_types=1);
  * only the values that differ there. config.local.php is loaded on top of
  * this file (see SarrSelectReg\Core\Config::load()).
  *
- * SEVEN SETTINGS CAN ALSO BE CHANGED ON THE SITE, at Admin > Settings: the
+ * TEN SETTINGS CAN ALSO BE CHANGED ON THE SITE, at Admin > Settings: the
  * site name (app.name), the three guidelines for a Cultivar
- * (evidence.cultivar.*), the Registered Cultivar approval rule
+ * (evidence.cultivar.*), the three higher ones for a Registered Cultivar
+ * (evidence.registered_cultivar.*), the Registered Cultivar approval rule
  * (review.registered_cultivar.*) and whether new accounts wait for an
  * Admin's approval (accounts.approve_new). Each is marked "Admin > Settings" below.
  * For those, the value here (or in config.local.php) is the DEFAULT: a value
@@ -132,6 +133,14 @@ return [
             'collections'    => 3,   // held in at least this many collections
             'report_growers' => 2,   // public grow reports from at least this many growers
             'photos'         => 3,   // at least this many public photos
+        ],
+        // The higher guidelines for making a Cultivar a Registered Cultivar (D184): a
+        // Registered Cultivar is meant to be in many collections and well documented.
+        // Shown on a Cultivar's page and on a request for Registered Cultivar.
+        'registered_cultivar' => [
+            'collections'    => 10,  // held in at least this many collections
+            'report_growers' => 5,   // public grow reports from at least this many growers
+            'photos'         => 10,  // at least this many public photos
         ],
     ],
 

@@ -25,11 +25,14 @@ enum Setting: string
     case ModeratorApprovals = 'review.registered_cultivar.moderator_approvals';
     case AdminAlone = 'review.registered_cultivar.admin_alone';
     case ApproveNewAccounts = 'accounts.approve_new';
+    case RegisteredCollections = 'evidence.registered_cultivar.collections';
+    case RegisteredReportGrowers = 'evidence.registered_cultivar.report_growers';
+    case RegisteredPhotos = 'evidence.registered_cultivar.photos';
 
     /** The longest site name, in characters: it has to fit the page header and a browser tab. */
     public const SITE_NAME_MAX_LENGTH = 80;
 
-    /** The highest number a Cultivar guideline can ask for. */
+    /** The highest number a guideline, for Cultivar or Registered Cultivar, can ask for. */
     public const GUIDELINE_MAX = 999;
 
     /**
@@ -48,6 +51,9 @@ enum Setting: string
             self::ModeratorApprovals    => 5,
             self::AdminAlone            => 6,
             self::ApproveNewAccounts    => 7,
+            self::RegisteredCollections   => 8,
+            self::RegisteredReportGrowers => 9,
+            self::RegisteredPhotos        => 10,
         };
     }
 
@@ -73,6 +79,10 @@ enum Setting: string
             self::ModeratorApprovals    => 'Moderators who must approve',
             self::AdminAlone            => 'An Admin can approve alone',
             self::ApproveNewAccounts    => 'New accounts wait for an Admin\'s approval',
+            // The same three as for a Cultivar, named apart: the change log shows a setting by its label alone.
+            self::RegisteredCollections   => 'Collections that hold the plant, for Registered Cultivar',
+            self::RegisteredReportGrowers => 'Growers with a public grow report, for Registered Cultivar',
+            self::RegisteredPhotos        => 'Public photos, for Registered Cultivar',
         };
     }
 
@@ -81,9 +91,9 @@ enum Setting: string
     {
         return match ($this) {
             self::SiteName => 'Shown in the header and the footer of every page, on the Home page and in the browser tab.',
-            self::EvidenceCollections => 'The guideline reads "Held in at least this many collections".',
-            self::EvidenceReportGrowers => 'The guideline reads "Public grow reports from at least this many growers".',
-            self::EvidencePhotos => 'The guideline reads "At least this many public photos".',
+            self::EvidenceCollections, self::RegisteredCollections => 'The guideline reads "Held in at least this many collections".',
+            self::EvidenceReportGrowers, self::RegisteredReportGrowers => 'The guideline reads "Public grow reports from at least this many growers".',
+            self::EvidencePhotos, self::RegisteredPhotos => 'The guideline reads "At least this many public photos".',
             self::ModeratorApprovals => 'With two, the first Moderator approves and a second, different Moderator confirms.',
             self::AdminAlone => 'When not, an Admin\'s approval counts as one Moderator\'s.',
             self::ApproveNewAccounts => 'With Yes, someone who registers cannot sign in until an Admin approves the account on Admin > Users. With No, they are signed in at once.',
@@ -131,7 +141,7 @@ enum Setting: string
 
     /**
      * The value used when the config files name none: the same as in
-     * config/config.php (D84, D86, D147).
+     * config/config.php (D84, D86, D147, D184).
      */
     public function builtIn(): int|bool|string
     {
@@ -143,6 +153,9 @@ enum Setting: string
             self::ModeratorApprovals    => 2,
             self::AdminAlone            => true,
             self::ApproveNewAccounts    => false,
+            self::RegisteredCollections   => 10,
+            self::RegisteredReportGrowers => 5,
+            self::RegisteredPhotos        => 10,
         };
     }
 

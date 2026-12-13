@@ -1,8 +1,10 @@
 <?php
 /**
- * The evidence summary of a plant (D85) and the Cultivar guidelines beside
- * it (D84): on the plant's page, on the page that asks for a stage, and on a
+ * The evidence summary of a plant (D85) and the guidelines beside it, for a
+ * Cultivar (D84) or for a Registered Cultivar (D184), whichever the summary
+ * names: on the plant's page, on the page that asks for a stage, and on a
  * request, where it may be the summary kept from the day it was asked (D107).
+ * A summary kept before D184 names none; its guidelines were the Cultivar ones.
  *
  * A kept summary is read as it was written that day. When a number is added
  * to EvidenceService::summary() later, older requests do not have it: every
@@ -13,6 +15,8 @@
  * @var array<string, mixed>     $evidence EvidenceService::summary(), now or as kept with a request
  * @var bool                     $kept     optional: true when the numbers are those kept with a request, not today's
  */
+use SarrSelectReg\Plants\Stage;
+
 $kept ??= false;
 
 /** One number of the summary, or null when this summary was kept before the number existed. */
@@ -25,6 +29,7 @@ $growReports = $number('growReports');
 $reportGrowers = $number('reportGrowers');
 $firstYear = isset($evidence['firstYear']) ? (string) $evidence['firstYear'] : 'not recorded';
 $guidelines = is_array($evidence['guidelines'] ?? null) ? $evidence['guidelines'] : [];
+$guidelinesFor = Stage::tryFrom((string) ($evidence['guidelinesFor'] ?? '')) ?? Stage::Cultivar;
 ?>
 <dl class="facts">
     <dt>Collections</dt>
@@ -45,14 +50,14 @@ $guidelines = is_array($evidence['guidelines'] ?? null) ? $evidence['guidelines'
     <dd><?= $this->e($firstYear) ?></dd>
 </dl>
 <?php if ($guidelines !== []): ?>
-    <h3>Guidelines for a Cultivar</h3>
+    <h3>Guidelines for a <?= $this->e($guidelinesFor->label()) ?></h3>
     <p class="muted">Advice for whoever reviews a request, not a rule: the reviewer decides.</p>
     <ul>
         <?php foreach ($guidelines as $guideline): ?>
             <li>
                 <?= $this->e((string) ($guideline['label'] ?? '')) ?>:
                 <strong><?= ($guideline['met'] ?? false) ? 'met' : 'not yet' ?></strong>
-                <span class="muted">(<?= $this->e((string) ($guideline['have'] ?? '?')) ?> of <?= $this->e((string) ($guideline['needed'] ?? '?')) ?>)</span>
+                <span class="muted">(<?= $this->e((string) ($guideline['have'] ?? '?')) ?>; needs <?= $this->e((string) ($guideline['needed'] ?? '?')) ?>)</span>
             </li>
         <?php endforeach; ?>
     </ul>
