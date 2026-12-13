@@ -1191,8 +1191,12 @@ textarea {
 
 /* A report's photos (partials/report-list.php): one row that scrolls sideways
    instead of rows that wrap, so a report with many photos stays short (D189).
-   The links inside take the keyboard's focus, which scrolls the row. */
+   The links inside take the keyboard's focus, which scrolls the row.
+   It is a positioned box, so the hidden "Edit photo N" words of each photo
+   (.visually-hidden, position: absolute) stay inside the scrolling row
+   instead of widening the page on a phone (R3-17). */
 .photo-strip--row {
+    position: relative;
     display: flex;
     gap: 12px;
     overflow-x: auto;
@@ -1843,6 +1847,27 @@ select.input--short {
 
 /* 5. Small screens ---------------------------------------------------------- */
 
+/* A tablet held upright (701 to 980 px, such as 768, 810 or 820 px): the
+   Plants and Crosses lists are still tables there, a little too wide for the
+   page. The columns a record's own page also shows are left out, so each list
+   fits without scrolling sideways (R3-19): the Plants list's "From" and
+   "Added" (.table__lesser), the Crosses list's "Added by" and "Added"
+   (.list-blocks__lesser). The stage pill's cell takes a little less room
+   (two lines still hold "Individual Plant Record"), so the Plants list fits a
+   768 px screen with its Makeup column. From 981 px
+   every column fits (measured with the large test data); below 701 px both
+   lists are blocks (below). */
+@media (min-width: 701px) and (max-width: 980px) {
+    .plant-list .table__lesser,
+    .cross-list .list-blocks__lesser {
+        display: none;
+    }
+
+    .plant-list .plant-list__stage {
+        min-width: 7.5em;
+    }
+}
+
 @media (max-width: 700px) {
     /* The header on a phone is one row: the site's name, and "Menu" at the
        right (D190). The button opens the tools (theme, the member's menu,
@@ -2380,4 +2405,31 @@ select.input--short {
     gap: 6px;
     margin-right: 12px;
     font-weight: normal;
+}
+
+/* Each group of proposals ends with its own save button (R3-8), set apart
+   from the next group's heading. */
+.variety-matches__group + .variety-matches__group {
+    margin-top: 28px;
+}
+
+.variety-matches__save {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+}
+
+/* On a phone each proposal is a block, as the lists in blocks are (R3-10):
+   the plant, then the share, the proposal and what it was read from, then
+   the three choices on one line, which may wrap on the narrowest screens. */
+@media (max-width: 700px) {
+    .variety-matches__choice {
+        white-space: normal;
+        padding-top: 4px;
+    }
+
+    .variety-matches__choice label {
+        min-height: 24px;
+    }
 }

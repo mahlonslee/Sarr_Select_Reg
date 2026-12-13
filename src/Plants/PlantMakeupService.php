@@ -30,7 +30,11 @@ use SarrSelectReg\Users\User;
  *   changed or taken off there, but is not offered for a plant that does not
  *   have it.
  * - Every change is in the plant's history with the old and the new value,
- *   under the share's name ("species_share:Purpurea var. Venosa").
+ *   under the share's name ("species_share:Purpurea var. Venosa"). When only
+ *   a share's variety changes (one share of a species goes and one of the
+ *   same species and the same size comes), that is one row under the
+ *   species: "species_share:Alata", "no variety" → "var. Nigropurpurea"
+ *   (R3-11). A change of species, or of size, stays two rows.
  *
  * Who may change a plant, and a Moderator's reason on someone else's record,
  * are PlantService's rules: it calls read() with its other checks and save()
@@ -323,6 +327,7 @@ final class PlantMakeupService
 
             $before = self::bySlot($old);
             $after = self::bySlot($new);
+            $varietyChanges = self::varietyChanges($before, $after);
             foreach ($before + $after as $slot => $either) {
                 $was = isset($before[$slot]) ? $before[$slot]->percent : null;
                 $now = isset($after[$slot]) ? $after[$slot]->percent : null;
@@ -334,8 +339,14 @@ final class PlantMakeupService
                 } else {
                     $this->makeups->saveShare($plantId, $either->species->id, $either->variety?->id, $now);
                 }
-                $this->log($actor, $plantId, 'species_share:' . $either->name(), self::percentText($was), self::percentText($now));
                 $changed = true;
+
+                if (isset($varietyChanges[$slot])) {
+                    // The share's old slot logs the one row of a change of variety.
+                    $this->log($actor, $plantId, 'species_share:' . $either->species->name, self::varietyText($either), self::varietyText($after[$varietyChanges[$slot]]));
+                } elseif (!in_array($slot, $varietyChanges, true)) {
+                    $this->log($actor, $plantId, 'species_share:' . $either->name(), self::percentText($was), self::percentText($now));
+                }
             }
 
             return $changed;
@@ -394,6 +405,49 @@ final class PlantMakeupService
         }
 
         return $shares;
+    }
+
+    /**
+     * The shares whose variety alone changed (R3-11): for each species, when
+     * exactly one of its shares goes and exactly one comes, of the same size,
+     * the share that went => the share that came. Anything else (a change of
+     * size, or two varieties of a species changed at once) is not paired,
+     * and logs as shares taken off and added.
+     *
+     * @param array<string, SpeciesShare> $before slot => share, as on record
+     * @param array<string, SpeciesShare> $after  slot => share, as saved
+     * @return array<string, string> old slot => new slot
+     */
+    private static function varietyChanges(array $before, array $after): array
+    {
+        $gone = [];
+        $come = [];
+        foreach (array_diff_key($before, $after) as $slot => $share) {
+            $gone[$share->species->id][] = $slot;
+        }
+        foreach (array_diff_key($after, $before) as $slot => $share) {
+            $come[$share->species->id][] = $slot;
+        }
+
+        $pairs = [];
+        foreach ($gone as $speciesId => $slots) {
+            if (count($slots) !== 1 || count($come[$speciesId] ?? []) !== 1) {
+                continue;
+            }
+            $oldSlot = $slots[0];
+            $newSlot = $come[$speciesId][0];
+            if ($before[$oldSlot]->percent === $after[$newSlot]->percent) {
+                $pairs[$oldSlot] = $newSlot;
+            }
+        }
+
+        return $pairs;
+    }
+
+    /** "var. Venosa", or "no variety", for the change log. */
+    private static function varietyText(SpeciesShare $share): string
+    {
+        return $share->variety === null ? 'no variety' : $share->variety->inName();
     }
 
     private static function percentText(?float $percent): ?string
