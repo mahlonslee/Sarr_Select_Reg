@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Tests\Core;
 
 use SarrSelectReg\Core\LocalTime;
+use SarrSelectReg\Core\PartialDate;
 use SarrSelectReg\Core\View;
 use SarrSelectReg\Tests\TestCase;
 
@@ -17,14 +18,31 @@ final class LocalTimeTest extends TestCase
     {
         // 03:30 UTC on 6 December is still the evening of 5 December in Los Angeles (UTC-8).
         $losAngeles = new LocalTime('America/Los_Angeles');
-        $this->assertSame('2026-12-05', $losAngeles->date('2026-12-06 03:30:00'));
-        $this->assertSame('2026-12-05 19:30 PST', $losAngeles->dateTime('2026-12-06 03:30:00'));
+        $this->assertSame('Dec 5, 2026', $losAngeles->date('2026-12-06 03:30:00'));
+        $this->assertSame('Dec 5, 2026, 7:30 PM PST', $losAngeles->dateTime('2026-12-06 03:30:00'));
 
         // Summer time is applied too (PDT is UTC-7).
-        $this->assertSame('2026-07-01 05:00 PDT', $losAngeles->dateTime('2026-07-01 12:00:00'));
+        $this->assertSame('Jul 1, 2026, 5:00 AM PDT', $losAngeles->dateTime('2026-07-01 12:00:00'));
 
         $tokyo = new LocalTime('Asia/Tokyo');
-        $this->assertSame('2026-12-06', $tokyo->date('2026-12-05 20:00:00'));
+        $this->assertSame('Dec 6, 2026', $tokyo->date('2026-12-05 20:00:00'));
+    }
+
+    public function testTheIsoStyleIsKeptForTheChangeLogAndForCode(): void
+    {
+        $losAngeles = new LocalTime('America/Los_Angeles');
+        $this->assertSame('2026-12-05', $losAngeles->isoDate('2026-12-06 03:30:00'));
+        $this->assertSame('2026-12-05 19:30 PST', $losAngeles->isoDateTime('2026-12-06 03:30:00'));
+        $this->assertSame('2026-07-01 05:00 PDT', $losAngeles->isoDateTime('2026-07-01 12:00:00'));
+    }
+
+    public function testPeopleSeeTheSameStyleAsTheDatesTypedWithARecord(): void
+    {
+        // A Growout's "Sown" (a PartialDate) and its "Added" sit on one page: one style for both.
+        $sown = PartialDate::fromStored('2026-12-05', false)->format();
+        $this->assertSame($sown, (new LocalTime('UTC'))->date('2026-12-05 12:00:00'));
+        // A single-figure day has no leading nought, as in PartialDate.
+        $this->assertSame('Mar 3, 2026', (new LocalTime('UTC'))->date('2026-03-03 12:00:00'));
     }
 
     public function testALocalDayBeginsAtItsOwnMidnight(): void
@@ -63,12 +81,15 @@ final class LocalTimeTest extends TestCase
     public function testViewHelpersUseTheViewersZoneAndHandleNull(): void
     {
         $view = new View(__DIR__, __DIR__, '', new LocalTime('America/Los_Angeles'));
-        $this->assertSame('2026-12-05', $view->localDate('2026-12-06 03:30:00'));
+        $this->assertSame('Dec 5, 2026', $view->localDate('2026-12-06 03:30:00'));
+        $this->assertSame('Dec 5, 2026, 7:30 PM PST', $view->localDateTime('2026-12-06 03:30:00'));
+        $this->assertSame('2026-12-05 19:30 PST', $view->isoDateTime('2026-12-06 03:30:00'));
         $this->assertSame('—', $view->localDate(null));
         $this->assertSame('—', $view->localDateTime(null));
+        $this->assertSame('—', $view->isoDateTime(null));
 
         // Without a zone the View shows UTC.
         $utcView = new View(__DIR__, __DIR__, '');
-        $this->assertSame('2026-12-06', $utcView->localDate('2026-12-06 03:30:00'));
+        $this->assertSame('Dec 6, 2026', $utcView->localDate('2026-12-06 03:30:00'));
     }
 }

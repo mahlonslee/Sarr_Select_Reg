@@ -25,8 +25,8 @@ final class TimeZoneDisplayTest extends ControllerTestCase
 
     public function testVisitorsAndMembersWithoutAChoiceSeeTheSiteDefault(): void
     {
-        $this->assertTrue(str_contains($this->send('GET', $this->cross->path())->body(), '2026-12-05'), 'visitor');
-        $this->assertTrue(str_contains($this->send('GET', $this->cross->path(), $this->grower)->body(), '2026-12-05'), 'member');
+        $this->assertTrue(str_contains($this->send('GET', $this->cross->path())->body(), 'Dec 5, 2026'), 'visitor');
+        $this->assertTrue(str_contains($this->send('GET', $this->cross->path(), $this->grower)->body(), 'Dec 5, 2026'), 'member');
     }
 
     public function testAMembersOwnChoiceIsUsed(): void
@@ -38,8 +38,8 @@ final class TimeZoneDisplayTest extends ControllerTestCase
         $this->assertSame('Europe/London', $grower->timeZone);
 
         $body = $this->send('GET', $this->cross->path(), $grower)->body();
-        $this->assertTrue(str_contains($body, '2026-12-06'), 'shown in London time');
-        $this->assertFalse(str_contains($body, '2026-12-05'), 'not in the site default');
+        $this->assertTrue(str_contains($body, 'Dec 6, 2026'), 'shown in London time');
+        $this->assertFalse(str_contains($body, 'Dec 5, 2026'), 'not in the site default');
     }
 
     public function testAnUnknownZoneIsRefusedOnTheForm(): void
@@ -65,6 +65,6 @@ final class TimeZoneDisplayTest extends ControllerTestCase
 
         $response = $this->send('GET', $this->cross->path(), $grower);
         $this->assertSame(200, $response->status());
-        $this->assertTrue(str_contains($response->body(), '2026-12-05'));
+        $this->assertTrue(str_contains($response->body(), 'Dec 5, 2026'));
     }
 }

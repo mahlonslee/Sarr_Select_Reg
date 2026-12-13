@@ -8,7 +8,8 @@ namespace SarrSelectReg\Core;
  * Shows stored UTC times in one person's time zone (DECISIONS D13).
  *
  * The database keeps every time in UTC as 'YYYY-MM-DD HH:MM:SS' (see Clock).
- * Templates reach this through View::localDate() and View::localDateTime().
+ * Templates reach this through View::localDate() and View::localDateTime(), or
+ * View::isoDateTime() in the change log and the backups.
  * Which zone is used: the signed-in person's choice on My account, otherwise
  * the site default (config app.display_timezone).
  */
@@ -53,14 +54,37 @@ final class LocalTime
         return $this->zone->getName();
     }
 
-    /** A stored UTC time as a local date, e.g. '2026-12-05'. */
+    /**
+     * A stored UTC time as a local date for people to read, e.g. 'Dec 5, 2026': the style of
+     * every date the site shows (D185), and of the dates typed with a record (PartialDate).
+     */
     public function date(string $utc): string
+    {
+        return $this->toLocal($utc)->format('M j, Y');
+    }
+
+    /** A stored UTC time as a local date and time for people to read, e.g. 'Dec 5, 2026, 10:30 AM PST'. */
+    public function dateTime(string $utc): string
+    {
+        return $this->toLocal($utc)->format('M j, Y, g:i A T');
+    }
+
+    /**
+     * A stored UTC time as a local date written YYYY-MM-DD, e.g. '2026-12-05': for code
+     * that reads the date's parts, such as a form filled in with today's date.
+     */
+    public function isoDate(string $utc): string
     {
         return $this->toLocal($utc)->format('Y-m-d');
     }
 
-    /** A stored UTC time as a local date and time, e.g. '2026-12-05 10:30 PST'. */
-    public function dateTime(string $utc): string
+    /**
+     * A stored UTC time as a local date and time written YYYY-MM-DD HH:MM, e.g.
+     * '2026-12-05 10:30 PST'. Only the change log and the Admin's backups use it
+     * (D185): they are records an Admin reads down and compares, where a date
+     * that sorts as text is clearer.
+     */
+    public function isoDateTime(string $utc): string
     {
         return $this->toLocal($utc)->format('Y-m-d H:i T');
     }

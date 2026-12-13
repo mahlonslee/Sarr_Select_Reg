@@ -243,7 +243,7 @@ final class ReportController extends Controller
      */
     private function emptyInput(): array
     {
-        [$year, $month, $day] = explode('-', $this->app->view()->localDate(Clock::now()));
+        [$year, $month, $day] = explode('-', $this->app->localTime()->isoDate(Clock::now()));
 
         return [
             'report_date' => ['year' => $year, 'month' => (string) (int) $month, 'day' => (string) (int) $day, 'approx' => ''],
