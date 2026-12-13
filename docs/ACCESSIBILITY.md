@@ -69,3 +69,6 @@ the order of the Tab key, the page at 200% zoom and at 375 px, and how a screen 
   be the full mend.
 - **Checkboxes and radio buttons** are the browser's own and stay light in the dark theme.
 - Safari, a real phone and real photos were not tried (the built-in browser is Chromium).
+
+**Added 2026-12-13 (D190):** `tests/Pages/AccessibilityTest.php` also checks that every `<th>` on
+the pages it reads has a name; a column of buttons gets a hidden one ("Actions").

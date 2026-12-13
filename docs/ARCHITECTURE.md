@@ -290,9 +290,10 @@ to the trait of its area, rather than creating services inside controllers.
   (`CrossListOrder`, `DirectionalCrossRepository::overviewOrderBy()`) and the Growers list
   (`GrowerListOrder`, `GrowerRepository::orderBy()`, which never sorts by a location the member
   keeps private) use it (D178). `templates/partials/sort-line.php` draws the line above such a
-  list that says its order. On a phone the Plants list sorts from a "Sort by" dropdown
-  (`PlantListFilter::sortChoices()`), a GET form that keeps the filters; the headings are
-  hidden there (D180). `GrowerRepository::orderBy()` sorts names in natural order for a
+  list that says its order. On a phone a sorted list sorts from a "Sort by" dropdown,
+  `templates/partials/sort-select.php`, a GET form that keeps the list's other values; give the
+  table `table--sort-select` and its headings are hidden there (D180, D187). The Plants,
+  Crosses and Growers lists use it. `GrowerRepository::orderBy()` sorts names in natural order for a
   trailing number (`nameTerms()`, D181); Admin > Users does the same in
   `UserRepository::inListOrder()` (D185).
 - **A list in blocks on a phone** (D181). A table with `class="table list-blocks"` (and
@@ -300,8 +301,18 @@ to the trait of its area, rather than creating services inside controllers.
   Mark the cell that names the row `list-blocks__title`, numbers that may share a line
   `list-blocks__count`, a dash-only cell `list-blocks__empty`, a column to drop on a phone
   `list-blocks__lesser`, and give a cell whose value needs its column's name a `data-label`.
-  The Crosses and Growers lists use it; the Plants list has its own `.plant-list` rules.
+  A row's main link that is not its title (`list-blocks__main`) stands at the end of the
+  title's line. The Crosses and Growers lists, Home's "Newest growouts" (D187), the record
+  pages' tables and My collection (D188) and a plant's stage history (D189) use it; the Plants
+  list has its own `.plant-list` rules.
+- **The breadcrumb line** above a page's heading is one partial,
+  `templates/partials/breadcrumb.php`, given `crumbs` (label and path, in order); a template
+  never writes its own, and nothing follows the last item (D191). A collection record's is
+  `Collections\CopyBreadcrumb::toRecord()` on the record's page and `throughRecord()` on every
+  page under it (edit, receipts, photos, notes) (D188).
 - **Counts shown to people** go through `Core\Text::number()` ("10,000") (D180).
+- **A list where the day only takes room shows the month**, `View::localMonth()` ("Dec 2026"):
+  the Plants list's "Added" (D187).
 - **Dates shown to people** go through `View::localDate()` ("Dec 12, 2026") or
   `localDateTime()`; only the change log, histories and backups use `View::isoDateTime()`.
   Code that needs a date's parts asks `LocalTime::isoDate()`, never splits a shown date (D185).
@@ -310,7 +321,15 @@ to the trait of its area, rather than creating services inside controllers.
   `Core\App::handle()` calls `MemberVisits::record()` once for each page a signed-in member
   opens; it alone writes `member_visits` (through `MemberVisitRepository`). It is not the
   "new" of the order (`Photo::isNew()`, 14 days, D73), which is the same for everyone. The
-  three cross pages show `PhotoSectionReader::CROSS_TOP` photos before "Show more".
+  three cross pages show `PhotoSectionReader::CROSS_TOP` photos before "Show more", and a
+  plant's page `PLANT_TOP` (6) and `ReportReader::PLANT_LATEST` (3) reports (D189). A report's
+  photos are one row (`photo-thumbs.php` with `oneRow`, `.photo-strip--row`). On a plant's page
+  the Stage card is a partial (`plants/show/stage`) under Origin (D189, which changes D159's order).
+- **The header on a phone** is one row; the Menu button opens every part named in its
+  `aria-controls` (the header's tools and the main menu), and comes before them in the page
+  (D190).
+- **A field's help is one line**; a longer explanation goes in a
+  `<details class="form-help-more">` under it (D190).
 - **A plant's Collections table** (D183): `GrowerCopyReader::holdersOf()` also says
   ('columns', `HOLDER_COLUMNS`) which of its columns have anything in the lines shown; an
   empty one is left out. The cells are drawn by `templates/plants/show/collections-cells.php`;

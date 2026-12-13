@@ -11,31 +11,36 @@ documents it needs (`ARCHITECTURE.md`, `DECISIONS.md`, a plan); no session shoul
 
 ## Start here (a new conversation)
 
-**2026-12-13 update (D171 to D185, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
+**2026-12-13 update (D171 to D191, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
 walk-through has begun; the plan and its state are `WALKTHROUGH_FIX_PLAN.md` in the project's
-shared folder. **Built and merged:** round 1 of the owner's notes (D171 to D176); wave 3
-(D177 tests on every pull request and PHP 8.4, D178 sortable Crosses and Growers lists, D179
-proxy check and optional https redirect); and **wave 4a, the fixes from the browser review**
-(D180 to D185; `agent-reports/2026-12-13-wave3-W3.md` is the review).
+shared folder. **Built and merged:** round 1 of the owner's notes (D171 to D176); wave 3 (D177
+tests on every pull request and PHP 8.4, D178 sortable Crosses and Growers lists, D179 proxy
+check and optional https redirect); wave 4, the fixes from the first browser review (D180 to
+D185, and breadcrumbs, D191); the Privacy page and account retention (D186); and **wave 5, the
+fixes from the second browser review** (D187 to D190; the reviews are
+`agent-reports/2026-12-13-wave3-W3.md` and `-review2.md`).
 **How work is done now (D170, D177):** each job on its own branch with a pull request; GitHub
 runs the whole suite, photo tests included, on PHP 8.4 and 8.5, and it must be green before a
-merge. **On the owner's PC:** bring `C:\xampp\htdocs\Sarr_Select_Reg` up to `main`, then run
-`tools\migrate.php` (**migrations `0049`, `member_visits`, and `0050`, account retention (D186)**; the next is `0051`).
-**Next:** wave 4b, batch V7: breadcrumbs from one partial with no trailing "›" (W3-18); it must
-keep the corrections breadcrumb's "Suggestion N" item and its Reviews / My suggestions choice.
-Then the owner's round 2 notes: the Growout page, a plant's page, Parts B and C of the sheet,
-and the rest of About (which quotes only the Cultivar guidelines; the Registered Cultivar ones
-now exist, D184).
-**For the owner to confirm:** D172 points (3) and (4), D179, the "Choices made while building"
-of each batch report, and the first paragraph of "Who runs the registry" (still a draft).
-**Small things noted, not done:** a `NATURAL` collation in `Core\Database` would serve both the
-Growers list and Admin > Users and handle numbers inside names (V2 report); three more tables
-have an empty column heading (`stages/review-queue.php`, `collections/show.php`,
-`admin/fields/record-type.php`; V5a report); `withBackLink()` on the other refusals (V5a);
-the pagination line and the Crosses and Growers lists still write bare numbers (V1); nothing
-checks that the Registered Cultivar guideline numbers are at or above the Cultivar ones (V5b);
-`tests/run.php` stops with no report when a `setUp()` fails and its `tearDown()` then throws
-(W1).
+merge. **On the owner's PC:** bring `C:\xampp\htdocs\Sarr_Select_Reg` up to `main`, back up, then
+run `tools\migrate.php` (**migrations `0049`, `member_visits`, and `0050`, account retention**;
+the next is `0051`), and run the whole suite there once.
+**Next:** the owner's round 2 notes: the Growout page, a plant's page, Parts B and C of the
+sheet, and the rest of About (which quotes only the Cultivar guidelines; the Registered
+Cultivar ones now exist, D184).
+**For the owner to confirm or reword:** D172 points (3) and (4); D179; the first paragraph of
+"Who runs the registry" (a draft); and from wave 5, built as the review recommended: the Stage
+card under Origin on a plant's page (D189; to put it back last, move the one
+`plants/show/stage` call in `templates/plants/show.php` and the mark in `PlantPageCardsTest`),
+the menu item "Suggestions (1 to decide)", the wording when a stage is asked for below Select,
+and the one-line help texts on Add a plant (D190; listed in `agent-reports/2026-12-13-wave5-X4.md`).
+**Small things noted, not done:** the Crosses list is about 50 px too wide at 1024 px (X1
+report; likely a nowrap sort link in its parents heading, as the Plants list had); the
+breadcrumb could become a `<nav aria-label="Breadcrumb">` (V7 report); a `NATURAL` collation in
+`Core\Database` would serve both the Growers list and Admin > Users (V2 report);
+`withBackLink()` on the other refusals (V5a); the pagination line still writes bare numbers
+(V1); nothing checks that the Registered Cultivar guideline numbers are at or above the
+Cultivar ones (V5b); `tests/run.php` stops with no report when a `setUp()` fails and its
+`tearDown()` then throws (W1); the Add a plant form still uses only the left 520 px (X4).
 
 **2026-12-11 update (D169, report `agent-reports/2026-12-11-owner-items.md`):** the 20-row
 comparison was done for the owner (all 20 match the sheet). By the owner's yes: SARR-000002
