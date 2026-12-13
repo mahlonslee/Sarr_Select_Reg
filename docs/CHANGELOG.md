@@ -3,6 +3,21 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-12 — Walk-through round 1, wave 2: sortable Plants list, thumbnails in lists (D175, D176)
+
+The last two batches of round 1 (`WALKTHROUGH_FIX_PLAN.md`), pull requests 6 and 7. No migration.
+
+- **Plants list (B5, D175).** The column headings sort the whole list (`?sort=`, server side):
+  a click sorts by the column, a second reverses it, earlier clicks break ties (up to three
+  columns), with an arrow and `aria-sort` on the main column and a line saying the order. At
+  phone width the sortable headings show as a line of links. The species and trait filters
+  stand on a second line, always visible; the "More filters" fold is gone. New:
+  `Core\SortOrder`, `SortColumn`, `SortDirection`, `templates/partials/sort-heading.php`.
+  Report `agent-reports/2026-12-12-walk-B5.md`.
+- **Thumbnails in lists (B6, D176).** Home's "Newest growouts" shows a thumbnail for each
+  Growout. The Crosses list and the Plants list show a small thumbnail beside each parent that
+  has a plant record with a photo. Report `agent-reports/2026-12-12-walk-B6.md`.
+
 ## 2026-12-12 — Walk-through round 1, wave 1: search, Home, cross pages, About (D171 to D174)
 
 The owner's first walk-through notes, planned in `WALKTHROUGH_FIX_PLAN.md` (the project's shared

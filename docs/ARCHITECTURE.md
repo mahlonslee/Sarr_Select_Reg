@@ -87,7 +87,7 @@ Split 4c did the same in `Collections`, `Crosses` and `Plants`:
 | `DirectionalCrossService` | Recording and editing a cross: duplicates, selfs, the parents' plant links. |
 | `ReciprocalLinkService` | Reciprocal links: made by the site inside the cross's own transaction (`linkMatchingReciprocal()`, `removeReciprocalLink()`), and by a Moderator by hand (`linkReciprocal()`, `unlinkReciprocal()`). |
 | `PlantRepository` | Plant rows and the plain lists of a plant's chain, offspring and name (`find()`, `for…()`, `offspringOf()`, `namePartsInUse()`...); `SELECT`, `FROM`, `OFFSPRING_IDS`. |
-| `PlantListRepository` | The Plants list (`/plants`): `page()` and `count()` with their one WHERE, `filter()`. |
+| `PlantListRepository` | The Plants list (`/plants`): `page()` and `count()` with their one WHERE, `filter()`, and `orderBy()`. |
 
 A helper class runs inside the transaction of the service that calls it; it never opens
 one for another service's action.
@@ -274,6 +274,16 @@ to the trait of its area, rather than creating services inside controllers.
   this parent's record". Its value is `Crosses\CrossParent`. The thumbnails of the rows in
   the Seed Crosses and Growouts tables are `PhotoReader::topOfSeedCrosses()` and
   `topOfGrowouts()`, beside `topOfDirectionalCrosses()`.
+- **A list sorted by its headings** (D175): the list's filter holds a `Core\SortOrder` (its
+  columns as `Core\SortColumn`s and a default order), read from and written to the `sort=`
+  address value. The repository maps each column name to its own SQL expression, never using
+  the address text, and ends the ORDER BY with the ID so pages do not shift.
+  `templates/partials/sort-heading.php` draws each sortable heading. The Plants list is the
+  one so far (`PlantListFilter::sortFrom()`, `PlantListRepository::orderBy()`).
+- **Parent thumbnails in the lists** (D176): `PhotoReader::mainOfParents()` reads the parents'
+  thumbnails of a whole list in one query, beside `mainOfPlants()`. `partials/list-parents`
+  draws "pod × pollen" with a small thumbnail (`.list-thumb--small`) in front of each linked
+  parent; `partials/list-thumb` takes `small` for it.
 - **Who a plant's offspring are** is one piece of SQL, `PlantRepository::OFFSPRING_IDS`
   (D136): the plants that have it linked as a parent on their own record, and the plants of
   a cross that has it linked. "Used as a parent" and the Family strip both read it
