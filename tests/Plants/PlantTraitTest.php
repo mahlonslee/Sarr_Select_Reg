@@ -309,9 +309,11 @@ final class PlantTraitTest extends ControllerTestCase
         $page = self::oneLine($this->send('GET', self::PAGE)->body());
         $header = substr($page, (int) strpos($page, 'class="card plant-header"'), 1500);
 
+        // The class pill leads the classification line under the name (D194); the trait pills follow the stage pill.
+        $this->assertTrue(str_contains($header, '<span class="class-pill">Pure Species</span>'));
         $this->assertTrue(str_contains(
             $header,
-            '<span class="class-pill">Pure Species</span> <span class="trait-pill">Lidless Het.</span> '
+            'Individual Plant Record</span> <span class="trait-pill">Lidless Het.</span> '
             . '<span class="trait-pill" title="WDwarf (Waccamaw Dwarf)"><span aria-hidden="true">WDwarf</span><span class="visually-hidden">WDwarf (Waccamaw Dwarf)</span></span> </p>'
         ));
         $this->assertSame(2, substr_count($page, 'class="trait-pill"'));

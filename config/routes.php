@@ -30,6 +30,7 @@ use SarrSelectReg\Growers\GrowerController;
 use SarrSelectReg\Pages\PageController;
 use SarrSelectReg\Photos\PhotoController;
 use SarrSelectReg\Photos\PhotoUploadController;
+use SarrSelectReg\Plants\ClassificationController;
 use SarrSelectReg\Plants\IcpsController;
 use SarrSelectReg\Plants\PlantActionController;
 use SarrSelectReg\Plants\PlantController;
@@ -106,6 +107,8 @@ return static function (Router $router): void {
     // /plants/new must come before /plants/{code}, or "new" would be read as an ID.
     // A plant is picked out of a Growout from that Growout's page.
     $router->get('/plants', [PlantController::class, 'index']);
+    // Browse by classification (D194): its own address, so the menu does not mark Plants as well.
+    $router->get('/classification', [ClassificationController::class, 'index']);
     $router->get('/plants/new', [PlantFormController::class, 'newForm']);
     $router->post('/plants/new', [PlantFormController::class, 'create']);
     $router->get('/plants/{code}', [PlantController::class, 'show']);

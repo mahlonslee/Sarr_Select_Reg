@@ -6,6 +6,8 @@ namespace SarrSelectReg\Core\Wiring;
 
 use SarrSelectReg\Pages\HomeReader;
 use SarrSelectReg\Pages\HomeRepository;
+use SarrSelectReg\Plants\ClassificationReader;
+use SarrSelectReg\Plants\ClassificationRepository;
 use SarrSelectReg\Plants\CultivarNameRule;
 use SarrSelectReg\Plants\IcpsService;
 use SarrSelectReg\Plants\ParentLinkService;
@@ -53,6 +55,16 @@ trait PlantWiring
     public function plantListRepository(): PlantListRepository
     {
         return new PlantListRepository($this->db());
+    }
+
+    /** Browse by classification (D194): the counts at each level of the hierarchy. */
+    public function classificationReader(): ClassificationReader
+    {
+        return new ClassificationReader(
+            new ClassificationRepository($this->db()),
+            $this->plantMakeupService(),
+            $this->plantTraitService()
+        );
     }
 
     public function plantFamily(): PlantFamily
