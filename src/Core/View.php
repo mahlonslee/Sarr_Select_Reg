@@ -110,6 +110,12 @@ final class View
         return $utc === null ? '—' : $this->localTime->date($utc);
     }
 
+    /** A stored UTC time as the month in the viewer's time zone, e.g. 'Dec 2026'. */
+    public function localMonth(?string $utc): string
+    {
+        return $utc === null ? '—' : $this->localTime->month($utc);
+    }
+
     /** A stored UTC time as date and time in the viewer's time zone, e.g. 'Dec 5, 2026, 10:30 AM PST'. */
     public function localDateTime(?string $utc): string
     {

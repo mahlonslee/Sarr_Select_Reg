@@ -318,6 +318,23 @@ final class HomePageTest extends ControllerTestCase
         $this->assertFalse(str_contains($section, 'class="show-more"'));
     }
 
+    public function testNewestGrowoutsIsOneBlockPerGrowoutOnAPhone(): void
+    {
+        // D187: the lists' phone layout (.list-blocks, D181), with the photo on the left.
+        $section = $this->between($this->send('GET', '/')->body(), '<h2>Newest growouts</h2>', '</section>');
+
+        $this->assertTrue(str_contains($section, '<table class="table list-blocks list-blocks--thumb home-growouts">'), 'One table, desktop and phone alike.');
+        $this->assertTrue(str_contains($section, '<td class="nowrap list-blocks__title"><a href="/growouts/GO-000001">GO-000001</a></td>'));
+        // The headings are hidden on a phone, so each cell names its column.
+        foreach (['Grower', 'Sown', 'Added'] as $label) {
+            $this->assertTrue(str_contains($section, 'data-label="' . $label . '"'), $label);
+        }
+
+        // None of its headings sorts, so on a phone none stands above the blocks.
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
+        $this->assertTrue((bool) preg_match('#@media \(max-width: 700px\) \{[^@]*\.table\.home-growouts thead \{\s*position: absolute;#', $css));
+    }
+
     // ---- Helpers
 
     /** The part of $page from $start to the first $end after it. */

@@ -269,7 +269,7 @@ final class GrowersListTest extends GrowersTestCase
         $this->db->run("UPDATE users SET growing_zone = 'USDA 7b', location = NULL, show_location = 1 WHERE id = ?", [$this->grower->id]);
         $body = $this->send('GET', '/growers')->body();
 
-        $this->assertTrue(str_contains($body, '<table class="table list-blocks">'));
+        $this->assertTrue(str_contains($body, '<table class="table table--sort-select list-blocks">'));
         $this->assertTrue((bool) preg_match('#<td class="list-blocks__title"><a href="/growers/\d+">Gus Grower</a></td>#', $body));
         $this->assertTrue(str_contains($body, '<td data-label="Growing zone">USDA 7b</td>'));
         // No location: the dash keeps the column in line, and the block leaves the line out.

@@ -1,7 +1,8 @@
 <?php
 /**
  * The crosses overview: Directional Crosses, newest first, a page at a time,
- * with a search box. Clicking a column heading sorts the whole list by it (D178).
+ * with a search box. Clicking a column heading sorts the whole list by it (D178);
+ * on a phone, where each cross is a block, a "Sort by" dropdown does (D187).
  *
  * @var \SarrSelectReg\Core\View $this
  * @var list<array{cross: \SarrSelectReg\Crosses\DirectionalCross, seed_crosses: int, growouts: int}> $rows  this page's crosses
@@ -93,9 +94,13 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
         <?= $this->partial('partials/sort-line', [
             'sort' => $sort, 'path' => '/crosses', 'query' => $searchQuery, 'defaultWords' => 'Newest first',
         ]) ?>
+        <?php // Shown on a phone only, where the column headings are hidden (site.css). ?>
+        <?= $this->partial('partials/sort-select', [
+            'sort' => $sort, 'path' => '/crosses', 'query' => $searchQuery, 'id' => 'crosses-sort',
+        ]) ?>
         <div class="table-scroll">
             <?php // .list-blocks: on a phone each cross is a block, as in the Plants list (D181). ?>
-            <table class="table list-blocks list-blocks--thumb">
+            <table class="table table--sort-select list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
                         <?php

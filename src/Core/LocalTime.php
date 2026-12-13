@@ -63,6 +63,15 @@ final class LocalTime
         return $this->toLocal($utc)->format('M j, Y');
     }
 
+    /**
+     * A stored UTC time as a local month for people to read, e.g. 'Dec 2026': for a
+     * column where the day would only take room, such as "Added" in the Plants list.
+     */
+    public function month(string $utc): string
+    {
+        return $this->toLocal($utc)->format('M Y');
+    }
+
     /** A stored UTC time as a local date and time for people to read, e.g. 'Dec 5, 2026, 10:30 AM PST'. */
     public function dateTime(string $utc): string
     {
