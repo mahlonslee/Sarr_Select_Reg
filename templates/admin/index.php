@@ -12,10 +12,21 @@
  * @var string|null              $lastBackup  when the newest backup was made (stored UTC time), or null
  * @var bool                     $lastBackupVerified
  * @var int                      $settingsChanged settings an Admin has changed from their default
+ * @var bool                     $adminContactUnset "How to reach an Admin" still has its default (R3-6)
  */
+use SarrSelectReg\Settings\Setting;
+
 ?>
 <?= $this->partial('partials/admin-nav') ?>
 <h1>Admin</h1>
+
+<?php if ($adminContactUnset): ?>
+    <?php // Until an Admin writes it, the Privacy page tells visitors only "Ask any Moderator or Admin". ?>
+    <p class="flash flash--warning" role="note">
+        The Privacy page does not yet say how to reach an Admin.
+        <a href="<?= $this->e($this->url('/admin/settings') . '#setting-' . Setting::AdminContact->number()) ?>">Write it under Settings, "How to reach an Admin"</a>.
+    </p>
+<?php endif; ?>
 
 <div class="card-grid">
     <section class="card">

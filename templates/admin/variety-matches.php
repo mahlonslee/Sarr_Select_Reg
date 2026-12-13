@@ -5,25 +5,27 @@
  * strikes each proposal; nothing is set without a tick. Then the names the
  * site could not read for certain, and the struck proposals.
  *
- * @var \SarrSelectReg\Core\View                          $this
- * @var list<\SarrSelectReg\Plants\VarietyMatchRow>       $proposals strongest first, then by plant
- * @var list<\SarrSelectReg\Plants\VarietyMatchRow>       $unclear   by plant
+ * The proposals are one form, in a group per strength. Each group shows its
+ * first rows, then "Show more" (R3-8), and ends with its own "Save these
+ * choices" button, so an Admin never scrolls the whole list to save. The
+ * button "Choose Set for every row shown" (js/choose-all.js) ticks Set on the
+ * group's rows; each row can still be changed before saving. On a phone each
+ * row is a block (.list-blocks, R3-10).
+ *
+ * @var \SarrSelectReg\Core\View $this
+ * @var int $proposalCount every proposal, in all groups
+ * @var list<array{strength: \SarrSelectReg\Plants\VarietyMatchStrength, rows: list<\SarrSelectReg\Plants\VarietyMatchRow>, more: \SarrSelectReg\Core\ShowMore}> $groups strongest first, each group's rows by plant
+ * @var array{path: string, query: array<string, scalar>} $moreLink what the "Show more" links start from (partials/show-more.php)
+ * @var list<\SarrSelectReg\Plants\VarietyMatchRow> $unclear by plant
  * @var list<array{key: string, plant_id: int, plant_code: string, plant_name: string, share: string, struck_by_name: string, struck_at: string}> $struck newest first
  */
 use SarrSelectReg\Core\Text;
-use SarrSelectReg\Plants\VarietyMatchRow;
 use SarrSelectReg\Plants\VarietyMatchService;
-use SarrSelectReg\Plants\VarietyMatchStrength;
 
-/** @var array<int, list<VarietyMatchRow>> $byStrength strength value => its proposals */
-$byStrength = [];
-foreach ($proposals as $row) {
-    $byStrength[$row->match()->strength->value][] = $row;
-}
-ksort($byStrength);
 $plantLink = fn (string $path, string $code, string $name): string =>
     '<a href="' . $this->e($this->url($path)) . '">' . $this->e($code) . '</a>'
     . ($name === '' ? '' : '<br><span class="small">' . $this->e($name) . '</span>');
+$choices = [VarietyMatchService::SET => 'Set', VarietyMatchService::STRIKE => 'Strike', '' => 'Leave for now'];
 ?>
 <?= $this->partial('partials/admin-nav') ?>
 <h1>Varieties from names</h1>
@@ -44,44 +46,60 @@ $plantLink = fn (string $path, string $code, string $name): string =>
 </section>
 
 <section class="card">
-    <h2>Proposals (<?= $this->e(Text::number(count($proposals))) ?>)</h2>
-    <?php if ($proposals === []): ?>
+    <h2>Proposals (<?= $this->e(Text::number($proposalCount)) ?>)</h2>
+    <?php if ($groups === []): ?>
         <p class="muted">No name names a variety that is not recorded yet.</p>
     <?php else: ?>
         <form method="post" action="<?= $this->e($this->url('/admin/variety-matches')) ?>" class="variety-matches">
             <?= $this->csrfField() ?>
-            <?php foreach ($byStrength as $strengthValue => $group): ?>
-                <h3><?= $this->e(VarietyMatchStrength::from($strengthValue)->label()) ?> (<?= $this->e(Text::number(count($group))) ?>)</h3>
-                <div class="table-scroll">
-                    <table class="table">
-                        <thead>
-                            <tr><th>Plant</th><th>Share now</th><th>Proposed</th><th>Read from</th><th>Your choice</th></tr>
-                        </thead>
-                        <tbody>
-                        <?php foreach ($group as $row): ?>
-                            <?php $key = $row->key(); $match = $row->match(); ?>
-                            <tr>
-                                <td><?= $plantLink($row->plantPath(), $row->plantCode(), $row->plantName) ?></td>
-                                <td><?= $this->e($row->share->label()) ?></td>
-                                <td><strong><?= $this->e($match->proposedName()) ?></strong></td>
-                                <td>"<?= $this->e($match->evidence) ?>"</td>
-                                <td class="variety-matches__choice">
-                                    <?php foreach ([VarietyMatchService::SET => 'Set', VarietyMatchService::STRIKE => 'Strike', '' => 'Leave for now'] as $value => $words): ?>
-                                        <label>
-                                            <input type="radio" name="choice[<?= $this->e($key) ?>]" value="<?= $this->e($value) ?>"
-                                                <?= $value === '' ? 'checked' : '' ?>>
-                                            <?= $this->e($words) ?><span class="visually-hidden"> <?= $this->e($match->proposedName() . ' for ' . $row->plantCode()) ?></span>
-                                        </label>
-                                    <?php endforeach; ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
+            <?php foreach ($groups as ['strength' => $strength, 'rows' => $rows, 'more' => $more]): ?>
+                <?php $section = $strength->sectionName(); ?>
+                <div class="variety-matches__group" data-choose-all-group>
+                    <h3 id="<?= $this->e($section) ?>"><?= $this->e($strength->label()) ?> (<?= $this->e(Text::number($more->total)) ?>)</h3>
+                    <?php // Shown by js/choose-all.js; without the script each row is ticked by hand. ?>
+                    <p hidden data-choose-all-show>
+                        <button type="button" class="btn btn--small btn--outline" data-choose-all="<?= $this->e(VarietyMatchService::SET) ?>">
+                            Choose Set for every row shown<span class="visually-hidden"> under "<?= $this->e($strength->label()) ?>"</span>
+                        </button>
+                    </p>
+                    <div class="table-scroll">
+                        <table class="table list-blocks">
+                            <thead>
+                                <tr><th>Plant</th><th>Share now</th><th>Proposed</th><th>Read from</th><th>Your choice</th></tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($rows as $row): ?>
+                                <?php $key = $row->key(); $match = $row->match(); ?>
+                                <tr>
+                                    <td class="list-blocks__title"><?= $plantLink($row->plantPath(), $row->plantCode(), $row->plantName) ?></td>
+                                    <td data-label="Share now"><?= $this->e($row->share->label()) ?></td>
+                                    <td data-label="Proposed"><strong><?= $this->e($match->proposedName()) ?></strong></td>
+                                    <td data-label="Read from">"<?= $this->e($match->evidence) ?>"</td>
+                                    <td class="variety-matches__choice">
+                                        <?php foreach ($choices as $value => $words): ?>
+                                            <label>
+                                                <input type="radio" name="choice[<?= $this->e($key) ?>]" value="<?= $this->e($value) ?>"
+                                                    <?= $value === '' ? 'checked' : '' ?>>
+                                                <?= $this->e($words) ?><span class="visually-hidden"> <?= $this->e($match->proposedName() . ' for ' . $row->plantCode()) ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="variety-matches__save">
+                        <button type="submit" class="btn">Save these choices</button>
+                        <?php if ($more->hasMore()): ?>
+                            <span class="muted small">Save before "Show more": it opens the page again without the choices.</span>
+                        <?php endif; ?>
+                    </p>
+                    <?= $this->partial('partials/show-more', ['more' => $more, 'moreLink' => $moreLink, 'what' => 'proposals, ' . lcfirst($strength->label())]) ?>
                 </div>
             <?php endforeach; ?>
-            <p><button type="submit" class="btn">Save these choices</button></p>
         </form>
+        <script src="<?= $this->e($this->asset('js/choose-all.js')) ?>" defer></script>
     <?php endif; ?>
 </section>
 
@@ -95,17 +113,17 @@ $plantLink = fn (string $path, string $code, string $name): string =>
             variety on the plant's own form, under Makeup, if it is known.
         </p>
         <div class="table-scroll">
-            <table class="table">
+            <table class="table list-blocks">
                 <thead>
                     <tr><th>Plant</th><th>Share now</th><th>Why not proposed</th><th>Read from</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($unclear as $row): ?>
                     <tr>
-                        <td><?= $plantLink($row->plantPath(), $row->plantCode(), $row->plantName) ?></td>
-                        <td><?= $this->e($row->share->label()) ?></td>
-                        <td><?= $this->e((string) $row->problem()) ?></td>
-                        <td><?= $this->e(implode(', ', array_map(static fn ($match): string => '"' . $match->evidence . '"', $row->matches))) ?></td>
+                        <td class="list-blocks__title"><?= $plantLink($row->plantPath(), $row->plantCode(), $row->plantName) ?></td>
+                        <td data-label="Share now"><?= $this->e($row->share->label()) ?></td>
+                        <td data-label="Why not proposed"><?= $this->e((string) $row->problem()) ?></td>
+                        <td data-label="Read from"><?= $this->e(implode(', ', array_map(static fn ($match): string => '"' . $match->evidence . '"', $row->matches))) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -120,16 +138,16 @@ $plantLink = fn (string $path, string $code, string $name): string =>
         <p class="muted">No proposal has been struck.</p>
     <?php else: ?>
         <div class="table-scroll">
-            <table class="table">
+            <table class="table list-blocks">
                 <thead>
                     <tr><th>Plant</th><th>Proposal struck</th><th>Struck by</th><th><span class="visually-hidden">Propose again</span></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($struck as $one): ?>
                     <tr>
-                        <td><?= $plantLink('/plants/' . $one['plant_code'], $one['plant_code'], $one['plant_name']) ?></td>
-                        <td><?= $this->e($one['share']) ?></td>
-                        <td><?= $this->e($one['struck_by_name']) ?>, <?= $this->e($this->localDate($one['struck_at'])) ?></td>
+                        <td class="list-blocks__title"><?= $plantLink('/plants/' . $one['plant_code'], $one['plant_code'], $one['plant_name']) ?></td>
+                        <td data-label="Proposal struck"><?= $this->e($one['share']) ?></td>
+                        <td data-label="Struck by"><?= $this->e($one['struck_by_name']) ?>, <?= $this->e($this->localDate($one['struck_at'])) ?></td>
                         <td>
                             <form method="post" action="<?= $this->e($this->url('/admin/variety-matches/unstrike')) ?>" class="inline-form">
                                 <?= $this->csrfField() ?>

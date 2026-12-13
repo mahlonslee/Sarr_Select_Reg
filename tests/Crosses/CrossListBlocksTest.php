@@ -20,7 +20,7 @@ final class CrossListBlocksTest extends ControllerTestCase
     {
         $body = $this->send('GET', '/crosses')->body();
 
-        $this->assertTrue(str_contains($body, '<table class="table table--sort-select list-blocks list-blocks--thumb">'), 'One table, desktop and phone alike.');
+        $this->assertTrue(str_contains($body, '<table class="table table--sort-select list-blocks list-blocks--thumb cross-list">'), 'One table, desktop and phone alike.');
         $this->assertSame(1, substr_count($body, '<thead>'), 'The headings are still there to be read out.');
         $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__title"><a href="/crosses/DC-000001">DC-000001</a></td>'));
         $this->assertTrue(str_contains($body, '<td class="list-blocks__count" data-label="Seed Crosses">1</td>'));

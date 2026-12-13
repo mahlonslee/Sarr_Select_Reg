@@ -102,8 +102,8 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
             'sort' => $sort, 'path' => '/crosses', 'query' => $searchQuery, 'id' => 'crosses-sort',
         ]) ?>
         <div class="table-scroll">
-            <?php // .list-blocks: on a phone each cross is a block, as in the Plants list (D181). ?>
-            <table class="table table--sort-select list-blocks list-blocks--thumb">
+            <?php // .list-blocks: on a phone each cross is a block, as in the Plants list (D181). .cross-list: on a tablet its lesser columns are left out (R3-19). ?>
+            <table class="table table--sort-select list-blocks list-blocks--thumb cross-list">
                 <thead>
                     <tr>
                         <?php

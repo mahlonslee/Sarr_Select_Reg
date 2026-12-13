@@ -168,17 +168,44 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertTrue(str_contains($errors['makeup.row.1.species'], 'Purpurea var. Venosa is in another row too'));
     }
 
-    public function testChangingAVarietyIsLoggedAsOneShareOffAndAnotherOn(): void
+    public function testChangingOnlyAVarietyIsLoggedAsOneRowUnderTheSpecies(): void
     {
         $this->save('', ['Purpurea' => '100']);
         $this->save('', ['Purpurea var. Venosa' => '100']);
+        $this->save('', ['Purpurea var. Montana' => '100']);
 
-        $logged = $this->db->fetchAll("SELECT field, old_value, new_value FROM change_log WHERE entity_type = 'plant' AND action = 'edit' ORDER BY id");
+        // R3-11: not "Purpurea share 100% → (empty)" and then "Purpurea var. Venosa share (empty) → 100%".
         $this->assertSame([
             ['field' => 'species_share:Purpurea', 'old_value' => null, 'new_value' => '100%'],
+            ['field' => 'species_share:Purpurea', 'old_value' => 'no variety', 'new_value' => 'var. Venosa'],
+            ['field' => 'species_share:Purpurea', 'old_value' => 'var. Venosa', 'new_value' => 'var. Montana'],
+        ], $this->loggedShares());
+        $this->assertSame('Purpurea var. Montana 100%', $this->app()->plantMakeupService()->of($this->plant->id)->line());
+    }
+
+    public function testAChangeOfSpeciesOrOfSizeStaysTwoRows(): void
+    {
+        $this->save('', ['Flava' => '100']);
+        $this->save('', ['Purpurea' => '100']);
+        $this->save('', ['Purpurea var. Venosa' => '50']);
+
+        $this->assertSame([
+            ['field' => 'species_share:Flava', 'old_value' => null, 'new_value' => '100%'],
+            ['field' => 'species_share:Flava', 'old_value' => '100%', 'new_value' => null],
+            ['field' => 'species_share:Purpurea', 'old_value' => null, 'new_value' => '100%'],
             ['field' => 'species_share:Purpurea', 'old_value' => '100%', 'new_value' => null],
-            ['field' => 'species_share:Purpurea var. Venosa', 'old_value' => null, 'new_value' => '100%'],
-        ], $logged);
+            ['field' => 'species_share:Purpurea var. Venosa', 'old_value' => null, 'new_value' => '50%'],
+        ], $this->loggedShares());
+    }
+
+    public function testTwoVarietiesOfASpeciesChangedAtOnceAreNotPairedByGuess(): void
+    {
+        $this->save('', ['Purpurea var. Venosa' => '50', 'Purpurea var. Montana' => '50']);
+        $this->save('', ['Purpurea var. Rosea' => '50', 'Purpurea' => '50']);
+
+        $logged = array_slice($this->loggedShares(), 2);
+        $this->assertSame(4, count($logged), 'Two off and two on: which became which is not known.');
+        $this->assertSame([], array_values(array_filter($logged, static fn (array $row): bool => $row['old_value'] !== null && $row['new_value'] !== null)));
     }
 
     public function testARetiredVarietyStaysOnPlantsThatHaveItAndIsNotOfferedToOthers(): void
@@ -592,6 +619,15 @@ final class PlantMakeupTest extends ControllerTestCase
     }
 
     // ---- Helpers --------------------------------------------------------------
+
+    /** @return list<array{field: string, old_value: ?string, new_value: ?string}> the makeup rows of the plant's history, oldest first */
+    private function loggedShares(): array
+    {
+        return $this->db->fetchAll(
+            "SELECT field, old_value, new_value FROM change_log
+             WHERE entity_type = 'plant' AND action = 'edit' AND field LIKE 'species_share:%' ORDER BY id"
+        );
+    }
 
     /**
      * Save a makeup on SARR-000001 as its grower, through PlantService, one row per share.

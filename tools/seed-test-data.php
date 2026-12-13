@@ -11,8 +11,17 @@ declare(strict_types=1);
  *     that are never shown or saved)
  *   - about 200 Directional Crosses, about 20 of them in reciprocal pairs (A x B and B x A)
  *   - about 600 Seed Crosses, about 1,500 Growouts and about 3,000 growout losses
+ *   - about 400 plants picked out of those Growouts, with their makeups (below)
  * Names are generic (species and "clone N"); no real people or nurseries. A fixed random
  * seed makes every run produce the same data.
+ *
+ * At both sizes the new plants get a makeup, so the classification pages have something to
+ * show (R3-21): a class (30% Pure Species, 30% Primary Hybrid, 25% Complex Hybrid, 15% none),
+ * species shares that fit it, a variety on about half the shares of a pure species and a
+ * quarter of a hybrid's (only for species with varieties), a shown or carried trait on about
+ * 12% of the plants (only a trait that occurs in one of the plant's species, trait_species),
+ * and about 3% names that name a variety the makeup does not record yet ("Flava Rubricorpora
+ * 12"), for Admin > Varieties from names to propose.
  *
  * It only runs on the test copy and refuses (exit code 1) otherwise. It never opens the real
  * database. Running it again on the same copy adds nothing: it stops when the crosses already exist.
@@ -32,7 +41,8 @@ declare(strict_types=1);
  *                  holders, reports and photos, one member (test-grower-a) with a very large
  *                  collection, one big Growout and one big copy (that member's record of one
  *                  plant, with 30 reports and 60 photos). The photo rows share 64 small real JPEGs,
- *                  hard-linked under each row's own file name in the copy's photo folder.
+ *                  hard-linked under each row's own file name in the copy's photo folder. The
+ *                  10,000 plants get their makeups too, written with SQL as the rest.
  *
  * When the test copy is "beside" the real site rather than "on", set SARRREG_TEST_SITE=1 first
  * (PowerShell: $env:SARRREG_TEST_SITE = '1'); without it the tool sees the real database and refuses.
@@ -49,8 +59,18 @@ use SarrSelectReg\Crosses\DuplicateCrossException;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Crosses\ParentName;
 use SarrSelectReg\Crosses\SeedCross;
+use SarrSelectReg\Plants\HybridClass;
+use SarrSelectReg\Plants\PlantMakeup;
+use SarrSelectReg\Plants\PlantMakeupRepository;
 use SarrSelectReg\Plants\PlantName;
+use SarrSelectReg\Plants\PlantTrait;
+use SarrSelectReg\Plants\PlantTraitRepository;
+use SarrSelectReg\Plants\PlantTraits;
+use SarrSelectReg\Plants\Species;
+use SarrSelectReg\Plants\SpeciesShare;
 use SarrSelectReg\Plants\Stage;
+use SarrSelectReg\Plants\TraitState;
+use SarrSelectReg\Plants\Variety;
 use SarrSelectReg\Users\Role;
 use SarrSelectReg\Users\TemporaryPassword;
 use SarrSelectReg\Users\User;
@@ -68,6 +88,18 @@ const RECIPROCAL_PAIR_COUNT = 20;    // included in the 200
 const SEED_CROSS_COUNT = 600;
 const GROWOUT_COUNT = 1500;
 const MAX_LOSS_ENTRIES_PER_GROWOUT = 4;  // 0 to 4 entries: about 2 on average, so about 3,000 in all
+const PLANT_COUNT = 400;                 // picked out of the Growouts, each with a makeup
+
+/** The makeups of the new plants, at both sizes (R3-21), in percent of the plants. */
+const PURE_SPECIES_PERCENT = 30;
+const PRIMARY_HYBRID_PERCENT = 30;
+const COMPLEX_HYBRID_PERCENT = 25;         // the other 15% have no class and no shares
+const PURE_VARIETY_PERCENT = 50;           // a pure species' share with a variety, when it can have one
+const HYBRID_VARIETY_PERCENT = 25;         // the same for each of a hybrid's shares
+const TRAIT_PERCENT = 12;                  // plants with a trait shown or carried
+const VARIETY_NAME_PERCENT = 3;            // plants whose name names a variety the makeup has not
+/** How a Complex Hybrid's shares may be split. */
+const COMPLEX_SPLITS = [[50, 25, 25], [25, 25, 25, 25], [50, 25, 12.5, 12.5], [75, 12.5, 12.5], [37.5, 37.5, 25]];
 
 /** The "--size=large" volumes (see the top of this file). */
 const LARGE_USER_COUNT = 300;
@@ -180,9 +212,10 @@ function seed(string $projectRoot, string $size): int
     [$seedCrosses, $skipped['seed crosses (rule clash)']] = seedSeedCrosses($app, $users, $crosses);
     [$growouts, $skipped['growouts (rule clash)']] = seedGrowouts($app, $users, $seedCrosses);
     [$losses, $skipped['losses (rule clash)']] = seedLosses($app, $growouts);
+    [$plants, $skipped['plants (rule clash)']] = seedPlants($app, $growouts);
 
     $seconds = (hrtime(true) - $started) / 1e9;
-    printSummary(count($crosses), $seedCrosses, $growouts, $losses, $skipped, $seconds);
+    printSummary(count($crosses), $seedCrosses, $growouts, $losses, $plants, $skipped, $seconds);
 
     return 0;
 }
@@ -486,18 +519,146 @@ function progress(string $what, int $done, int $total): void
  * @param list<array{growout: Growout}> $growouts
  * @param array<string, int>            $skipped
  */
-function printSummary(int $directional, array $seedCrosses, array $growouts, int $losses, array $skipped, float $seconds): void
+function printSummary(int $directional, array $seedCrosses, array $growouts, int $losses, int $plants, array $skipped, float $seconds): void
 {
     echo PHP_EOL . 'Created on the test copy:' . PHP_EOL;
     echo sprintf('  %5d Directional Crosses', $directional) . PHP_EOL;
     echo sprintf('  %5d Seed Crosses', count($seedCrosses)) . PHP_EOL;
     echo sprintf('  %5d Growouts', count($growouts)) . PHP_EOL;
     echo sprintf('  %5d growout losses', $losses) . PHP_EOL;
+    echo sprintf('  %5d plants, with makeups', $plants) . PHP_EOL;
     echo 'Skipped:' . PHP_EOL;
     foreach ($skipped as $what => $count) {
         echo sprintf('  %5d %s', $count, $what) . PHP_EOL;
     }
     echo sprintf('Took %.1f seconds.', $seconds) . PHP_EOL;
+}
+
+/**
+ * Pick PLANT_COUNT plants out of random Growouts, each by the member who added the Growout, and
+ * give each its makeup and traits through the services, so they are in the plants' histories.
+ * A Growout with no room left is skipped and counted.
+ *
+ * @param list<array{growout: Growout, actor: User, sown: DateTimeImmutable}> $growouts
+ * @return array{0: int, 1: int} [plants made, plants skipped]
+ */
+function seedPlants(App $app, array $growouts): array
+{
+    $made = 0;
+    $skipped = 0;
+    $lists = classificationLists($app);
+    for ($i = 1; $i <= PLANT_COUNT; $i++) {
+        $source = pick($growouts);
+        $plan = plannedMakeup($lists);
+        $name = varietyName($plan['makeup'], $lists['varieties'], $i) ?? (chance(40) ? 'Seedling ' . $i : '');
+
+        try {
+            $plant = $app->plantService()->pickOut($source['actor'], $source['growout']->id, [
+                'name'        => $name,
+                'picked_date' => formDate(capped($source['sown']->modify('+' . mt_rand(180, 1500) . ' days'))),
+            ], []);
+            $app->plantMakeupService()->save($source['actor'], $plant->id, $plan['makeup']);
+            $app->plantTraitService()->save($source['actor'], $plant->id, $plan['traits']);
+            $made++;
+        } catch (ValidationException) {
+            $skipped++;
+        }
+        progress('Plants', $i, PLANT_COUNT);
+    }
+
+    return [$made, $skipped];
+}
+
+/**
+ * The lists a makeup is chosen from: the species and varieties in use, and the traits in use.
+ *
+ * @return array{species: list<Species>, varieties: array<int, list<Variety>>, traits: list<PlantTrait>}
+ */
+function classificationLists(App $app): array
+{
+    $makeups = new PlantMakeupRepository($app->db());
+    $species = array_values(array_filter($makeups->species(), static fn (Species $one): bool => $one->isActive));
+    $varieties = [];
+    foreach ($makeups->varieties() as $variety) {
+        if ($variety->isActive) {
+            $varieties[$variety->speciesId][] = $variety;
+        }
+    }
+    $traits = array_values(array_filter((new PlantTraitRepository($app->db()))->traits(), static fn (PlantTrait $trait): bool => $trait->isActive));
+
+    return ['species' => $species, 'varieties' => $varieties, 'traits' => $traits];
+}
+
+/**
+ * A random makeup and traits for one plant, in the shares of the top of this file. Every share's
+ * variety belongs to its species, and a trait is one that occurs in a species of the makeup.
+ *
+ * @param array{species: list<Species>, varieties: array<int, list<Variety>>, traits: list<PlantTrait>} $lists
+ * @return array{makeup: PlantMakeup, traits: PlantTraits}
+ */
+function plannedMakeup(array $lists): array
+{
+    $roll = mt_rand(1, 100);
+    [$class, $split, $varietyPercent] = match (true) {
+        $roll <= PURE_SPECIES_PERCENT => [HybridClass::PureSpecies, [100], PURE_VARIETY_PERCENT],
+        $roll <= PURE_SPECIES_PERCENT + PRIMARY_HYBRID_PERCENT => [HybridClass::SimpleHybrid, [50, 50], HYBRID_VARIETY_PERCENT],
+        $roll <= PURE_SPECIES_PERCENT + PRIMARY_HYBRID_PERCENT + COMPLEX_HYBRID_PERCENT => [HybridClass::ComplexHybrid, pick(COMPLEX_SPLITS), HYBRID_VARIETY_PERCENT],
+        default => [null, [], 0],
+    };
+
+    $species = $lists['species'];
+    shuffle($species);
+    $shares = [];
+    foreach ($split as $index => $percent) {
+        $one = $species[$index];
+        $ofSpecies = $lists['varieties'][$one->id] ?? [];
+        $variety = $ofSpecies !== [] && chance($varietyPercent) ? pick($ofSpecies) : null;
+        $shares[] = new SpeciesShare($one, (float) $percent, $variety);
+    }
+
+    $states = [];
+    if ($shares !== [] && chance(TRAIT_PERCENT)) {
+        $speciesIds = array_map(static fn (SpeciesShare $share): int => $share->species->id, $shares);
+        $fitting = array_values(array_filter($lists['traits'], static fn (PlantTrait $trait): bool => $trait->appliesTo($speciesIds)));
+        if ($fitting !== []) {
+            $states[pick($fitting)->id] = chance(60) ? TraitState::Shows : TraitState::Carrier;
+        }
+    }
+
+    return ['makeup' => new PlantMakeup($class, $shares), 'traits' => new PlantTraits($lists['traits'], $states)];
+}
+
+/**
+ * For about VARIETY_NAME_PERCENT of the plants with a share that has no variety but could:
+ * a name that names one of its species' varieties, in one of the ways growers write it
+ * ("Flava Rubricorpora 12", "Flava var. Rubricorpora 12", "var. Rubricorpora 12"). Null for
+ * the rest. A variety named like its species (Flava var. Flava) is left out: its name would
+ * need the word twice to be read (D195).
+ *
+ * @param array<int, list<Variety>> $varieties species id => its varieties in use
+ */
+function varietyName(PlantMakeup $makeup, array $varieties, int $number): ?string
+{
+    if (!chance(VARIETY_NAME_PERCENT)) {
+        return null;
+    }
+    $open = array_values(array_filter(
+        $makeup->shares,
+        static fn (SpeciesShare $share): bool => $share->variety === null && isset($varieties[$share->species->id])
+    ));
+    if ($open === []) {
+        return null;
+    }
+    $share = pick($open);
+    $named = array_values(array_filter(
+        $varieties[$share->species->id],
+        static fn (Variety $variety): bool => $variety->name !== $share->species->name
+    ));
+    if ($named === []) {
+        return null;
+    }
+
+    return sprintf(pick(['%1$s %2$s %3$d', '%1$s var. %2$s %3$d', 'var. %2$s %3$d']), $share->species->name, pick($named)->name, $number);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -541,10 +702,13 @@ function seedLarge(App $app, string $photoFolder, int $started): int
     largeLosses($db, $users, $growouts);
     $photos = largePhotos($db, $users, $copies, $reports, $growouts, $popular, $collector, $photoFolder);
     largeVotes($db, $users, $plantIds, $popular, $photos);
+    // Last, so the records above stay the same as before makeups were added.
+    largeMakeups($app, $plantIds);
 
     echo PHP_EOL . 'Rows now in the test copy:' . PHP_EOL;
     foreach (['users', 'directional_crosses', 'seed_crosses', 'growouts', 'growout_losses', 'plants', 'plant_stage_history',
-        'grower_copies', 'grower_copy_clones', 'reports', 'photos', 'photo_votes', 'plant_votes'] as $table) {
+        'grower_copies', 'grower_copy_clones', 'reports', 'photos', 'photo_votes', 'plant_votes',
+        'plant_species_shares', 'plant_traits'] as $table) {
         echo sprintf('  %6d %s', (int) $db->fetchValue('SELECT COUNT(*) FROM ' . $table), $table) . PHP_EOL;
     }
     echo 'Popular plants: ' . implode(', ', array_map(static fn (int $id): string => 'SARR-' . sprintf('%06d', $id), $popular)) . PHP_EOL;
@@ -765,6 +929,56 @@ function largePlants(\SarrSelectReg\Core\Database $db, array $users, array $grow
     echo '  Plants: ' . count($ids) . PHP_EOL;
 
     return $ids;
+}
+
+/**
+ * The plants' makeups and traits (R3-21), chosen as at the normal size (plannedMakeup()) and
+ * written with SQL. About VARIETY_NAME_PERCENT of the plants without a clone name are renamed
+ * so that their name names a variety (varietyName()); a plant with a clone name keeps its own.
+ *
+ * @param list<int> $plantIds
+ */
+function largeMakeups(App $app, array $plantIds): void
+{
+    $db = $app->db();
+    $lists = classificationLists($app);
+    $plants = [];
+    foreach ($db->fetchAll('SELECT id, stage, clone_name FROM plants') as $row) {
+        $plants[(int) $row['id']] = $row;
+    }
+    $counts = ['classes' => 0, 'shares' => 0, 'traits' => 0, 'names' => 0];
+    $db->transaction(static function ($db) use ($plantIds, $plants, $lists, &$counts): void {
+        foreach ($plantIds as $id) {
+            $plan = plannedMakeup($lists);
+            $makeup = $plan['makeup'];
+            if ($makeup->class !== null) {
+                $db->run('UPDATE plants SET hybrid_class = ? WHERE id = ?', [$makeup->class->value, $id]);
+                $counts['classes']++;
+            }
+            foreach ($makeup->shares as $share) {
+                $db->insert('plant_species_shares', [
+                    'plant_id' => $id, 'species_item_id' => $share->species->id,
+                    'variety_item_id' => $share->variety?->id, 'percent' => $share->percent,
+                ]);
+                $counts['shares']++;
+            }
+            foreach ($plan['traits']->states as $traitId => $state) {
+                $db->insert('plant_traits', ['plant_id' => $id, 'trait_item_id' => $traitId, 'state' => $state->value]);
+                $counts['traits']++;
+            }
+            $plain = varietyName($makeup, $lists['varieties'], $id);
+            if ($plain !== null && $plants[$id]['clone_name'] === null) {
+                $db->run('UPDATE plants SET name = ?, name_key = ? WHERE id = ?', [
+                    PlantName::forStage($plain, null, Stage::from((string) $plants[$id]['stage'])), PlantName::key($plain), $id,
+                ]);
+                $counts['names']++;
+            }
+        }
+    });
+    echo sprintf(
+        '  Makeups: %d classes, %d species shares, %d traits, %d names that name a variety',
+        $counts['classes'], $counts['shares'], $counts['traits'], $counts['names']
+    ) . PHP_EOL;
 }
 
 /**

@@ -21,6 +21,20 @@ enum VarietyMatchStrength: int
     /** The variety's word alone somewhere in the name: "Cuprea Gold". */
     case WordAlone = 3;
 
+    /**
+     * The group's name on the Admin page: the id of its heading and its value
+     * in the address when more of its rows are shown (Core\ShowMore,
+     * "?with_species=2"). Never changed, so a saved link keeps working.
+     */
+    public function sectionName(): string
+    {
+        return match ($this) {
+            self::WithSpecies => 'with_species',
+            self::AfterMarker => 'after_marker',
+            self::WordAlone   => 'word_alone',
+        };
+    }
+
     /** The words shown on the Admin page and by the tool. */
     public function label(): string
     {
