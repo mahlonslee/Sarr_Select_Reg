@@ -24,9 +24,9 @@
  * @var bool                                           $seesPrivate the viewer is this grower, a Moderator or an Admin
  */
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/growers')) ?>">Growers</a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Growers', 'path' => '/growers'],
+]]) ?>
 <h1><?= $this->e($grower->displayName) ?></h1>
 
 <section class="card">

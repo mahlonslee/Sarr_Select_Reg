@@ -16,13 +16,13 @@
  */
 $action = $cross === null ? '/crosses/new' : $cross->path() . '/edit';
 $cancel = $cross === null ? '/crosses' : $cross->path();
+
+$crumbs = [['label' => 'Crosses', 'path' => '/crosses']];
+if ($cross !== null) {
+    $crumbs[] = ['label' => $cross->code(), 'path' => $cross->path()];
+}
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-    <?php if ($cross !== null): ?>
-        <a href="<?= $this->e($this->url($cross->path())) ?>"><?= $this->e($cross->code()) ?></a> ›
-    <?php endif; ?>
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 <h1><?= $cross === null ? 'Record a Directional Cross' : 'Edit ' . $this->e($cross->code()) ?></h1>
 <?= $this->partial('partials/correction-banner', ['suggestion' => $correction ?? null]) ?>
 

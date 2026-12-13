@@ -25,9 +25,9 @@
  * @var array{0: \SarrSelectReg\Crosses\CrossParent, 1: \SarrSelectReg\Crosses\CrossParent} $parents the pod and pollen parent (CrossParentReader::of())
  */
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Crosses', 'path' => '/crosses'],
+]]) ?>
 <div class="card__header">
     <h1><?= $this->e($cross->code()) ?></h1>
     <?php if ($canEdit): ?>

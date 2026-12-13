@@ -12,7 +12,9 @@ $fieldUrl = fn (int $id, string $action = ''): string => $this->url('/admin/fiel
 $lastIndex = count($fields) - 1;
 ?>
 <?= $this->partial('partials/admin-nav') ?>
-<p class="breadcrumb"><a href="<?= $this->e($this->url('/admin/fields')) ?>">Fields</a> ›</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Fields', 'path' => '/admin/fields'],
+]]) ?>
 <h1><?= $this->e($type->label()) ?> fields</h1>
 <p class="muted"><?= $this->e($type->description()) ?></p>
 

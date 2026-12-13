@@ -29,10 +29,10 @@ use SarrSelectReg\Collections\GrowerCopyDetails;
 
 $notRecorded = '<span class="muted">Not recorded</span>';
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-    <a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Plants', 'path' => '/plants'],
+    ['label' => $plant->code(), 'path' => $plant->path()],
+]]) ?>
 <div class="card__header">
     <h1>
         <?= $this->e($plant->code()) ?><?= $plant->name !== null ? ' · ' . $this->e($plant->name) : '' ?>

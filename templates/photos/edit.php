@@ -11,10 +11,10 @@
  * @var bool                          $needsReason  true for a Moderator or Admin on someone else's photo (D61)
  */
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url($photo->parentPath())) ?>">Back to the record</a> ›
-    <a href="<?= $this->e($this->url($photo->viewPath())) ?>">The photo’s page</a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Back to the record', 'path' => $photo->parentPath()],
+    ['label' => 'The photo’s page', 'path' => $photo->viewPath()],
+]]) ?>
 <h1>Photo details</h1>
 
 <section class="card">

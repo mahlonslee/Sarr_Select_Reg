@@ -12,9 +12,9 @@
  * @var list<array<string, mixed>>  $photos       its photos, for Moderators and Admins; empty for anyone else (D71)
  */
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Plants', 'path' => '/plants'],
+]]) ?>
 <h1><?= $this->e($plant->code()) ?></h1>
 
 <section class="card">

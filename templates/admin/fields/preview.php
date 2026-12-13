@@ -13,10 +13,10 @@
  */
 ?>
 <?= $this->partial('partials/admin-nav') ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/admin/fields')) ?>">Fields</a> ›
-    <a href="<?= $this->e($this->url('/admin/fields/' . $type->slug())) ?>"><?= $this->e($type->label()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Fields', 'path' => '/admin/fields'],
+    ['label' => $type->label(), 'path' => '/admin/fields/' . $type->slug()],
+]]) ?>
 <h1><?= $this->e($type->label()) ?> form preview</h1>
 <p class="muted">
     The custom fields as growers will see them (the built-in fields will sit above them on the real form).

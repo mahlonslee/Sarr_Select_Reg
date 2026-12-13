@@ -18,9 +18,9 @@
  */
 $megabytes = (int) ($maxBytes / 1024 / 1024);
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url($backPath)) ?>"><?= $this->e($about) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => $about, 'path' => $backPath],
+]]) ?>
 <h1>Add photos</h1>
 
 <section class="card">

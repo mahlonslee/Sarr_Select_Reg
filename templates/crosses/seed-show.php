@@ -23,10 +23,10 @@
  * @var array{canSuggest: bool, open: list<\SarrSelectReg\Corrections\CorrectionSuggestion>, seesAll: bool} $correctionLink CorrectionReader::linkFor()
  */
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-    <a href="<?= $this->e($this->url($directionalCross->path())) ?>"><?= $this->e($directionalCross->code()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Crosses', 'path' => '/crosses'],
+    ['label' => $directionalCross->code(), 'path' => $directionalCross->path()],
+]]) ?>
 <div class="card__header">
     <h1><?= $this->e($seedCross->code()) ?></h1>
     <?php if ($canEdit): ?>

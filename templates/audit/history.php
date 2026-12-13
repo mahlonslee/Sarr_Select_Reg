@@ -12,15 +12,16 @@
  * @var string                                         $historyPath this page's address
  * @var bool                                           $canBrowse   may open the whole change log (Admins)
  */
+
+$crumbs = [];
+if ($canBrowse) {
+    $crumbs[] = ['label' => 'Change log', 'path' => '/admin/change-log'];
+}
+if ($recordPath !== null) {
+    $crumbs[] = ['label' => $recordName, 'path' => $recordPath];
+}
 ?>
-<p class="breadcrumb">
-    <?php if ($canBrowse): ?>
-        <a href="<?= $this->e($this->url('/admin/change-log')) ?>">Change log</a> ›
-    <?php endif; ?>
-    <?php if ($recordPath !== null): ?>
-        <a href="<?= $this->e($this->url($recordPath)) ?>"><?= $this->e($recordName) ?></a> ›
-    <?php endif; ?>
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 <h1>History of <?= $this->e($recordName) ?></h1>
 <p class="muted">
     <?= $this->e($kindLabel) ?>. Every recorded change to this record, newest first. Times are in your time zone.
