@@ -16,7 +16,8 @@ use SarrSelectReg\Core\ShowMore;
  * The Growers pages, open to everyone (DECISIONS D149 choice 7).
  *
  *   /growers            the list of members with something public under their
- *                       name, a page at a time, with a search by name
+ *                       name, a page at a time, with a search by name, sorted
+ *                       by clicking its column headings (D178)
  *   /growers/<number>   one listed member's own page: what they show of
  *                       themselves, and the public things under their name
  *
@@ -28,12 +29,15 @@ final class GrowerController extends Controller
     public function index(Request $request, array $params): Response
     {
         $search = trim($request->query('q'));
-        $found = $this->app->growerReader()->listed($search, Pagination::pageFrom($request->query('page')));
+        // The order chosen by clicking the column headings (D178); by name without one.
+        $sort = GrowerListOrder::from($request->query('sort'));
+        $found = $this->app->growerReader()->listed($search, Pagination::pageFrom($request->query('page')), $sort);
 
         return $this->render('growers/index', [
             'growers'    => $found['rows'],
             'pagination' => $found['pagination'],
             'query'      => $search,
+            'sort'       => $sort,
         ], 'Growers', 200, PageMeta::open(
             'The growers who share crosses, plants, grow reports and photos of Sarracenia on the registry.'
         ));

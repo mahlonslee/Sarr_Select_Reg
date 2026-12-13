@@ -7,6 +7,8 @@ namespace SarrSelectReg\Crosses;
 use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\RecordIdSearch;
+use SarrSelectReg\Core\SortDirection;
+use SarrSelectReg\Core\SortOrder;
 
 /**
  * SQL for directional_crosses. Returns DirectionalCross objects; contains no rules.
@@ -99,24 +101,32 @@ final class DirectionalCrossRepository
     }
 
     /**
-     * One page of crosses for the /crosses overview, newest first, each with how many
-     * Seed Crosses and Growouts it has. With a search text, only crosses whose
+     * One page of crosses for the /crosses overview, each with how many Seed Crosses
+     * and Growouts it has, in the order $sort gives (overviewOrderBy(); newest first
+     * when null). With a search text, only crosses whose
      * "pod × pollen" key contains it (pass a ParentName::key(), so case, spaces and
      * "x"/"×" do not matter). With a pod and pollen part as well, a cross also matches
      * when its pod parent contains the first and its pollen parent the second
      * ("flava" and "purpurea"). The pollen side of a self is searched as "self".
-     * With an ID search, a cross whose code contains its digits matches too, and the
-     * cross whose number they are comes first (D171).
+     * With an ID search, a cross whose code contains its digits matches too, and in
+     * the default order the cross whose number they are comes first (D171).
      *
      * @param array{0: string, 1: string}|null $podAndPollen keys to find in each parent
      * @param int $limit  how many crosses to return
      * @param int $offset how many to skip first (see Core\Pagination::offset())
+     * @param SortOrder|null $sort the order (CrossListOrder::from()); null for newest first
      * @return list<array{cross: DirectionalCross, seed_crosses: int, growouts: int}>
      */
-    public function overview(?string $nameKeyContains, ?array $podAndPollen, int $limit, int $offset, ?RecordIdSearch $idSearch = null): array
-    {
+    public function overview(
+        ?string $nameKeyContains,
+        ?array $podAndPollen,
+        int $limit,
+        int $offset,
+        ?RecordIdSearch $idSearch = null,
+        ?SortOrder $sort = null
+    ): array {
         [$where, $params] = self::overviewFilter($nameKeyContains, $podAndPollen, $idSearch);
-        [$exactFirst, $exactParams] = self::exactFirst($idSearch);
+        [$orderBy, $orderParams] = self::overviewOrderBy($sort ?? CrossListOrder::from(''), $idSearch);
         $sql = 'SELECT dc.*, cu.display_name AS created_by_name, uu.display_name AS updated_by_name,
                 (SELECT COUNT(*) FROM seed_crosses sc WHERE sc.directional_cross_id = dc.id) AS seed_cross_count,
                 (SELECT COUNT(*) FROM growouts g JOIN seed_crosses sc ON sc.id = g.seed_cross_id
@@ -124,7 +134,7 @@ final class DirectionalCrossRepository
             FROM directional_crosses dc
             JOIN users cu ON cu.id = dc.created_by
             LEFT JOIN users uu ON uu.id = dc.updated_by'
-            . $where . ' ORDER BY ' . $exactFirst . 'dc.id DESC LIMIT ? OFFSET ?';
+            . $where . $orderBy . ' LIMIT ? OFFSET ?';
 
         return array_map(
             static fn (array $row): array => [
@@ -132,7 +142,7 @@ final class DirectionalCrossRepository
                 'seed_crosses' => (int) $row['seed_cross_count'],
                 'growouts'     => (int) $row['growout_count'],
             ],
-            $this->db->fetchAll($sql, [...$params, ...$exactParams, $limit, $offset])
+            $this->db->fetchAll($sql, [...$params, ...$orderParams, $limit, $offset])
         );
     }
 
@@ -179,16 +189,68 @@ final class DirectionalCrossRepository
     }
 
     /**
-     * The start of an ORDER BY that puts the cross an ID search names first
-     * ('' and no values when there is none).
+     * The ORDER BY part of overview(), built from the sort order (D178, as the
+     * Plants list's, D175). Each column the list can be sorted by
+     * (CrossListOrder::from()) has its expression here, so only these fixed
+     * texts reach the SQL, never a value from the address. The cross's ID
+     * comes last, newest first, so crosses that tie keep one order from page
+     * to page.
      *
-     * @return array{0: string, 1: list<int>}
+     *   id            the cross's number.
+     *   parents       pod parent, then pollen parent, in compared form
+     *                 (ParentName::key()); the pollen side of a self is "self".
+     *   seed_crosses  how many Seed Crosses it has.
+     *   growouts      how many Growouts its Seed Crosses have.
+     *   added_by      the name of who added it, case not mattering.
+     *   added         when it was added.
+     *
+     * In the default order (newest first), after an ID search the cross whose
+     * number it names comes first (D171). A sort the visitor chose is kept as
+     * chosen.
+     *
+     * @return array{0: string, 1: list<int>} SQL and its values
      */
-    private static function exactFirst(?RecordIdSearch $idSearch): array
+    private static function overviewOrderBy(SortOrder $sort, ?RecordIdSearch $idSearch): array
     {
-        $id = $idSearch !== null && $idSearch->covers(DirectionalCross::CODE_PREFIX) ? $idSearch->exactId() : null;
+        $terms = [];
+        $params = [];
 
-        return $id === null ? ['', []] : ['dc.id = ? DESC, ', [$id]];
+        $exactId = $sort->isDefault() && $idSearch !== null && $idSearch->covers(DirectionalCross::CODE_PREFIX)
+            ? $idSearch->exactId()
+            : null;
+        if ($exactId !== null) {
+            $terms[] = 'dc.id = ? DESC';
+            $params[] = $exactId;
+        }
+
+        foreach ($sort->columns() as $name => $direction) {
+            foreach (self::overviewSortExpressions($name) as $expression) {
+                $terms[] = $expression . ' ' . $direction->sql();
+            }
+        }
+        if ($sort->directionOf('id') === null) {
+            $terms[] = 'dc.id ' . SortDirection::Descending->sql();
+        }
+
+        return [' ORDER BY ' . implode(', ', $terms), $params];
+    }
+
+    /**
+     * The SQL a sort column of the overview sorts by (see overviewOrderBy()).
+     * The two counts are the overview's own result columns.
+     *
+     * @return list<string>
+     */
+    private static function overviewSortExpressions(string $name): array
+    {
+        return match ($name) {
+            'id'           => ['dc.id'],
+            'parents'      => ['dc.pod_parent_key', self::POLLEN_SEARCH_KEY],
+            'seed_crosses' => ['seed_cross_count'],
+            'growouts'     => ['growout_count'],
+            'added_by'     => ['cu.display_name COLLATE NOCASE'],
+            'added'        => ['dc.created_at'],
+        };
     }
 
     /** A LIKE pattern for "contains this text", with LIKE's own wildcards escaped. */
