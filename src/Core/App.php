@@ -75,12 +75,58 @@ final class App
         $this->session = $session;
     }
 
-    /** Handle the current web request and send the result to the browser. */
+    /**
+     * Handle the current web request and send the result to the browser.
+     *
+     * The request settings are checked first, and a visitor on plain http is
+     * sent on to https when that is switched on, before anything else is done.
+     */
     public function run(): void
     {
+        $this->assertRequestSettingsAreUsable();
+
         $connection = $this->connection();
-        $request = Request::fromGlobals($this->baseUrl(), $connection->address());
-        $this->handle($request)->send($connection->isSecure());
+        $response = HttpsRedirect::fromConfig($this->config)
+            ->responseFor($connection->isSecure(), (string) ($_SERVER['REQUEST_URI'] ?? '/'))
+            ?? $this->handle(Request::fromGlobals($this->baseUrl(), $connection->address()));
+
+        $response->send($connection->isSecure());
+    }
+
+    /**
+     * Everything wrong with the settings that decide how a web request is
+     * read: the trusted proxies and the redirect to https (D179). An empty
+     * list when the site may serve pages.
+     *
+     * These are checked here, at the start of each web request, and not with
+     * the safety checks in bootstrap.php (Core\Environment), because only web
+     * requests use them; the command-line tools are not stopped by them.
+     *
+     * @return list<string>
+     */
+    public function requestSettingProblems(): array
+    {
+        return array_merge(
+            ClientConnection::settingProblems($this->config),
+            HttpsRedirect::settingProblems($this->config)
+        );
+    }
+
+    /**
+     * Refuse to serve any page while requestSettingProblems() finds anything.
+     * Like Environment::assertSafeToStart(), the message is logged and the
+     * visitor sees the plain error page.
+     *
+     * @throws \RuntimeException listing every problem
+     */
+    private function assertRequestSettingsAreUsable(): void
+    {
+        $problems = $this->requestSettingProblems();
+        if ($problems !== []) {
+            throw new \RuntimeException(
+                'The site will not start with these settings (config/config.local.php): ' . implode(' ', $problems)
+            );
+        }
     }
 
     /**

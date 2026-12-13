@@ -244,6 +244,58 @@ final class ClientConnectionTest extends TestCase
         }
     }
 
+    // --- The setting is checked when a web request starts (D179) ---
+
+    public function testAUsableSettingHasNoProblems(): void
+    {
+        $usable = [
+            'left out'          => [],
+            'empty list'        => ['proxy' => ['trusted_addresses' => []]],
+            'null'              => ['proxy' => ['trusted_addresses' => null]],
+            'one address, bare' => ['proxy' => ['trusted_addresses' => self::PROXY]],
+            'addresses, ranges' => ['proxy' => ['trusted_addresses' => [self::PROXY, ' 10.0.0.0/8 ', '2001:db8::/32', '::1']]],
+            'everything'        => ['proxy' => ['trusted_addresses' => ['0.0.0.0/0', '::/0']]],
+        ];
+        foreach ($usable as $case => $values) {
+            $this->assertSame([], ClientConnection::settingProblems(Config::fromArray($values)), $case);
+        }
+    }
+
+    public function testEachMistypedEntryIsNamed(): void
+    {
+        $entries = ['proxy.example.org', '10.0.0.0/33', '10.0.0.0/-1', '10.0.0.0/x', '10.0.0/8', '*', '', '::/129'];
+        $config = Config::fromArray(['proxy' => ['trusted_addresses' => array_merge([self::PROXY], $entries)]]);
+
+        $problems = ClientConnection::settingProblems($config);
+
+        $this->assertSame(count($entries), count($problems), 'One problem for each bad entry; the good one passes.');
+        foreach ($entries as $index => $entry) {
+            $this->assertTrue(str_contains($problems[$index], "'" . $entry . "'"), 'Named: ' . $entry);
+            $this->assertTrue(str_contains($problems[$index], "'proxy.trusted_addresses'"), 'Names the setting.');
+        }
+    }
+
+    public function testASettingOrEntryOfTheWrongKindIsAProblem(): void
+    {
+        foreach ([true, 1, 1.5] as $setting) {
+            $config = Config::fromArray(['proxy' => ['trusted_addresses' => $setting]]);
+            $this->assertSame(1, count(ClientConnection::settingProblems($config)), get_debug_type($setting));
+        }
+
+        $config = Config::fromArray(['proxy' => ['trusted_addresses' => [true, 10, ['10.0.0.5'], self::PROXY]]]);
+        $this->assertSame(3, count(ClientConnection::settingProblems($config)));
+    }
+
+    public function testEveryEntryTheCheckAcceptsIsOneThatCanMatch(): void
+    {
+        // The check and the matching read an entry the same way (rangeOf()).
+        foreach (['10.0.0.5', '10.0.0.0/8', '10.0.0.5/32', '10.0.0.0/0'] as $entry) {
+            $config = Config::fromArray(['proxy' => ['trusted_addresses' => [$entry]]]);
+            $this->assertSame([], ClientConnection::settingProblems($config), $entry);
+            $this->assertSame(self::VISITOR, ClientConnection::fromServer($config, $this->server(self::PROXY))->address(), $entry);
+        }
+    }
+
     // --- Everything that needs the address or the scheme asks this one place ---
 
     public function testTheAppAnswersFromTheSettingAndTheRequest(): void
