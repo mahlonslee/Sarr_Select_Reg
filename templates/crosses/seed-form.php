@@ -21,14 +21,16 @@ use SarrSelectReg\Crosses\SeedCrossService;
 $action = $seedCross === null ? $directionalCross->path() . '/seed-crosses/new' : $seedCross->path() . '/edit';
 $cancel = $seedCross === null ? $directionalCross->path() : $seedCross->path();
 $byOther = ($old['made_by'] ?? '') === SeedCrossService::MADE_BY_OTHER;
+
+$crumbs = [
+    ['label' => 'Crosses', 'path' => '/crosses'],
+    ['label' => $directionalCross->code(), 'path' => $directionalCross->path()],
+];
+if ($seedCross !== null) {
+    $crumbs[] = ['label' => $seedCross->code(), 'path' => $seedCross->path()];
+}
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-    <a href="<?= $this->e($this->url($directionalCross->path())) ?>"><?= $this->e($directionalCross->code()) ?></a> ›
-    <?php if ($seedCross !== null): ?>
-        <a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a> ›
-    <?php endif; ?>
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 <h1><?= $seedCross === null ? 'Add a Seed Cross' : 'Edit ' . $this->e($seedCross->code()) ?></h1>
 <?= $this->partial('partials/correction-banner', ['suggestion' => $correction ?? null]) ?>
 <p class="muted">

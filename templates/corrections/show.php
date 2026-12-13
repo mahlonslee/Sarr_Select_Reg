@@ -43,14 +43,10 @@ $noteBox = function (string $form, string $label, string $help, bool $required) 
 };
 ?>
 <?php /* The list it was opened from, then this page (W3-31): a Moderator deciding it comes from Reviews. */ ?>
-<p class="breadcrumb">
-    <?php if ($asModerator): ?>
-        <a href="<?= $this->e($this->url('/reviews')) ?>">Reviews</a> ›
-    <?php else: ?>
-        <a href="<?= $this->e($this->url('/my/suggestions')) ?>">My suggestions</a> ›
-    <?php endif; ?>
-    <span aria-current="page">Suggestion <?= $this->e((string) $suggestion->id) ?></span>
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    $asModerator ? ['label' => 'Reviews', 'path' => '/reviews'] : ['label' => 'My suggestions', 'path' => '/my/suggestions'],
+    ['label' => 'Suggestion ' . $suggestion->id],
+]]) ?>
 <h1>Suggested correction <?= $this->e((string) $suggestion->id) ?>: <?= $this->e($record->code()) ?></h1>
 
 <section class="card">

@@ -13,13 +13,14 @@
  * @var array<string, string>         $errors
  */
 $photo = $item['photo'];
+
+$crumbs = [];
+if ($plant !== null) {
+    $crumbs[] = ['label' => $plant->code() . ($plant->name !== null ? ' ' . $plant->name : ''), 'path' => $plant->path()];
+}
+$crumbs[] = ['label' => $plant !== null ? 'The grower’s record' : 'The Growout', 'path' => $photo->parentPath()];
 ?>
-<p class="breadcrumb">
-    <?php if ($plant !== null): ?>
-        <a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?><?= $plant->name !== null ? ' ' . $this->e($plant->name) : '' ?></a> ›
-    <?php endif; ?>
-    <a href="<?= $this->e($this->url($photo->parentPath())) ?>"><?= $plant !== null ? 'The grower’s record' : 'The Growout' ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 <h1>Photo<?= $item['isNew'] ? ' <span class="photo-tag">new</span>' : '' ?></h1>
 
 <section class="card">

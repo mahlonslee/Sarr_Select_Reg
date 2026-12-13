@@ -17,11 +17,11 @@
 
 $action = $receipt === null ? $copy->path() . '/receipts/new' : $receipt->path() . '/edit';
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-    <a href="<?= $this->e($this->url($copy->plantPath())) ?>"><?= $this->e($copy->plantCode()) ?></a> ›
-    <a href="<?= $this->e($this->url($copy->path())) ?>">Collection record</a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Plants', 'path' => '/plants'],
+    ['label' => $copy->plantCode(), 'path' => $copy->plantPath()],
+    ['label' => 'Collection record', 'path' => $copy->path()],
+]]) ?>
 <h1>
     <?= $receipt === null ? 'Add a later receipt' : 'Change a later receipt' ?>:
     <?= $this->e($copy->plantCode()) ?><?= $copy->plantName !== null ? ' · ' . $this->e($copy->plantName) : '' ?>

@@ -24,10 +24,10 @@ use SarrSelectReg\Stages\StageRequestService;
 // While it is open and nothing has changed since it was asked, the evidence is shown once (W3-30).
 $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow, $stageRequest->evidenceAsked);
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-    <a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Plants', 'path' => '/plants'],
+    ['label' => $plant->code(), 'path' => $plant->path()],
+]]) ?>
 <h1>
     Request <?= $this->e((string) $stageRequest->id) ?>:
     <?= $this->e($plant->code()) ?><?= $plant->name !== null ? ' · ' . $this->e($plant->name) : '' ?>

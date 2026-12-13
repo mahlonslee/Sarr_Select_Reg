@@ -22,10 +22,10 @@ foreach ($lists as $list) {
 }
 ?>
 <?= $this->partial('partials/admin-nav') ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/admin/fields')) ?>">Fields</a> ›
-    <a href="<?= $this->e($this->url('/admin/fields/' . $type->slug())) ?>"><?= $this->e($type->label()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Fields', 'path' => '/admin/fields'],
+    ['label' => $type->label(), 'path' => '/admin/fields/' . $type->slug()],
+]]) ?>
 <h1><?= $field === null ? 'Add a field' : 'Edit “' . $this->e($field->label) . '”' ?></h1>
 
 <section class="card">

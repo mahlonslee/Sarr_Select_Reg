@@ -22,15 +22,17 @@ use SarrSelectReg\Crosses\GrowoutService;
 $action = $growout === null ? $seedCross->path() . '/growouts/new' : $growout->path() . '/edit';
 $cancel = $growout === null ? $seedCross->path() : $growout->path();
 $byOther = ($old['grower'] ?? '') === GrowoutService::GROWER_OTHER;
+
+$crumbs = [
+    ['label' => 'Crosses', 'path' => '/crosses'],
+    ['label' => $directionalCross->code(), 'path' => $directionalCross->path()],
+    ['label' => $seedCross->code(), 'path' => $seedCross->path()],
+];
+if ($growout !== null) {
+    $crumbs[] = ['label' => $growout->code(), 'path' => $growout->path()];
+}
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-    <a href="<?= $this->e($this->url($directionalCross->path())) ?>"><?= $this->e($directionalCross->code()) ?></a> ›
-    <a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a> ›
-    <?php if ($growout !== null): ?>
-        <a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a> ›
-    <?php endif; ?>
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 <h1><?= $growout === null ? 'Add a Growout' : 'Edit ' . $this->e($growout->code()) ?></h1>
 <?= $this->partial('partials/correction-banner', ['suggestion' => $correction ?? null]) ?>
 <p class="muted">

@@ -53,17 +53,16 @@ use SarrSelectReg\Plants\PlantRemovalService;
 use SarrSelectReg\Plants\PlantStageService;
 use SarrSelectReg\Plants\Stage;
 
+$crumbs = $plant->isFromGrowout()
+    ? [
+        ['label' => 'Crosses', 'path' => '/crosses'],
+        ['label' => $plant->directionalCrossCode(), 'path' => '/crosses/' . $plant->directionalCrossCode()],
+        ['label' => $plant->seedCrossCode(), 'path' => '/seed-crosses/' . $plant->seedCrossCode()],
+        ['label' => $plant->growoutCode(), 'path' => '/growouts/' . $plant->growoutCode()],
+    ]
+    : [['label' => 'Plants', 'path' => '/plants']];
 ?>
-<p class="breadcrumb">
-    <?php if ($plant->isFromGrowout()): ?>
-        <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-        <a href="<?= $this->e($this->url('/crosses/' . $plant->directionalCrossCode())) ?>"><?= $this->e($plant->directionalCrossCode()) ?></a> ›
-        <a href="<?= $this->e($this->url('/seed-crosses/' . $plant->seedCrossCode())) ?>"><?= $this->e($plant->seedCrossCode()) ?></a> ›
-        <a href="<?= $this->e($this->url('/growouts/' . $plant->growoutCode())) ?>"><?= $this->e($plant->growoutCode()) ?></a> ›
-    <?php else: ?>
-        <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-    <?php endif; ?>
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 
 <?= $this->partial('plants/show/header', [
     'plant' => $plant, 'mainPhoto' => $mainPhoto, 'hybridClass' => $makeup->class,

@@ -19,9 +19,9 @@ use SarrSelectReg\Corrections\CorrectionService;
 // A long value is cut in the list of choices; the suggestion's page shows it whole.
 $short = static fn (string $value): string => mb_strlen($value) > 60 ? mb_substr($value, 0, 57) . '…' : $value;
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url($record->path())) ?>"><?= $this->e($record->code()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => $record->code(), 'path' => $record->path()],
+]]) ?>
 <h1>Suggest a correction: <?= $this->e($record->label()) ?></h1>
 
 <?php if ($why !== null): ?>

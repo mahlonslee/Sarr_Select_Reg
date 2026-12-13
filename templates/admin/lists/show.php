@@ -38,7 +38,9 @@ foreach ($items as $item) {
 }
 ?>
 <?= $this->partial('partials/admin-nav') ?>
-<p class="breadcrumb"><a href="<?= $this->e($this->url('/admin/lists')) ?>">Dropdown lists</a> ›</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Dropdown lists', 'path' => '/admin/lists'],
+]]) ?>
 <h1><?= $this->e($list->name) ?><?= $list->isActive ? '' : ' <span class="muted">(retired)</span>' ?></h1>
 <?php if ($list->description !== null): ?>
     <p class="muted"><?= $this->e($list->description) ?></p>

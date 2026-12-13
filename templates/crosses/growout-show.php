@@ -35,11 +35,11 @@
 $alive = $growout->aliveNow();
 $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-    <a href="<?= $this->e($this->url($directionalCross->path())) ?>"><?= $this->e($directionalCross->code()) ?></a> ›
-    <a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Crosses', 'path' => '/crosses'],
+    ['label' => $directionalCross->code(), 'path' => $directionalCross->path()],
+    ['label' => $seedCross->code(), 'path' => $seedCross->path()],
+]]) ?>
 <div class="card__header">
     <h1><?= $this->e($growout->code()) ?></h1>
     <?php if ($canEdit): ?>

@@ -32,10 +32,10 @@ $nameFields = function () use ($old, $errors): string {
     ]);
 };
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-    <a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Plants', 'path' => '/plants'],
+    ['label' => $plant->code(), 'path' => $plant->path()],
+]]) ?>
 <h1>ICPS designation: <?= $this->e($plantLabel) ?></h1>
 
 <section class="card">

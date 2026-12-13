@@ -42,23 +42,27 @@ if ($plant !== null) {
     $cancel = $parentOf !== null ? $parentOf['cross']->path() : '/plants';
 }
 $parentError = isset($errors['pod_parent']) || isset($errors['pollen_parent']);
+
+if ($growout !== null) {
+    $crumbs = [
+        ['label' => 'Crosses', 'path' => '/crosses'],
+        ['label' => $directionalCross->code(), 'path' => $directionalCross->path()],
+        ['label' => $seedCross->code(), 'path' => $seedCross->path()],
+        ['label' => $growout->code(), 'path' => $growout->path()],
+    ];
+} elseif ($parentOf !== null) {
+    $crumbs = [
+        ['label' => 'Crosses', 'path' => '/crosses'],
+        ['label' => $parentOf['cross']->code(), 'path' => $parentOf['cross']->path()],
+    ];
+} else {
+    $crumbs = [['label' => 'Plants', 'path' => '/plants']];
+}
+if ($plant !== null) {
+    $crumbs[] = ['label' => $plant->code(), 'path' => $plant->path()];
+}
 ?>
-<p class="breadcrumb">
-    <?php if ($growout !== null): ?>
-        <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-        <a href="<?= $this->e($this->url($directionalCross->path())) ?>"><?= $this->e($directionalCross->code()) ?></a> ›
-        <a href="<?= $this->e($this->url($seedCross->path())) ?>"><?= $this->e($seedCross->code()) ?></a> ›
-        <a href="<?= $this->e($this->url($growout->path())) ?>"><?= $this->e($growout->code()) ?></a> ›
-    <?php elseif ($parentOf !== null): ?>
-        <a href="<?= $this->e($this->url('/crosses')) ?>">Crosses</a> ›
-        <a href="<?= $this->e($this->url($parentOf['cross']->path())) ?>"><?= $this->e($parentOf['cross']->code()) ?></a> ›
-    <?php else: ?>
-        <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-    <?php endif; ?>
-    <?php if ($plant !== null): ?>
-        <a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a> ›
-    <?php endif; ?>
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => $crumbs]) ?>
 <h1><?= $this->e($heading) ?></h1>
 <?= $this->partial('partials/correction-banner', ['suggestion' => $correction ?? null]) ?>
 <?php if ($growout !== null): ?>

@@ -27,9 +27,9 @@ $visibility = ReportVisibility::fromInput($old['visibility'] ?? null);
 
 $isGrowReport = $kind === ReportKind::GrowReport;
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url($parentPath)) ?>"><?= $this->e($about) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => $about, 'path' => $parentPath],
+]]) ?>
 <h1><?= $this->e($heading) ?></h1>
 <p class="muted">
     <?= $isGrowReport

@@ -20,10 +20,10 @@ use SarrSelectReg\Stages\StageRequestService;
 
 $plantLabel = $plant->code() . ($plant->name !== null ? ' · ' . $plant->name : '');
 ?>
-<p class="breadcrumb">
-    <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> ›
-    <a href="<?= $this->e($this->url($plant->path())) ?>"><?= $this->e($plant->code()) ?></a> ›
-</p>
+<?= $this->partial('partials/breadcrumb', ['crumbs' => [
+    ['label' => 'Plants', 'path' => '/plants'],
+    ['label' => $plant->code(), 'path' => $plant->path()],
+]]) ?>
 <h1>Ask for a stage: <?= $this->e($plantLabel) ?></h1>
 
 <?php if ($blockers !== []): ?>
