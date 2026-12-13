@@ -54,6 +54,26 @@ final class PlantTrait
     }
 
     /**
+     * What the short name stands for, for a key of the pills (D197):
+     * "Anthocyanin-free" for AF, and "Waccamaw Dwarf" for WDwarf, whose full
+     * name "WDwarf (Waccamaw Dwarf)" already starts with the short one. Null
+     * when the pill shows the full name (Lidless), so there is nothing to explain.
+     */
+    public function spelledOut(): ?string
+    {
+        $short = $this->shortName();
+        if ($short === $this->name) {
+            return null;
+        }
+        $prefix = $short . ' (';
+        if (str_starts_with($this->name, $prefix) && str_ends_with($this->name, ')')) {
+            return substr($this->name, strlen($prefix), -1);
+        }
+
+        return $this->name;
+    }
+
+    /**
      * True when the trait occurs in one of these species, or in every species.
      * No species at all (a plant whose makeup is not recorded) is offered
      * every trait.

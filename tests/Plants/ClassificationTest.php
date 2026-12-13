@@ -92,6 +92,9 @@ final class ClassificationTest extends ControllerTestCase
 
         $this->assertSame(['Flava' => 1, 'Purpurea' => 1], self::counts($complex->children));
         $this->assertSame(['var. Venosa' => 1], self::counts($complex->children[1]->children));
+        // "No variety recorded" is said under Pure Species only: under a hybrid it repeats the count (D197).
+        $this->assertSame([], $complex->children[0]->children, 'Eta\'s Flava has no variety, and no line says so.');
+        $this->assertSame([], $primary->children[0]->children);
         $this->assertSame([], $complex->pairs, 'Pairs are for Primary Hybrids only.');
 
         $this->assertSame(null, $none->query, 'The list has no filter for "no class".');
@@ -158,6 +161,51 @@ final class ClassificationTest extends ControllerTestCase
         ));
         // Counts have a thousands separator (Text::number()).
         $this->assertTrue(str_contains($body, '<span class="classification__count">8</span>'));
+    }
+
+    public function testThePageIsKeptShort(): void
+    {
+        $body = $this->page();
+        $purpurea = $this->species('Purpurea');
+        $af = $this->trait('Anthocyanin-free');
+
+        // What is under a species is folded, closed, under its name and count (D197). The link stays
+        // outside the summary: a link inside a summary is a control inside a control.
+        $this->assertTrue(str_contains(
+            $body,
+            '<li><a class="classification__name" href="/plants?class=pure_species&amp;species=' . $purpurea . '">Purpurea</a>'
+            . ' <span class="classification__count">3</span><details class="classification__fold">'
+            . '<summary>Varieties and traits<span class="visually-hidden"> of Purpurea</span></summary>'
+        ));
+        $this->assertSame(0, preg_match('#<summary>[^/]*<a #', $body));
+        $this->assertTrue(str_contains($body, '<summary>Varieties<span class="visually-hidden"> of Purpurea</span></summary>'), 'Eta\'s Purpurea: a variety, no trait.');
+        $this->assertTrue(str_contains($body, '<summary>Traits<span class="visually-hidden"> of Flava</span></summary>'), 'Epsilon\'s Flava: a trait, no variety.');
+        $this->assertSame(0, substr_count($body, '<details class="classification__fold" open'));
+        // Leucophylla under Pure Species has nothing under it: no fold.
+        $this->assertTrue(str_contains(
+            $body,
+            '<li><a class="classification__name" href="/plants?class=pure_species&amp;species=' . $this->species('Leucophylla') . '">Leucophylla</a>'
+            . ' <span class="classification__count">1</span></li>'
+        ));
+        // The class cards stay open, with links to them at the top.
+        foreach (['pure_species' => 'Pure Species', 'simple_hybrid' => 'Primary Hybrid', 'complex_hybrid' => 'Complex Hybrid', 'none' => 'Class not recorded'] as $id => $label) {
+            $this->assertTrue(str_contains($body, '<li><a href="#class-' . $id . '">' . $label . '</a></li>'), $label);
+            $this->assertTrue(str_contains($body, '<section class="card classification" id="class-' . $id . '">'), $label);
+        }
+        $this->assertTrue(str_contains($body, 'class="classification__list classification__list--top classification__list--species"'));
+        $this->assertTrue(str_contains($body, 'class="classification__list classification__list--top classification__list--pairs"'));
+
+        // Traits by their short names, the full name as the title and for a screen reader.
+        $this->assertTrue(str_contains(
+            $body,
+            '<a class="classification__name" href="/plants?trait=' . $af . '" title="Anthocyanin-free">'
+            . '<span aria-hidden="true">AF</span><span class="visually-hidden">Anthocyanin-free</span></a> <span class="classification__count">1</span>'
+        ));
+        $this->assertFalse(str_contains($body, '>Anthocyanin-free</a>'));
+        // Explained once at the top, for the traits on record only.
+        $key = $this->between($body, '<p class="trait-key">', '</p>');
+        $this->assertSame('Traits are written short: AF Anthocyanin-free · Lidless · VL Veinless', self::words($key));
+        $this->assertTrue(strpos($body, '<p class="trait-key">') < strpos($body, '<section class="card classification">'));
     }
 
     public function testTheMenuLinksToThePageAndMarksOnlyIt(): void

@@ -736,7 +736,8 @@ p:last-child { margin-bottom: 0; }
 .group-pill--3 { background: var(--group-3); }
 
 /* The levels in order, one pill after another, ending at the first stage pill.
-   About's classification levels (D196) are drawn the same way. */
+   About's classification levels (D196) are laid out the same way, with "›" as
+   the plant page's line has (see "Browse by classification" below, D197). */
 .group-levels,
 .classification-levels {
     display: flex;
@@ -748,8 +749,7 @@ p:last-child { margin-bottom: 0; }
     margin: 0 0 12px;
 }
 
-.group-levels li + li::before,
-.classification-levels li + li::before {
+.group-levels li + li::before {
     content: "\2192";
     content: "\2192" / "";       /* drawn only: the list itself says the order */
     margin-right: 4px;
@@ -1765,10 +1765,11 @@ select.input--short {
 }
 
 
-/* Browse by classification (D194) ------------------------------------------
+/* Browse by classification (D194, D197) -------------------------------------
    The plants by class > species > variety (templates/plants/classification.php),
-   the Plants list's variety filter, and the classification line on a plant's
-   page (templates/plants/show/header.php). */
+   the Plants list's variety filter, the classification line on a plant's
+   page (templates/plants/show/header.php), About's classification levels and
+   the key to the trait pills (templates/plants/trait-key.php). */
 
 /* The species and its variety share the species' column of the filter grid
    (.plant-filters__line); the variety takes half once a species with
@@ -1825,6 +1826,96 @@ select.input--short {
 .classification__traits {
     margin: 2px 0 0;
     font-size: 0.9rem;
+}
+
+/* The species of a class (D197): each a closed <details> when it has
+   varieties or traits under it, two to a row where there is room. A grid, not
+   CSS columns, so opening one does not move the others into another column. */
+.classification__list--species {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 24px;
+    align-items: start;
+}
+
+.classification__list--species > li {
+    border-top: 1px solid var(--color-border);
+    padding-top: 6px;
+}
+
+.classification__list--species > li:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+@media (min-width: 701px) {
+    .classification__list--species {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Both items of the first row go without the line above. */
+    .classification__list--species > li:nth-child(2) {
+        border-top: 0;
+        padding-top: 0;
+    }
+}
+
+.classification__fold > summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.classification__fold[open] > summary {
+    margin-bottom: 2px;
+}
+
+/* "By their two species": counts only, so newspaper columns, three on a
+   desktop and one on a phone (about 13rem each). */
+.classification__list--pairs {
+    columns: 13rem 3;
+    column-gap: 24px;
+}
+
+.classification__list--pairs > li,
+.classification__list--pairs > li + li {
+    break-inside: avoid;
+    border-top: 0;
+    padding-top: 0;
+    margin: 0 0 6px;
+}
+
+/* Links to the class cards, under "All plants". */
+.classification__jump ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+/* About's classification levels: "›" between them, as on a plant's page (D197). */
+.classification-levels li + li::before {
+    content: "\203A";
+    content: "\203A" / "";      /* drawn only: the list itself says the order */
+    margin-right: 4px;
+    color: var(--color-muted);
+}
+
+/* The key to the trait pills (plants/trait-key.php, D197): "AF Anthocyanin-free · VL Veinless". */
+.trait-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.trait-key__entry {
+    white-space: nowrap;
+}
+
+.trait-key__sep {
+    color: var(--color-muted);
 }
 
 /* Under a plant's name: "Pure Species › Purpurea › var. Venosa". */
