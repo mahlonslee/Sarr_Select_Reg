@@ -12,7 +12,7 @@ namespace SarrSelectReg\Core;
  *   <?= $this->url('/plants') ?>           a link inside the site
  *   <?= $this->asset('css/site.css') ?>    a file in public/assets
  *   <?= $this->csrfField() ?>              the security field every form needs
- *   <?= $this->e($this->localDate($x->createdAt)) ?>  a stored UTC time as the viewer's local date
+ *   <?= $this->e($this->localDate($x->createdAt)) ?>  a stored UTC time as the viewer's local date ('Dec 5, 2026')
  *   <?= $this->partial('partials/x', [...]) ?>  a reusable piece of a page
  *   <?= $this->absoluteUrl('/plants') ?>   the same address as other sites must write it
  *
@@ -102,7 +102,7 @@ final class View
     }
 
     /**
-     * A stored UTC time as a date in the viewer's time zone, e.g. '2026-12-05'.
+     * A stored UTC time as a date in the viewer's time zone, e.g. 'Dec 5, 2026'.
      * Null (never happened) gives an em dash.
      */
     public function localDate(?string $utc): string
@@ -110,10 +110,20 @@ final class View
         return $utc === null ? '—' : $this->localTime->date($utc);
     }
 
-    /** A stored UTC time as date and time in the viewer's time zone, e.g. '2026-12-05 10:30 PST'. */
+    /** A stored UTC time as date and time in the viewer's time zone, e.g. 'Dec 5, 2026, 10:30 AM PST'. */
     public function localDateTime(?string $utc): string
     {
         return $utc === null ? '—' : $this->localTime->dateTime($utc);
+    }
+
+    /**
+     * A stored UTC time as date and time in the viewer's time zone, written
+     * '2026-12-05 10:30 PST'. Only for the change log and the Admin's backups (D185);
+     * every other page uses localDateTime().
+     */
+    public function isoDateTime(?string $utc): string
+    {
+        return $utc === null ? '—' : $this->localTime->isoDateTime($utc);
     }
 
     /**

@@ -108,13 +108,15 @@
     --color-error: #f08a8a;
     --color-danger-text: #141a15;
 
+    /* Cultivar (4) is a deep red with light text; Registered Cultivar (5) the light rose with
+       dark text, so the highest stage is the brightest pill, as it is the strongest in the light theme. */
     --stage-1: #2c3a2a;
     --stage-2: #3d5a35;
     --stage-3: #6b5a24;
     --stage-4: #8a3a48;
-    --stage-5: #b5485a;
+    --stage-5: #e58a98;
     --stage-text: #e8e4d8;
-    --stage-5-text: #ffffff;
+    --stage-5-text: #141a15;
 
     /* The hybrid class pill beside the stage pill. */
     --class-pill: #24503f;
@@ -122,10 +124,11 @@
     --trait-pill: #3a3470;
     --trait-pill-text: #e2defa;
 
-    /* Group-level pills (About): Directional Cross, Seed Cross, Growout. */
-    --group-1: #1c2f45;
+    /* Group-level pills (About): Directional Cross, Seed Cross, Growout. Darkest for the widest
+       group, with a clear step to each of the next two. */
+    --group-1: #172636;
     --group-2: #24405f;
-    --group-3: #2e5279;
+    --group-3: #35619a;
     --group-text: #e3edf9;
 
     /* The makeup bar: a fixed colour for each species, by its key (Plants\PlantMakeup::SPECIES_COLOURS);
@@ -287,6 +290,58 @@ p:last-child { margin-bottom: 0; }
 /* Two classes, so this beats .btn (section 4), which also sets display. */
 .site-header__tools .site-header__menu-button {
     display: none; /* shown on small screens, section 5 */
+}
+
+/* The member's own menu under their name (layout/account-menu.php, D185): a <details>
+   whose list drops below the name, over the page, in the header's colours. */
+.account-menu {
+    position: relative;
+}
+
+/* The name is the opener: a button with a small arrow, not the browser's triangle. */
+.account-menu__name {
+    list-style: none;
+}
+
+.account-menu__name::-webkit-details-marker {
+    display: none;
+}
+
+.account-menu__name::after {
+    content: " ▾";
+}
+
+.account-menu__list {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    min-width: 12em;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 6px;
+    background: var(--color-header-background);
+}
+
+.account-menu__link {
+    display: block;
+    padding: 6px 12px;
+    border-radius: 6px;
+    color: var(--color-header-text);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.account-menu__link:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--color-header-text);
+}
+
+.account-menu__link.is-current {
+    background: var(--color-accent);
+    color: var(--color-accent-text);
 }
 
 .main-nav {
@@ -856,6 +911,7 @@ p:last-child { margin-bottom: 0; }
     cursor: pointer;
     color: var(--color-link);
     font-size: 0.9rem;
+    padding: 2px 0; /* at least 24 px tall, WCAG 2.2's smallest target (D185) */
 }
 
 .block-form form {
@@ -996,9 +1052,10 @@ textarea {
     margin-top: 16px;
 }
 
+/* An inactive "← Previous" or "Next →": the muted colour alone, which reads at 4.5 to 1
+   (made fainter, it did not). */
 .pagination__link.is-disabled {
     color: var(--color-muted);
-    opacity: 0.6;
 }
 
 /* The "Show more" link under a section that shows its first rows only (partials/show-more). */
@@ -1632,6 +1689,18 @@ select.input--short {
 
     .js .main-nav.is-open {
         display: flex;
+    }
+
+    /* The Admin pages' second menu: one row that scrolls sideways, not three lines (D185). */
+    .sub-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-top: 3px; /* room for the focus outline, which the scrolling box would cut */
+    }
+
+    .sub-nav__link {
+        flex: none;
+        white-space: nowrap;
     }
 
     .facts {
