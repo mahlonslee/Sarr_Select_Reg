@@ -36,6 +36,28 @@ final class WideListsTest extends TestCase
         ));
     }
 
+    /**
+     * D200: up to 767 px (a phone held sideways too) the Plants list and the
+     * lists in blocks are blocks, and the "Sort by" dropdown stands in for
+     * the headings; from 768 px they are tables again. The rules sit in one
+     * block of their own, after the phone block that makes wide tables
+     * scroll (which the lists in blocks undo).
+     */
+    public function testTheListsAreBlocksUpTo767Px(): void
+    {
+        $css = self::css();
+        $start = strpos($css, '@media (max-width: 767px) {');
+        $this->assertTrue($start !== false, 'A block for up to 767 px.');
+        $block = explode("\n}\n", substr($css, (int) $start), 2)[0];
+
+        foreach (['.table.table--sort-select thead {', '.sort-select {', '.plant-list tr {', '.list-blocks tbody tr {', '.table.home-growouts thead {'] as $rule) {
+            $this->assertTrue(str_contains($block, $rule), $rule);
+        }
+
+        $phone = (int) strpos($css, '@media (max-width: 700px) {' . "\n    /* The header");
+        $this->assertTrue($phone > 0 && $phone < $start, 'The wide-table rule comes first, so the blocks undo it.');
+    }
+
     private static function css(): string
     {
         return (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');

@@ -1796,18 +1796,6 @@ select.input--short {
     .home-plants__show-more .show-more {
         margin: 0 0 16px;
     }
-
-    /* "Newest growouts" is one block per Growout on a phone (.list-blocks,
-       section 5, D187). None of its headings sorts, so none stands above
-       the blocks: they are hidden from view but still read out. Two
-       classes, to come before .list-blocks's own rules for its headings. */
-    .table.home-growouts thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-    }
 }
 
 
@@ -1988,8 +1976,9 @@ select.input--short {
    (.list-blocks__lesser). The stage pill's cell takes a little less room
    (two lines still hold "Individual Plant Record"), so the Plants list fits a
    768 px screen with its Makeup column. From 981 px
-   every column fits (measured with the large test data); below 701 px both
-   lists are blocks (below). */
+   every column fits (measured with the large test data); below 768 px both
+   lists are blocks (below, D200), and these rules then only keep those
+   columns out of the blocks. */
 @media (min-width: 701px) and (max-width: 980px) {
     .plant-list .table__lesser,
     .cross-list .list-blocks__lesser {
@@ -2129,6 +2118,26 @@ select.input--short {
         grid-template-areas:
             "species share"
             "variety variety";
+    }
+}
+
+/* Lists in blocks, up to 767 px: a phone, and a phone held sideways. The
+   Plants list (with its Makeup column) and the Crosses list are still wider
+   than their box between 701 and 767 px even without the columns the
+   tablet block above leaves out, so they become blocks there too, and with
+   them every list in blocks and the "Sort by" dropdown (D200). From 768 px
+   (a tablet held upright) they are tables again. */
+@media (max-width: 767px) {
+    /* "Newest growouts" on the Home page (.list-blocks, D187). None of its
+       headings sorts, so none stands above the blocks: they are hidden from
+       view but still read out. Two classes, to beat .list-blocks's own rules
+       for its headings (below). */
+    .table.home-growouts thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
     }
 
     /* A sorted list with a "Sort by" dropdown (.table--sort-select: the

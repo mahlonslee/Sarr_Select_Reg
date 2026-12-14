@@ -332,7 +332,7 @@ final class HomePageTest extends ControllerTestCase
 
         // None of its headings sorts, so on a phone none stands above the blocks.
         $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
-        $this->assertTrue((bool) preg_match('#@media \(max-width: 700px\) \{[^@]*\.table\.home-growouts thead \{\s*position: absolute;#', $css));
+        $this->assertTrue((bool) preg_match('#@media \(max-width: 767px\) \{[^@]*\.table\.home-growouts thead \{\s*position: absolute;#', $css));
     }
 
     // ---- Helpers

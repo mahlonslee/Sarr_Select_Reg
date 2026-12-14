@@ -3,6 +3,12 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-14 — Lists in blocks up to 767 px (D200)
+
+Between 701 and 767 px (a phone held sideways) the Plants list scrolled inside its box. The
+Plants list and the other lists in blocks are now blocks up to 767 px, with the "Sort by"
+dropdown, and tables again from 768 px. One new test in `WideListsTest`. No migration.
+
 ## 2026-12-13 — Wave 6: the third browser review's fixes (D197 to D199)
 
 The 17 accepted findings of the third review (`agent-reports/2026-12-13-wave6-Y1.md`, `-Y2.md`,
