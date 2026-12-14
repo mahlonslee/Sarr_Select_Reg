@@ -13,6 +13,7 @@ use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Reports\Report;
+use SarrSelectReg\Users\User;
 
 /**
  * Adding photos to a grower copy, a Growout, or a note or grow report: the
@@ -69,7 +70,7 @@ final class PhotoUploadController extends Controller
         $parent = $this->parentFrom($subject, $subjectId);
         $this->app->photoUploadService()->guardAddable($user, $parent);
 
-        return $this->uploadPage($subject, $parent, ['watermark' => $user->watermarkPhotos], []);
+        return $this->uploadPage($subject, $parent, ['watermark' => $user->watermarkPhotos], [], $user);
     }
 
     private function upload(Request $request, PhotoSubject $subject, ?int $subjectId): Response
@@ -87,7 +88,7 @@ final class PhotoUploadController extends Controller
         try {
             $result = $this->app->photoUploadService()->upload($user, $subject, $parent->id, $request->uploads('photos'), $input);
         } catch (ValidationException $error) {
-            return $this->uploadPage($subject, $parent, $input, $error->errors());
+            return $this->uploadPage($subject, $parent, $input, $error->errors(), $user);
         }
 
         $this->flash()->success($result['saved'] === 1 ? 'Added the photo.' : "Added {$result['saved']} photos.");
@@ -103,8 +104,10 @@ final class PhotoUploadController extends Controller
      * @param array<string, mixed>  $input
      * @param array<string, string> $errors
      */
-    private function uploadPage(PhotoSubject $subject, GrowerCopy|Report|Growout $parent, array $input, array $errors): Response
+    private function uploadPage(PhotoSubject $subject, GrowerCopy|Report|Growout $parent, array $input, array $errors, User $user): Response
     {
+        $uploads = $this->app->photoUploadService();
+
         return $this->render('photos/upload', [
             'action'     => self::uploadPath($subject, $parent),
             'backPath'   => self::pageOf($parent),
@@ -117,6 +120,9 @@ final class PhotoUploadController extends Controller
             'errors'     => $errors,
             'maxFiles'   => PhotoUploadService::MAX_FILES,
             'maxBytes'   => PhotoUploadService::MAX_BYTES,
+            // The limit of photos a day (D202); null for Moderators and Admins, or with no limit.
+            'leftToday'  => $uploads->photosLeftToday($user),
+            'dailyLimit' => $uploads->dailyLimit(),
         ], 'Add photos', $errors === [] ? 200 : 422);
     }
 

@@ -11,6 +11,13 @@ documents it needs (`ARCHITECTURE.md`, `DECISIONS.md`, a plan); no session shoul
 
 ## Start here (a new conversation)
 
+**2026-12-14 security choices (D202, merged on the PC only; GitHub is suspended, so not
+pushed):** approval of new accounts on by default, at most 100 photos a member a day, sign-ins
+end after 8 idle hours, session files in `storage/sessions/`. Waiting for the GitHub account:
+push `main`; pull request 40 (the review's password fixes S1 and S2, not on this PC); secret
+scanning, push protection, Dependabot alerts and protection of `main` (S10); the noreply
+commit email (S11). Not yet built, as the review left them for later: S7, S12, S13.
+
 **2026-12-13 update (D171 to D199, `CHANGELOG.md` of 2026-12-12 and 2026-12-13):** the owner's
 walk-through has begun; the plan and its state are `WALKTHROUGH_FIX_PLAN.md` in the project's
 shared folder. **Built and merged:** round 1 of the owner's notes (D171 to D176); wave 3 (D177

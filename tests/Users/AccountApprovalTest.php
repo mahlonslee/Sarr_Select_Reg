@@ -19,8 +19,8 @@ use SarrSelectReg\Users\User;
 use SarrSelectReg\Users\UserRepository;
 
 /**
- * Admin approval of new accounts (Phase 8 step 5b; D141, D147, D148): the
- * setting is off by default and then nothing changes; switched on, a new
+ * Admin approval of new accounts (Phase 8 step 5b; D141, D147, D148, D202):
+ * the setting is on by default; switched off, nothing changes; on, a new
  * account waits, cannot sign in and is told why; an Admin approves or
  * declines it on Admin > Users; every decision is logged.
  */
@@ -30,6 +30,9 @@ final class AccountApprovalTest extends ControllerTestCase
 
     /** The part of the configuration that switches the setting on, as config.local.php would. */
     private const ON = ['accounts' => ['approve_new' => true]];
+
+    /** The part of the configuration that switches the setting off. */
+    private const OFF = ['accounts' => ['approve_new' => false]];
 
     private UserRepository $users;
 
@@ -52,15 +55,22 @@ final class AccountApprovalTest extends ControllerTestCase
         $this->assertTrue($line < (int) strpos($form, 'Create account</button>'), 'Above the button.');
     }
 
+    public function testTheSettingIsOnByDefault(): void
+    {
+        // D202, after the security review; D147 had it off.
+        $this->assertTrue($this->app()->settings()->bool(Setting::ApproveNewAccounts));
+        $this->assertTrue(str_contains($this->request(Session::inMemory(), 'GET', '/register')->body(), 'A site Admin looks at each new account'));
+    }
+
     // ---- The setting off: as before
 
-    public function testOffByDefaultANewMemberIsSignedInAtOnce(): void
+    public function testSwitchedOffANewMemberIsSignedInAtOnce(): void
     {
-        $this->assertFalse($this->app()->settings()->bool(Setting::ApproveNewAccounts));
+        $this->assertFalse($this->app(null, self::OFF)->settings()->bool(Setting::ApproveNewAccounts));
 
         $session = Session::inMemory();
-        $this->assertFalse(str_contains($this->request($session, 'GET', '/register')->body(), 'A site Admin looks at each new account'));
-        $this->assertRedirect($this->register($session, 'Nora New', 'nora@example.org'), '/account');
+        $this->assertFalse(str_contains($this->request($session, 'GET', '/register', [], self::OFF)->body(), 'A site Admin looks at each new account'));
+        $this->assertRedirect($this->register($session, 'Nora New', 'nora@example.org', self::OFF), '/account');
 
         $nora = $this->users->findByEmail('nora@example.org');
         $this->assertSame(Approval::Approved, $nora->approval);
@@ -69,7 +79,7 @@ final class AccountApprovalTest extends ControllerTestCase
         $this->assertSame(null, $this->db->fetchValue("SELECT note FROM change_log WHERE entity_type = 'user' AND entity_id = ?", [$nora->id]));
 
         // Nothing about approval is shown to the Admin while nothing waits.
-        $page = $this->send('GET', '/admin/users', $this->admin)->body();
+        $page = $this->adminPage('/admin/users', self::OFF);
         $this->assertFalse(str_contains($page, 'Waiting for approval'));
         $this->assertTrue(str_contains($page, 'nora@example.org'));
         $this->assertSame(0, $this->users->countWaiting());
@@ -224,7 +234,7 @@ final class AccountApprovalTest extends ControllerTestCase
         $first = $this->waiting('Wes Waiting', 'wes@example.org');
         $this->waiting('Xena Waiting', 'xena@example.org');
 
-        $page = $this->send('GET', '/admin/users', $this->admin)->body();
+        $page = $this->adminPage('/admin/users', self::OFF);
         $this->assertTrue(str_contains($page, 'Waiting for approval'));
         $this->assertTrue(strpos($page, 'wes@example.org') < strpos($page, 'xena@example.org'), 'The one that registered first is at the top.');
         $this->assertTrue(strpos($page, 'xena@example.org') < strpos($page, $this->admin->email), 'Waiting accounts come before the others.');
@@ -295,12 +305,18 @@ final class AccountApprovalTest extends ControllerTestCase
         return $this->users->findByEmail($email);
     }
 
+    /** @param array<string, mixed> $settings self::ON or self::OFF */
+    private function adminPage(string $path, array $settings): string
+    {
+        return $this->app($this->admin, $settings)->handle(new Request('GET', $path, [], [], [], '', false, ['User-Agent' => self::BROWSER]))->body();
+    }
+
     private function path(User $user, string $action): string
     {
         return '/admin/users/' . $user->id . '/' . $action;
     }
 
-    /** @param array<string, mixed> $settings self::ON, or nothing for the setting as it stands */
+    /** @param array<string, mixed> $settings self::ON or self::OFF, or nothing for the default */
     private function register(Session $session, string $name, string $email, array $settings = []): Response
     {
         return $this->request($session, 'POST', '/register', [

@@ -160,7 +160,8 @@ enum Setting: string
             self::EvidencePhotos        => 3,
             self::ModeratorApprovals    => 2,
             self::AdminAlone            => true,
-            self::ApproveNewAccounts    => false,
+            // On since the security review (D202); D147 had it off.
+            self::ApproveNewAccounts    => true,
             self::RegisteredCollections   => 10,
             self::RegisteredReportGrowers => 5,
             self::RegisteredPhotos        => 10,

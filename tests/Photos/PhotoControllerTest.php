@@ -6,6 +6,7 @@ namespace SarrSelectReg\Tests\Photos;
 
 use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Response;
+use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Photos\Photo;
 use SarrSelectReg\Photos\PhotoReader;
 use SarrSelectReg\Photos\PhotoSectionReader;
@@ -179,6 +180,41 @@ final class PhotoControllerTest extends ControllerTestCase
         // Through the page: the photo is added and the page it lands on can say what was not.
         $this->assertRedirect($this->upload('/copies/1/photos/new', $this->grower, [$this->picture(), $text]), '/copies/1');
         $this->assertSame(3, (int) $this->db->fetchValue('SELECT COUNT(*) FROM photos'));
+    }
+
+    /** D202: a member adds at most 'photos.daily_limit' photos in 24 hours; Moderators and Admins have no limit. */
+    public function testAMemberAddsAtMostTheDailyLimitOfPhotos(): void
+    {
+        $limited = ['photos' => ['daily_limit' => 3]];
+        $service = $this->app($this->grower, $limited)->photoUploadService();
+        $file = fn (): array => ['name' => 'p.jpg', 'path' => $this->picture(), 'error' => UPLOAD_ERR_OK, 'size' => 100];
+
+        $this->assertSame(3, $service->photosLeftToday($this->grower));
+        $service->upload($this->grower, PhotoSubject::GrowerCopy, 1, [$file(), $file()], []);
+        $this->assertSame(1, $service->photosLeftToday($this->grower));
+
+        // Two more would pass the limit: refused before any file is opened, nothing saved.
+        $error = $this->assertThrows(ValidationException::class, fn () => $service->upload($this->grower, PhotoSubject::GrowerCopy, 1, [$file(), $file()], []));
+        $this->assertSame('You can add 1 more photo today (at most 3 in 24 hours). You chose 2. Choose fewer, or add the rest later.', $error->errors()['photos']);
+        $this->assertSame(2, (int) $this->db->fetchValue('SELECT COUNT(*) FROM photos'));
+
+        $service->upload($this->grower, PhotoSubject::GrowerCopy, 1, [$file()], []);
+        $error = $this->assertThrows(ValidationException::class, fn () => $service->upload($this->grower, PhotoSubject::GrowerCopy, 1, [$file()], []));
+        $this->assertSame('You have added 3 photos in the last 24 hours, the most a member can add in a day. Please add these later.', $error->errors()['photos']);
+
+        // The upload page says how many are left.
+        $form = $this->app($this->grower, $limited)->handle(new \SarrSelectReg\Core\Request('GET', '/copies/1/photos/new', [], [], [], '', false, ['User-Agent' => self::BROWSER]))->body();
+        $this->assertTrue(str_contains($form, 'A member can add up to 3 photos in 24 hours; you can add 0 more now.'));
+
+        // Photos added more than 24 hours ago no longer count.
+        $this->db->run('UPDATE photos SET created_at = ?', [Clock::secondsAgo(86400 + 60)]);
+        $this->assertSame(3, $service->photosLeftToday($this->grower));
+
+        // A Moderator has no limit, and the page says nothing of one.
+        $this->assertSame(null, $service->photosLeftToday($this->moderator));
+        // Nor has anyone when the limit is 0 (the tests' own setting).
+        $this->assertSame(null, $this->app($this->grower)->photoUploadService()->photosLeftToday($this->grower));
+        $this->assertFalse(str_contains($this->send('GET', '/copies/1/photos/new', $this->grower)->body(), 'photos in 24 hours'));
     }
 
     public function testEachPhotoGetsItsOwnDateUnlessOneIsTypedForAll(): void

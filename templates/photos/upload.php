@@ -17,6 +17,8 @@
  * @var array<string, string>    $errors
  * @var int                      $maxFiles
  * @var int                      $maxBytes
+ * @var int|null                 $leftToday  photos the member may still add in 24 hours; null = no limit for them
+ * @var int                      $dailyLimit the limit of photos a day (D202)
  */
 $megabytes = (int) ($maxBytes / 1024 / 1024);
 ?>
@@ -40,6 +42,9 @@ $megabytes = (int) ($maxBytes / 1024 / 1024);
                 The site keeps a copy up to 2000 pixels wide or high, not your original file, and leaves out the
                 hidden data a camera adds, such as where the photo was taken. Only the date it was taken is read
                 from each photo and put in a box beside it, for you to keep, change or empty.
+                <?php if ($leftToday !== null): ?>
+                    A member can add up to <?= $dailyLimit ?> photos in 24 hours; you can add <?= $leftToday ?> more now.
+                <?php endif; ?>
             </div>
             <input type="file" name="photos[]" id="field-photos" multiple required aria-describedby="field-photos-help"
                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"

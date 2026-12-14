@@ -164,16 +164,34 @@ return [
     ],
 
     'accounts' => [
-        // false: someone who registers is signed in at once (DECISIONS D147).
         // true: a new account waits, and cannot sign in until an Admin approves it
-        // on Admin > Users. Consider true before a public launch (HOSTING_CHECKLIST).
+        // on Admin > Users. On by default since the security review (D202): on a
+        // public site anyone could otherwise register and post at once.
+        // false: someone who registers is signed in at once (DECISIONS D147).
         // Accounts made with tools\create-user.php never wait.
         // Admin > Settings: this is the default.
-        'approve_new' => false,
+        'approve_new' => true,
     ],
 
     'session' => [
         // Name of the browser cookie that holds the sign-in session.
         'cookie_name' => 'sarrreg_session',
+
+        // How long a sign-in lasts with nothing done on the site, in minutes
+        // (D202). After that the next page finds the visitor signed out. The
+        // session files are also cleaned up after this long. At least 5.
+        'idle_minutes' => 8 * 60,
+
+        // Folder for the session files: the site's own, so other sites on a
+        // shared host cannot read who is signed in here (D202). Made when missing.
+        'save_path' => $projectRoot . '/storage/sessions',
+    ],
+
+    'photos' => [
+        // How many photos one member may add in 24 hours (D202). Opening and
+        // re-drawing a photo takes seconds and up to about 250 MB of memory, so
+        // this keeps one account from filling the disk or keeping the server busy.
+        // Moderators and Admins have no limit. 0 = no limit for anyone.
+        'daily_limit' => 100,
     ],
 ];

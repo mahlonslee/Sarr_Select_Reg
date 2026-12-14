@@ -6,6 +6,7 @@ namespace SarrSelectReg\Photos;
 
 use SarrSelectReg\Audit\ChangeLog;
 use SarrSelectReg\Collections\GrowerCopy;
+use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\HttpException;
 use SarrSelectReg\Core\PartialDate;
@@ -23,6 +24,11 @@ use SarrSelectReg\Users\User;
  * of PhotoService. Who may add photos is PhotoReader::canAddTo(), asked again
  * inside the transaction; the details typed with an upload are checked by
  * PhotoDetails, as for an edit.
+ *
+ * A member may add at most $dailyLimit photos in 24 hours ('photos.daily_limit'
+ * in the config, D202): an upload that would pass it is refused before any
+ * file is opened. Moderators and Admins have no limit. Photos taken down
+ * since still count, as the work of adding them was done.
  */
 final class PhotoUploadService
 {
@@ -31,6 +37,8 @@ final class PhotoUploadService
     public const MAX_FILES = 10;
     public const MAX_BYTES = 20 * 1024 * 1024;
 
+    private const DAY_SECONDS = 86400;
+
     public function __construct(
         private readonly Database $db,
         private readonly PhotoRepository $photos,
@@ -38,8 +46,32 @@ final class PhotoUploadService
         private readonly ImageResizer $resizer,
         private readonly ChangeLog $changeLog,
         private readonly PhotoReader $reader,
-        private readonly PhotoDetails $details
+        private readonly PhotoDetails $details,
+        private readonly int $dailyLimit = 0
     ) {
+    }
+
+    /**
+     * How many more photos $user may add now, under the limit of photos a day
+     * (D202); null when there is no limit for them.
+     */
+    public function photosLeftToday(User $user): ?int
+    {
+        if ($this->dailyLimit <= 0 || $user->canModerate()) {
+            return null;
+        }
+        $added = (int) $this->db->fetchValue(
+            'SELECT COUNT(*) FROM photos WHERE uploaded_by = ? AND created_at >= ?',
+            [$user->id, Clock::secondsAgo(self::DAY_SECONDS)]
+        );
+
+        return max(0, $this->dailyLimit - $added);
+    }
+
+    /** The limit of photos a member may add in 24 hours; 0 = none (D202). */
+    public function dailyLimit(): int
+    {
+        return max(0, $this->dailyLimit);
     }
 
     /**
@@ -61,6 +93,7 @@ final class PhotoUploadService
         $errors = [];
         $columns = $this->details->validated($parent, $input, $errors);
         $errors += self::checkFiles($files);
+        $errors += $this->checkDailyLimit($actor, count($files));
         $ownDates = self::readOwnDates($input['photo_dates'] ?? null, $errors);
         if ($errors !== []) {
             throw new ValidationException($errors);
@@ -199,6 +232,25 @@ final class PhotoUploadService
         }
 
         return [];
+    }
+
+    /**
+     * Check that $count more photos stay within the member's limit a day (D202).
+     *
+     * @return array<string, string> empty, or one message under 'photos'
+     */
+    private function checkDailyLimit(User $actor, int $count): array
+    {
+        $left = $this->photosLeftToday($actor);
+        if ($left === null || $count <= $left) {
+            return [];
+        }
+        if ($left === 0) {
+            return ['photos' => 'You have added ' . $this->dailyLimit . ' photos in the last 24 hours, the most a member can add in a day. Please add these later.'];
+        }
+
+        return ['photos' => 'You can add ' . $left . ' more ' . ($left === 1 ? 'photo' : 'photos') . ' today (at most ' . $this->dailyLimit
+            . ' in 24 hours). You chose ' . $count . '. Choose fewer, or add the rest later.'];
     }
 
     /**

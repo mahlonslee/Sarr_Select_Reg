@@ -206,11 +206,20 @@ final class App
 
     public function session(): Session
     {
-        return $this->session ??= new Session(
-            (string) $this->config->get('session.cookie_name', 'sarrreg_session'),
-            $this->baseUrl(),
-            $this->connection()->isSecure()
-        );
+        if ($this->session === null) {
+            // The idle time is at least 5 minutes, so a typing mistake in the
+            // config cannot sign every member out between two pages (D202).
+            $idleMinutes = max(5, (int) $this->config->get('session.idle_minutes', 480));
+            $this->session = new Session(
+                (string) $this->config->get('session.cookie_name', 'sarrreg_session'),
+                $this->baseUrl(),
+                $this->connection()->isSecure(),
+                $idleMinutes * 60,
+                (string) $this->config->get('session.save_path', '')
+            );
+        }
+
+        return $this->session;
     }
 
     public function csrf(): Csrf

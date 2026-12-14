@@ -78,7 +78,8 @@ trait PhotoReportWiring
             $this->imageResizer(),
             $this->changeLog(),
             $this->photoReader(),
-            $this->photoDetails()
+            $this->photoDetails(),
+            (int) $this->config()->get('photos.daily_limit', 0)
         );
     }
 

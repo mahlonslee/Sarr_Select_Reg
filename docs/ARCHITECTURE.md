@@ -65,7 +65,7 @@ has; split 4b did this in `Photos`:
 | Class | Holds |
 |---|---|
 | `PhotoService` | Changing a photo once it is there: edit, take down, frame, pin a plant's main photo, rebuild thumbnails. Its class comment lists every photo rule with its decision. |
-| `PhotoUploadService` | Adding photos: the file and date checks, the picture work, `MAX_FILES`, `MAX_BYTES`. |
+| `PhotoUploadService` | Adding photos: the file and date checks, the picture work, `MAX_FILES`, `MAX_BYTES`, and the limit of photos a member adds in 24 hours (`photosLeftToday()`, D202). |
 | `PhotoVoteService` | Votes (`setVote()`) and views of a photo's page (`recordView()`). |
 | `PhotoDetails` | The details typed with a photo (caption, date, privacy, clone), checked the same for upload and edit; `toFormInput()`; `CAPTION_MAX`. |
 | `PhotoReader` | Who may see and do what (`canSee()`...), `visibleTo()`, `order()`, `withReportPhotos()`, the main photos, `parent()`. |
@@ -126,9 +126,9 @@ to the trait of its area, rather than creating services inside controllers.
   `/account/new-password` whatever they ask for (only that page and `/sign-out` are open);
   `AccountService::chooseNewPassword()` ends it. Anything else that should end a member's
   sign-ins can add one to `session_epoch`.
-- **Approval of new accounts (D147, D148).** `users.approval` is a `Users\Approval`: approved,
+- **Approval of new accounts (D147, D148, D202).** `users.approval` is a `Users\Approval`: approved,
   waiting or declined. `AccountService::register()` makes the account waiting while the
-  setting `Setting::ApproveNewAccounts` is on (`App` hands the setting to the service);
+  setting `Setting::ApproveNewAccounts` is on, as it is by default (`App` hands the setting to the service);
   `createAccount()`, which the command-line tool uses, always makes it approved.
   **`User::canSignIn()` (approved and not blocked) is the one question**: `Auth::user()`
   treats any other account as signed out, and `AccountService::signIn()` refuses it with the

@@ -151,13 +151,17 @@ Save it as UTF-8 **without** a byte-order mark.
 | `security.secret` | A new random text of at least 32 characters | Make it on the host: `php -r "echo bin2hex(random_bytes(32));"`. **Not this PC's secret.** In production the site refuses to start if it is missing, shorter than 32 characters, or made of too few different characters. Never put it in an email, a document or `config.php`. |
 | `proxy.trusted_addresses` | Leave it out on ordinary hosting | Only for a host with a proxy or load balancer in front (DECISIONS D140). Signs that it is needed: after step 2.10 the sign-in cookie is not marked Secure although you are on `https://`, or everyone is locked out of sign-in after a few wrong passwords by anyone. Then add `'proxy' => ['trusted_addresses' => ['<the proxy's address or range>']]`, with the address taken from the host's documentation or support. A mistyped entry stops the site, and `storage/logs/php-errors.log` names it (D179); an address visitors can connect from must never be listed. Full explanation in `config/config.local.example.php`. **Not tried behind a real proxy.** |
 | `session.cookie_name` | Leave it out | The default `sarrreg_session` is fine. The rest of the cookie is not a setting: it is always HttpOnly, SameSite=Lax, ends when the browser closes, is Secure whenever the visitor is on HTTPS, and PHP's strict session mode is on (D124). |
+| `session.idle_minutes` | Leave it out | A sign-in ends after 480 minutes (8 hours) with nothing done on the site (D202). The site checks this itself, whatever the host's PHP clean-up does. |
+| `session.save_path` | Leave it out | Session files go in `storage/sessions/`, the site's own folder, not PHP's shared one that other sites on the server might read (D202). The site makes the folder; PHP must be able to write in it (folder permissions, below). |
+| `photos.daily_limit` | Leave it out, or another number | A member adds at most 100 photos in 24 hours; Moderators and Admins have no limit; 0 = no limit (D202). Watch the host's free disk space either way. |
 | `logs.max_bytes` | Leave it out | The error log is capped at 5 MB, with one older file kept beside it (D139). |
 | `app.display_timezone` | Leave it out, or a PHP time zone name | The zone times are shown in for visitors; the default is `America/Los_Angeles`. |
 
 **Folder permissions** (Linux hosts; not checked, this PC is Windows):
 
 - The account PHP runs as must be able to **write** in `storage/database/`,
-  `storage/photos/` and `storage/logs/`. Folders the site makes itself are made with
+  `storage/photos/`, `storage/logs/` and `storage/sessions/` (the site makes the last one
+  itself when `storage/` is writable). Folders the site makes itself are made with
   mode 775.
 - Everything else only needs to be **readable** by PHP. If the host allows it, make
   `config/config.local.php` readable by your account and PHP only (mode 600 or 640).
@@ -289,10 +293,10 @@ again after the first day and then weekly; nothing else reports errors to you.
   Not set up or tried on this PC.
 - Register a second, ordinary account at `/register` and check what it can and cannot do.
   **Registration is open to anyone** (section 3, new-member safeguards).
-- **Consider switching on "New accounts wait for an Admin's approval"** at Admin > Settings
-  before telling anyone (it is off by default, D147). With it on, a new account cannot sign
-  in until an Admin approves it on Admin > Users; nothing is emailed, so look at that page
-  (the admin menu shows a count) as often as you want new members to wait.
+- **"New accounts wait for an Admin's approval"** is on by default (Admin > Settings, D202;
+  D147 had it off). A new account cannot sign in until an Admin approves it on Admin > Users;
+  nothing is emailed, so look at that page (the admin menu shows a count) as often as you
+  want new members to wait.
 - Confirm the host's backup has run at least once and that you know how to restore from it.
 - Write down, somewhere that is not the host: the host's `security.secret` is *not* needed
   to restore (a new one only resets the counters of sign-in attempts and of photo views
@@ -309,7 +313,7 @@ approved; each needs the owner's decision and an estimate.
 |---|---|---|
 | **Password recovery** (4.1, question 4.1) | **Built 2026-12-08, option (a)** (D146): on Admin > Users an Admin issues a temporary password for a member; it is shown once, the member is signed out everywhere and must choose a new password at the next sign-in. Option (b), an emailed reset link, is not built: it needs a mail service. | A member who forgets a password asks an Admin (the sign-in page says so) and the Admin passes the temporary password on outside the site; the site sends no email. An Admin cannot do it for their own account: with a single Admin, a forgotten Admin password needs the host's command line (`tools\create-user.php` makes a second Admin, who can then issue one). **Keep two Admins on a public site.** |
 | **Off-site backups and a restore test** (4.6) | **Partly built (Phase 8, 2026-12-08):** `tools/backup.php` and Admin > Backups make and verify backups in `storage/backups/` (the newest 14 are kept), and `RESTORE_RUNBOOK.md` is the written restore, rehearsed on the PC. **Not built:** the copy off the host (Phase 11), a schedule (nothing makes a backup by itself) and a rehearsal on the host. | The backups are on the same disk as the site: they protect against a mistake or a damaged database, not against losing the host. Until Phase 11, make a backup regularly and fetch its folder from the host by hand (SFTP); rehearse the runbook's section 5 on the host before launch. |
-| **New-member safeguards** (5.5, question 5.3) | **Built 2026-12-08, off by default** (D147, D148): the setting "New accounts wait for an Admin's approval" at Admin > Settings. With it on, a new account cannot sign in until an Admin approves it on Admin > Users (Approve or Decline; a declined account is kept so its email address cannot register again). The other options (an email check; first records reviewed) are not built. | **While the setting is off,** anyone who finds `/register` gets a Grower account at once and can add records and photos; sign-in and registration are rate-limited, and that is all. With it on, nobody new gets in without an Admin, and an Admin has to look: the site sends no email, so the new member is told to try signing in later. |
+| **New-member safeguards** (5.5, question 5.3) | **Built 2026-12-08; on by default since 2026-12-14** (D147, D148, D202): the setting "New accounts wait for an Admin's approval" at Admin > Settings. With it on, a new account cannot sign in until an Admin approves it on Admin > Users (Approve or Decline; a declined account is kept so its email address cannot register again). The other options (an email check; first records reviewed) are not built. | **While the setting is off,** anyone who finds `/register` gets a Grower account at once and can add records and photos; sign-in and registration are rate-limited, and that is all. With it on, nobody new gets in without an Admin, and an Admin has to look: the site sends no email, so the new member is told to try signing in later. |
 | **Email of any kind** | The site sends none. The texts for when it does are agreed (`EMAIL_TEXTS.md`, D186). | No email check at registration, no notices, no reset links. Tied to 4.1 and 5.5. |
 | **Redirect from `http://` to `https://`** | **Built 2026-12-13 (D179)**, off unless switched on. | The host's "force HTTPS" option is still the recommended way (item 1.9). A host without one: `'security' => ['redirect_to_https' => true]` in `config.local.php`, with `app.public_url` set; behind a proxy, `proxy.trusted_addresses` first. |
 | **A check of `proxy.trusted_addresses` at start-up** | **Built 2026-12-13 (D179).** | A mistyped entry stops the site, and `storage/logs/php-errors.log` names it. |

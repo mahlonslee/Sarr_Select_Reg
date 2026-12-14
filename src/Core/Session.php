@@ -11,37 +11,51 @@ namespace SarrSelectReg\Core;
  * All session access goes through this class instead of $_SESSION directly.
  *
  * Two kinds:
- *   new Session($cookieName, $cookiePath, $secureCookie)
+ *   new Session($cookieName, $cookiePath, $secureCookie, $idleSeconds, $savePath)
  *                                          the real PHP session, for the site
  *   Session::inMemory([...])               values kept in this object only, for
  *                                          tests and command-line tools; no
  *                                          cookie, no PHP session functions
+ *
+ * A session left unused for longer than $idleSeconds is emptied at its next
+ * page, which signs the visitor out (D202). The site does this itself rather
+ * than leave it to PHP's clean-up of old files, which runs only now and then
+ * and on some hosts not at all.
  */
 final class Session
 {
+    /** Where the time of the session's last page is kept (a Unix time). */
+    private const LAST_ACTIVE_KEY = '_last_active';
+
     /** The values when this is an in-memory session; null for the real PHP session. */
     private ?array $memory = null;
 
     /**
-     * @param bool $secureCookie whether the visitor uses HTTPS (ClientConnection::isSecure());
-     *                           the cookie is then marked Secure, so the browser never sends
-     *                           it over plain HTTP
+     * @param bool   $secureCookie whether the visitor uses HTTPS (ClientConnection::isSecure());
+     *                             the cookie is then marked Secure, so the browser never sends
+     *                             it over plain HTTP
+     * @param int    $idleSeconds  how long the session lasts unused; 0 = until PHP cleans it up
+     * @param string $savePath     folder for the session files ('session.save_path' in the
+     *                             config); '' = PHP's own, which may be shared with other sites
      */
     public function __construct(
         private readonly string $cookieName,
         private readonly string $cookiePath,
-        private readonly bool $secureCookie = false
+        private readonly bool $secureCookie = false,
+        private readonly int $idleSeconds = 0,
+        private readonly string $savePath = ''
     ) {
     }
 
     /**
      * A session that keeps its values in this object, never in a PHP session.
      *
-     * @param array<string, mixed> $values starting values, e.g. ['user_id' => 3] for "signed in as user 3"
+     * @param array<string, mixed> $values      starting values, e.g. ['user_id' => 3] for "signed in as user 3"
+     * @param int                  $idleSeconds as for the real session; used by expireIfIdle()
      */
-    public static function inMemory(array $values = []): self
+    public static function inMemory(array $values = [], int $idleSeconds = 0): self
     {
-        $session = new self('', '');
+        $session = new self('', '', false, $idleSeconds);
         $session->memory = $values;
 
         return $session;
@@ -64,6 +78,20 @@ final class Session
         // itself. An unknown one sent by a browser is never adopted; the
         // visitor gets a new number instead. PHP's own default is off.
         ini_set('session.use_strict_mode', '1');
+        if ($this->savePath !== '') {
+            // The site's own folder (D202). Some hosts switch PHP's clean-up
+            // off and clean only their shared folder, so it is switched on here.
+            if (!is_dir($this->savePath)) {
+                mkdir($this->savePath, 0700, true);
+            }
+            session_save_path($this->savePath);
+            ini_set('session.gc_probability', '1');
+            ini_set('session.gc_divisor', '100');
+        }
+        if ($this->idleSeconds > 0) {
+            // Files of sessions unused this long are deleted when PHP cleans up.
+            ini_set('session.gc_maxlifetime', (string) $this->idleSeconds);
+        }
         session_name($this->cookieName);
         session_set_cookie_params([
             'lifetime' => 0,
@@ -73,6 +101,26 @@ final class Session
             'secure'   => $this->secureCookie,
         ]);
         session_start();
+        $this->expireIfIdle(time());
+    }
+
+    /**
+     * Empty the session when its last page was more than the idle time
+     * before $now, then note $now as its last page. The real session calls
+     * this as it starts; tests call it on an in-memory one.
+     *
+     * @param int $now a Unix time
+     */
+    public function expireIfIdle(int $now): void
+    {
+        if ($this->idleSeconds <= 0) {
+            return;
+        }
+        $lastActive = $this->get(self::LAST_ACTIVE_KEY);
+        if (is_int($lastActive) && $now - $lastActive > $this->idleSeconds) {
+            $this->clear();
+        }
+        $this->set(self::LAST_ACTIVE_KEY, $now);
     }
 
     public function get(string $key, mixed $default = null): mixed

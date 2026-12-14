@@ -97,14 +97,14 @@ final class SettingTest extends TestCase
         $this->assertSame(['Yes', 'No'], [Setting::AdminAlone->inWords(true), Setting::AdminAlone->inWords(false)]);
     }
 
-    /** D147: off unless an Admin (or a config file) switches it on. */
-    public function testNewAccountsWaitingForApprovalIsYesOrNoAndOffByDefault(): void
+    /** D147, D202: on unless an Admin (or a config file) switches it off. */
+    public function testNewAccountsWaitingForApprovalIsYesOrNoAndOnByDefault(): void
     {
         $setting = Setting::ApproveNewAccounts;
 
         $this->assertSame(SettingKind::YesNo, $setting->kind());
-        $this->assertSame(false, $setting->builtIn());
-        $this->assertSame(false, $setting->fromConfig(null));
+        $this->assertSame(true, $setting->builtIn());
+        $this->assertSame(true, $setting->fromConfig(null));
         $this->assertSame([true, false], [$setting->read('1'), $setting->read('0')]);
         $this->assertSame('Choose Yes or No.', $this->refusal($setting, 'on'));
         $this->assertSame(['Yes', 'No'], [$setting->inWords(true), $setting->inWords(false)]);

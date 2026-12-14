@@ -39,6 +39,27 @@ final class SessionTest extends TestCase
         $this->assertFalse(isset($_SESSION['x']));
     }
 
+    /** D202: a session unused for longer than its idle time is emptied, which signs the visitor out. */
+    public function testASessionUnusedForLongerThanTheIdleTimeIsEmptied(): void
+    {
+        $session = Session::inMemory(['user_id' => 3], 3600);
+
+        $session->expireIfIdle(1_000_000);
+        $this->assertSame(3, $session->get('user_id'), 'The first page only notes the time.');
+        $session->expireIfIdle(1_000_000 + 3600);
+        $this->assertSame(3, $session->get('user_id'), 'Exactly the idle time is still signed in.');
+        $session->expireIfIdle(1_000_000 + 7200);
+        $this->assertSame(3, $session->get('user_id'), 'Each page starts the idle time again.');
+
+        $session->expireIfIdle(1_000_000 + 7200 + 3601);
+        $this->assertSame(null, $session->get('user_id'), 'Idle too long: signed out.');
+
+        $noLimit = Session::inMemory(['user_id' => 3]);
+        $noLimit->expireIfIdle(1);
+        $noLimit->expireIfIdle(1_000_000_000);
+        $this->assertSame(3, $noLimit->get('user_id'), 'An idle time of 0 never empties the session.');
+    }
+
     public function testCsrfTokensWorkOnAnInMemorySession(): void
     {
         $csrf = new Csrf(Session::inMemory());

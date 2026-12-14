@@ -3,6 +3,15 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-14 — Security choices before launch (D202)
+
+The owner accepted the security review's recommendations. New accounts now wait for an
+Admin's approval by default; a member adds at most 100 photos in 24 hours (Moderators and
+Admins have no limit), and the upload page says how many are left; a sign-in ends after 8 hours
+with nothing done; session files are kept in `storage/sessions/`. Tests: `SessionTest`,
+`PhotoControllerTest`, and the approval tests turned round (`AccountApprovalTest`,
+`AboutPageTest`, `SettingTest`). No migration.
+
 ## 2026-12-14 — The Growers list on a tablet (D201)
 
 The Growers list's two-word headings may wrap, so the list no longer scrolls inside its box

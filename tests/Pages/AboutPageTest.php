@@ -203,17 +203,17 @@ final class AboutPageTest extends ControllerTestCase
     {
         $page = self::oneLine($this->send('GET', '/about')->body());
 
-        // The defaults: the guidelines of D84 and the approval rule of D86.
+        // The defaults: the guidelines of D84, the approval rule of D86, accounts approved (D202).
         $this->assertTrue(str_contains($page, 'held in at least 3 collections'));
         $this->assertTrue(str_contains($page, 'from at least 2 growers'));
         $this->assertTrue(str_contains($page, 'at least 3 public photos'));
         $this->assertTrue(str_contains($page, 'two different Moderators (the first approves, a second confirms), or by one Admin.'));
-        $this->assertTrue(str_contains($page, 'You are signed in at once.'));
+        $this->assertTrue(str_contains($page, 'A site Admin looks at each new account'));
 
         $changed = $this->app(null, [
             'evidence' => ['cultivar' => ['collections' => 1, 'report_growers' => 4, 'photos' => 1]],
             'review'   => ['registered_cultivar' => ['moderator_approvals' => 1, 'admin_alone' => false]],
-            'accounts' => ['approve_new' => true],
+            'accounts' => ['approve_new' => false],
         ]);
         $page = self::oneLine($changed->handle(new \SarrSelectReg\Core\Request('GET', '/about'))->body());
 
@@ -221,8 +221,8 @@ final class AboutPageTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, 'from at least 4 growers'));
         $this->assertTrue(str_contains($page, 'at least 1 public photo.'));
         $this->assertTrue(str_contains($page, 'It is approved by one Moderator.'));
-        $this->assertTrue(str_contains($page, 'A site Admin looks at each new account'));
-        $this->assertFalse(str_contains($page, 'You are signed in at once.'));
+        $this->assertTrue(str_contains($page, 'You are signed in at once.'));
+        $this->assertFalse(str_contains($page, 'A site Admin looks at each new account'));
     }
 
     public function testWhoRunsTheRegistryIsItsOwnFile(): void
