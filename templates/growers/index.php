@@ -65,9 +65,11 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
                 <thead>
                     <tr>
                         <?php // Every column is sortable, in the order GrowerListOrder names them; each heading is a link (D178). ?>
+                        <?php // A heading of two words may wrap, so the list fits a tablet held upright (768 px, D201). ?>
                         <?php foreach ($sort->offered() as $column): ?>
                             <?= $this->partial('partials/sort-heading', [
                                 'sort' => $sort, 'column' => $column->name, 'path' => '/growers', 'query' => $searchQuery,
+                                'class' => 'table__wrap-heading',
                             ]) ?>
                         <?php endforeach; ?>
                     </tr>

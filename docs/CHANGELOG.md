@@ -3,6 +3,11 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-14 — The Growers list on a tablet (D201)
+
+The Growers list's two-word headings may wrap, so the list no longer scrolls inside its box
+between 768 and about 940 px. No migration.
+
 ## 2026-12-14 — Lists in blocks up to 767 px (D200)
 
 Between 701 and 767 px (a phone held sideways) the Plants list scrolled inside its box. The

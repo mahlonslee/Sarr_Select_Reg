@@ -127,10 +127,11 @@ final class GrowersListSortTest extends GrowersTestCase
     {
         $body = $this->page([]);
         // By name: the Name column is the main sort, ascending.
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable" aria-sort="ascending">\s*<a class="sort-link" href="/growers\?sort=-name">Name<span class="sort-link__arrow" aria-hidden="true">▲</span>#u', $body));
+        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__wrap-heading" aria-sort="ascending">\s*<a class="sort-link" href="/growers\?sort=-name">Name<span class="sort-link__arrow" aria-hidden="true">▲</span>#u', $body));
         $this->assertTrue(str_contains($body, 'href="/growers?sort=-holdings%2Cname">Plants held</a>'));
         $this->assertTrue(str_contains($body, 'href="/growers?sort=zone%2Cname">Growing zone</a>'));
-        $this->assertSame(8, substr_count($body, '<th class="table__sortable"'), 'Every column is sortable.');
+        // Every column is sortable, and its heading may wrap, so the list fits 768 px (D201).
+        $this->assertSame(8, substr_count($body, '<th class="table__sortable table__wrap-heading"'), 'Every column is sortable.');
         $this->assertTrue((bool) preg_match('#By name\.\s*<span class="sort-line__hint">Click a column heading to sort by it, and again to reverse it\.</span>#', $body));
 
         $body = $this->page(['sort' => '-reports,joined']);
