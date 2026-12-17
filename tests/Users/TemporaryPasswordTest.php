@@ -175,12 +175,32 @@ final class TemporaryPasswordTest extends ControllerTestCase
         $this->assertSame(200, $this->send('GET', '/account', $this->grower)->status());
     }
 
+    public function testChangingYourPasswordKeepsOnlyThisBrowserSignedIn(): void
+    {
+        $here = Session::inMemory();
+        $other = Session::inMemory();
+        $this->assertRedirect($this->signIn($here, self::OLD_PASSWORD), '/');
+        $this->assertRedirect($this->signIn($other, self::OLD_PASSWORD), '/');
+        $fields = ['new_password' => self::NEW_PASSWORD, 'new_password_confirm' => self::NEW_PASSWORD];
+        $failed = $this->sendWith($here, 'POST', '/account/password', $fields + ['current_password' => 'incorrect']);
+        $this->assertSame(422, $failed->status());
+        $this->assertSame(200, $this->sendWith($other, 'GET', '/account')->status());
+
+        $changed = $this->sendWith($here, 'POST', '/account/password', $fields + ['current_password' => self::OLD_PASSWORD]);
+        $this->assertRedirect($changed, '/account');
+        $this->assertSame(200, $this->sendWith($here, 'GET', '/account')->status());
+        $this->assertRedirect($this->sendWith($other, 'GET', '/account'), '/sign-in?' . http_build_query(['next' => '/account']));
+    }
+
     public function testTheMemberMustChooseANewPasswordBeforeAnythingElse(): void
     {
         $password = $this->issue();
         $session = Session::inMemory();
 
         $this->assertRedirect($this->signIn($session, $password), '/account/new-password');
+
+        $other = Session::inMemory();
+        $this->assertRedirect($this->signIn($other, $password), '/account/new-password');
 
         // Every other page and form sends them back to it; signing out stays possible.
         foreach ([['GET', '/'], ['GET', '/plants'], ['GET', '/account'], ['POST', '/account/time-zone']] as [$method, $path]) {
@@ -209,6 +229,8 @@ final class TemporaryPasswordTest extends ControllerTestCase
             $this->sendWith($session, 'POST', '/account/new-password', ['new_password' => self::NEW_PASSWORD, 'new_password_confirm' => self::NEW_PASSWORD]),
             '/'
         );
+
+        $this->assertRedirect($this->sendWith($other, 'GET', '/account'), '/sign-in?' . http_build_query(['next' => '/account']));
 
         // Free to use the site, still signed in; the temporary password is over.
         $this->assertFalse($this->users->findById($this->member->id)->mustChangePassword);

@@ -74,6 +74,7 @@ trait AccountWiring
     public function accountService(): AccountService
     {
         return new AccountService(
+            $this->db(),
             $this->users(),
             $this->changeLog(),
             $this->rateLimiter(),

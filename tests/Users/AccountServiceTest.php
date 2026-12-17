@@ -25,6 +25,7 @@ final class AccountServiceTest extends TestCase
     {
         $this->db = $this->freshDatabase();
         $this->accounts = new AccountService(
+            $this->db,
             new UserRepository($this->db),
             new ChangeLog($this->db),
             new RateLimiter($this->db, self::TEST_SECRET)

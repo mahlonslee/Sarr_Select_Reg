@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Users;
 
 use SarrSelectReg\Audit\ChangeLog;
+use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\RateLimiter;
 use SarrSelectReg\Core\ValidationException;
 
@@ -43,6 +44,7 @@ final class AccountService
      *                              (Settings\Setting::ApproveNewAccounts), as App reads it
      */
     public function __construct(
+        private readonly Database $db,
         private readonly UserRepository $users,
         private readonly ChangeLog $changeLog,
         private readonly RateLimiter $rateLimiter,
@@ -243,7 +245,7 @@ final class AccountService
         return $this->users->findById($user->id);
     }
 
-    public function changePassword(User $user, string $currentPassword, string $newPassword, string $confirm): void
+    public function changePassword(User $user, string $currentPassword, string $newPassword, string $confirm): User
     {
         $errors = $this->checkNewPassword($newPassword, $confirm, 'new_password');
         if (!$this->passwordMatches($user, $currentPassword)) {
@@ -253,7 +255,7 @@ final class AccountService
             throw new ValidationException($errors);
         }
 
-        $this->savePassword($user, $newPassword);
+        return $this->savePassword($user, $newPassword);
     }
 
     /**
@@ -264,7 +266,7 @@ final class AccountService
      * The new password must differ from the temporary one, which someone else
      * has seen.
      */
-    public function chooseNewPassword(User $user, string $newPassword, string $confirm): void
+    public function chooseNewPassword(User $user, string $newPassword, string $confirm): User
     {
         if (!$user->mustChangePassword) {
             throw new ValidationException(['form' => 'Your password is not a temporary one. Change it on the My account page.']);
@@ -278,18 +280,30 @@ final class AccountService
             throw new ValidationException($errors);
         }
 
-        $this->savePassword($user, $newPassword);
+        return $this->savePassword($user, $newPassword);
     }
 
-    /** Save a password the member chose themself; a temporary password is over with it. */
-    private function savePassword(User $user, string $password): void
+    /** D203: only the browser making this change receives the new session epoch. */
+    private function savePassword(User $user, string $password): User
     {
-        $this->users->update($user->id, [
-            'password_hash'        => password_hash($password, PASSWORD_DEFAULT),
-            'must_change_password' => 0,
-        ]);
-        // The password itself is never logged, only that it changed.
-        $this->changeLog->record($user->id, 'edit', 'user', $user->id, 'password');
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+
+        return $this->db->transaction(function () use ($user, $hash): User {
+            // A reset or another change may have completed while we hashed.
+            $current = $this->users->findById($user->id);
+            if ($current === null || !$current->canSignIn() || $current->sessionEpoch !== $user->sessionEpoch) {
+                throw new ValidationException(['new_password' => 'Your account changed. Please sign in again.']);
+            }
+
+            $this->users->update($user->id, [
+                'password_hash'        => $hash,
+                'must_change_password' => 0,
+                'session_epoch'        => $current->sessionEpoch + 1,
+            ]);
+            $this->changeLog->record($user->id, 'edit', 'user', $user->id, 'password');
+
+            return $this->users->findById($user->id);
+        });
     }
 
     private function passwordMatches(User $user, string $password): bool

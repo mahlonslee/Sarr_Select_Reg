@@ -28,7 +28,7 @@ final class TestAccountsTest extends TestCase
         $users = new UserRepository($db);
         $changeLog = new ChangeLog($db);
         $testAccounts = new TestAccounts(
-            new AccountService($users, $changeLog, new RateLimiter($db, self::TEST_SECRET)),
+            new AccountService($db, $users, $changeLog, new RateLimiter($db, self::TEST_SECRET)),
             new UserAdminService($db, $users, new RequestCloser(new StageRequestRepository($db), $changeLog, new CorrectionCloser(new CorrectionRepository($db), $changeLog)), $changeLog)
         );
 

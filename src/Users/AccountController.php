@@ -230,7 +230,7 @@ final class AccountController extends Controller
         $user = $this->requireUser($request);
 
         try {
-            $this->app->accountService()->changePassword(
+            $updated = $this->app->accountService()->changePassword(
                 $user,
                 $request->post('current_password'),
                 $request->post('new_password'),
@@ -246,6 +246,7 @@ final class AccountController extends Controller
             return $this->showAccount($user, $errors, self::profileValues($user));
         }
 
+        $this->app->auth()->signIn($updated);
         $this->flash()->success('Your password is changed.');
 
         return $this->redirect('/account');
@@ -276,7 +277,7 @@ final class AccountController extends Controller
         }
 
         try {
-            $this->app->accountService()->chooseNewPassword(
+            $updated = $this->app->accountService()->chooseNewPassword(
                 $user,
                 $request->post('new_password'),
                 $request->post('new_password_confirm')
@@ -285,6 +286,7 @@ final class AccountController extends Controller
             return $this->showNewPassword($error->errors());
         }
 
+        $this->app->auth()->signIn($updated);
         $this->flash()->success('Your new password is saved. Use it the next time you sign in.');
 
         return $this->redirect('/');
