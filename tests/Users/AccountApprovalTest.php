@@ -55,6 +55,18 @@ final class AccountApprovalTest extends ControllerTestCase
         $this->assertTrue($line < (int) strpos($form, 'Create account</button>'), 'Above the button.');
     }
 
+    public function testGuestsCanFindApprovalAndRecoveryInstructions(): void
+    {
+        $session = Session::inMemory();
+        $register = $this->request($session, 'GET', '/register', [], self::ON)->body();
+        $this->assertTrue(str_contains($register, 'No email is sent'));
+        $this->assertTrue(str_contains($register, 'after [TBD]'));
+        $this->assertTrue(str_contains($register, 'href="/privacy#admin-contact"'));
+        $this->assertFalse(str_contains($this->request($session, 'GET', '/register', [], self::OFF)->body(), '[TBD]'));
+        $this->assertTrue(str_contains($this->request($session, 'GET', '/sign-in')->body(), 'href="/privacy#admin-contact"'));
+        $this->assertTrue(str_contains($this->request($session, 'GET', '/privacy')->body(), 'id="admin-contact"'));
+    }
+
     public function testTheSettingIsOnByDefault(): void
     {
         // D202, after the security review; D147 had it off.
@@ -97,6 +109,7 @@ final class AccountApprovalTest extends ControllerTestCase
         $received = $this->request($session, 'GET', '/register/received', [], self::ON);
         $this->assertSame(200, $received->status());
         $this->assertTrue(str_contains($received->body(), 'No email is sent'));
+        $this->assertTrue(str_contains($received->body(), 'after [TBD]'));
         $this->assertRedirect($this->request($session, 'GET', '/account', [], self::ON), '/sign-in?' . http_build_query(['next' => '/account']));
 
         $wanda = $this->users->findByEmail('wanda@example.org');

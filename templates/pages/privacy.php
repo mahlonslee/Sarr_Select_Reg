@@ -122,7 +122,7 @@
 
 <section class="card">
     <?php /* Setting::AdminContact, D192: set by the Admins on Admin > Settings. */ ?>
-    <h2>Questions, and reaching an Admin</h2>
+    <h2 id="admin-contact">Questions, and reaching an Admin</h2>
     <p><?= $this->e($adminContact) ?></p>
 </section>
 

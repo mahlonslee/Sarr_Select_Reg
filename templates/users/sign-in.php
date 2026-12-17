@@ -33,7 +33,8 @@
         New here? <a href="<?= $this->e($this->url('/register')) ?>">Create an account</a>.
     </p>
     <p class="form-footer">
-        Forgotten your password? Ask a site Admin for a temporary one. You choose a new password
-        when you sign in with it.
+        Forgotten your password?
+        <a href="<?= $this->e($this->url('/privacy')) ?>#admin-contact">Ask a site Admin for a temporary one</a>.
+        You choose a new password when you sign in with it.
     </p>
 </section>

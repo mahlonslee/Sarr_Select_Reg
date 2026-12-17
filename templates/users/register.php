@@ -18,9 +18,9 @@
 
     <?php if ($needsApproval): ?>
         <p class="muted">
-            A site Admin looks at each new account before it can be used. After you register you
-            will not be signed in straight away.
+            A site Admin looks at each new account before it can be used.
         </p>
+        <?= $this->partial('partials/approval-wait', []) ?>
     <?php endif; ?>
 
     <form method="post" action="<?= $this->e($this->url('/register')) ?>">
