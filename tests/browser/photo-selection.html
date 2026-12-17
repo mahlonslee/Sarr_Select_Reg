@@ -27,7 +27,7 @@ const prepare = setUp(form, file => dates.get(file.name), file => {
 
 function choose(...names) {
     const selection = new DataTransfer();
-    names.forEach(name => selection.items.add(new File(['fixture'], name)));
+    names.forEach(name => selection.items.add(new File([name === 'big.jpg' ? new Uint8Array(1048577) : 'fixture'], name)));
     input.files = selection.files;
     return prepare();
 }
@@ -63,6 +63,21 @@ try {
     finish(new File(['converted'], 'old.jpg'));
     await pending;
     expect([], []);
+    for (const [index, name] of ['first.jpg', 'big.jpg', 'broken.heic', 'last.jpg'].entries()) {
+        dates.set(name, '2025-01-0' + (index + 1));
+    }
+    await choose('first.jpg', 'big.jpg', 'broken.heic', 'last.jpg');
+    expect(['first.jpg', 'last.jpg'], ['2025-01-01', '2025-01-04']);
+    check(status.textContent.includes('big.jpg is larger') &&
+        status.textContent.includes('broken.heic could not be converted'), 'Missing rejection reasons');
+    await choose('big.jpg', 'broken.heic');
+    expect([], []);
+    dates.set('fresh.heic', '2024-12-01');
+    await choose('fresh.heic', 'B.jpg');
+    expect(['fresh.jpg', 'B.jpg'], ['2024-12-01', '2025-03-01']);
+    check(status.hidden, 'Previous errors still visible');
+    await choose(...Array(11).fill('B.jpg'));
+    check(submit.disabled && status.textContent.includes('At most 10'), 'Batch limit');
     result.textContent = 'PASS';
 } catch (error) {
     result.textContent = 'FAIL ' + error.message;

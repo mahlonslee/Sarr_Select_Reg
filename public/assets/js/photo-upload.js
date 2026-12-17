@@ -170,19 +170,6 @@ export function setUp(form, readDate = dateTaken, convert = toJpeg) {
         submit.disabled = blocked;
     }
 
-    /** A message about the chosen files when the server would refuse them all, or ''. */
-    function problemWith(files) {
-        if (files.length > maxFiles) {
-            return 'At most ' + maxFiles + ' photos can be added at once. You chose ' + files.length + '.';
-        }
-        const tooLarge = files.filter(function (file) { return file.size > maxBytes; });
-        if (tooLarge.length > 0) {
-            return '"' + tooLarge[0].name + '" is larger than ' + Math.round(maxBytes / 1048576) + ' MB.';
-        }
-
-        return '';
-    }
-
     /** List each file with a date box of its own, filled with the date found in it. */
     function showDates(entries) {
         dateList.textContent = '';
@@ -223,8 +210,19 @@ export function setUp(form, readDate = dateTaken, convert = toJpeg) {
         showDates([]);
         block(true);
 
+        if (chosen.length > maxFiles) {
+            say('At most ' + maxFiles + ' photos can be added at once. You chose ' + chosen.length + '.', true);
+            return;
+        }
+
         const entries = [];
+        const problems = [];
+        const tooLarge = ' is larger than ' + Math.round(maxBytes / 1048576) + ' MB.';
         for (const original of chosen) {
+            if (original.size > maxBytes) {
+                problems.push(original.name + tooLarge);
+                continue;
+            }
             // Read before conversion, which discards the camera date.
             const date = await readDate(original);
             if (mine !== selection) return;
@@ -235,11 +233,14 @@ export function setUp(form, readDate = dateTaken, convert = toJpeg) {
                     file = await convert(original);
                 } catch (error) {
                     if (mine !== selection) return;
-                    input.value = '';
-                    say('Could not convert ' + original.name + '. Choose a JPEG instead.', true);
-                    return;
+                    problems.push(original.name + ' could not be converted. Try saving it as a JPEG.');
+                    continue;
                 }
                 if (mine !== selection) return;
+            }
+            if (file.size > maxBytes) {
+                problems.push(original.name + ' after conversion' + tooLarge);
+                continue;
             }
             entries.push({ file, date });
         }
@@ -248,9 +249,9 @@ export function setUp(form, readDate = dateTaken, convert = toJpeg) {
         entries.forEach(entry => ready.items.add(entry.file));
         input.files = ready.files;
         showDates(entries);
-        const problem = problemWith(Array.from(input.files));
-        say(problem, problem !== '');
-        block(problem !== '' || entries.length === 0);
+        const summary = entries.length + (entries.length === 1 ? ' photo ready.' : ' photos ready.');
+        say(problems.length ? summary + ' Skipped: ' + problems.join(' ') : '', problems.length > 0);
+        block(entries.length === 0);
     }
 
     input.addEventListener('change', prepare);
