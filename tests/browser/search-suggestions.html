@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Search suggestions tests</title>
+<input data-suggest="records">
+<button>Next</button>
+<pre>Running</pre>
+<script src="../../public/assets/js/search-suggest.js" data-suggest-url="fixture"></script>
+<script>
+const input = document.querySelector('input');
+const result = document.querySelector('pre');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+let reply;
+window.fetch = async () => ({
+    ok: true,
+    json: () => new Promise(resolve => {
+        reply = () => resolve({ suggestions: [{ code: 'GO-1', label: 'Example', kind: 'Growout', url: '#example' }] });
+    })
+});
+function type(value) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+}
+function key(name) {
+    return input.dispatchEvent(new KeyboardEvent('keydown', { key: name, cancelable: true }));
+}
+function check(condition, message) {
+    if (!condition) throw new Error(message);
+}
+window.addEventListener('load', async () => {
+    try {
+        for (const dismiss of [() => document.querySelector('button').focus(), () => key('Escape'),
+            () => type(''), () => type('a'), () => type('different')]) {
+            input.focus();
+            type('GO');
+            await wait(300);
+            dismiss();
+            reply();
+            await wait(10);
+            check(document.querySelector('ul').hidden && input.getAttribute('aria-expanded') === 'false', 'Stale suggestions');
+        }
+        type('GO');
+        await wait(300);
+        reply();
+        await wait(10);
+        check(!document.querySelector('ul').hidden, 'No fresh results');
+        key('ArrowDown');
+        check(input.hasAttribute('aria-activedescendant'), 'Missing keyboard selection');
+        type('new');
+        check(!input.hasAttribute('aria-activedescendant') && key('Enter'), 'Stale Enter selection');
+        key('Escape');
+        result.textContent = 'PASS';
+    } catch (error) {
+        result.textContent = 'FAIL ' + error.message;
+        throw error;
+    }
+});
+</script>

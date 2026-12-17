@@ -59,6 +59,9 @@
         input.setAttribute('aria-expanded', 'false');
 
         function close() {
+            window.clearTimeout(timer);
+            asked++;
+            status.textContent = '';
             list.hidden = true;
             input.setAttribute('aria-expanded', 'false');
             input.removeAttribute('aria-activedescendant');
@@ -120,22 +123,22 @@
             });
             active = -1;
             input.removeAttribute('aria-activedescendant');
-            status.textContent = items.length === 0 ? 'No suggestions' : items.length + (items.length === 1 ? ' suggestion' : ' suggestions');
             if (items.length === 0) {
                 close();
+                status.textContent = 'No suggestions';
                 return;
             }
+            status.textContent = items.length + (items.length === 1 ? ' suggestion' : ' suggestions');
             list.hidden = false;
             input.setAttribute('aria-expanded', 'true');
         }
 
         function ask() {
             var text = input.value.trim();
-            if (!worthAsking(text)) {
-                show([]);
-                return;
+            var mine = asked;
+            function stillCurrent() {
+                return mine === asked && input === document.activeElement && text === input.value.trim();
             }
-            var mine = ++asked;
             var address = endpoint + '?q=' + encodeURIComponent(text) + '&in=' + encodeURIComponent(scope);
             fetch(address, { headers: { Accept: 'application/json' } })
                 .then(function (response) {
@@ -143,24 +146,31 @@
                 })
                 .then(function (data) {
                     // An answer to an older question, overtaken by a newer one, is dropped.
-                    if (mine === asked) {
+                    if (stillCurrent()) {
                         show(Array.isArray(data.suggestions) ? data.suggestions : []);
                     }
                 })
                 .catch(function () {
                     // No suggestions is fine: the search box still works.
-                    if (mine === asked) {
+                    if (stillCurrent()) {
                         show([]);
                     }
                 });
         }
 
         input.addEventListener('input', function () {
-            window.clearTimeout(timer);
-            timer = window.setTimeout(ask, DELAY_MS);
+            close();
+            if (worthAsking(input.value.trim())) {
+                timer = window.setTimeout(ask, DELAY_MS);
+            }
         });
 
         input.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                if (!list.hidden) event.preventDefault();
+                close();
+                return;
+            }
             if (list.hidden) {
                 return;
             }
@@ -173,9 +183,6 @@
             } else if (event.key === 'Enter' && active >= 0) {
                 event.preventDefault();
                 open(active);
-            } else if (event.key === 'Escape') {
-                event.preventDefault();
-                close();
             }
         });
 
