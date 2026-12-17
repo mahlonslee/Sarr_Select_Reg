@@ -83,6 +83,25 @@ final class HomePageTest extends ControllerTestCase
         $this->assertSame(['Public Pat' => 'new'], $this->listed());
     }
 
+    public function testEmptySelectionDoesNotClaimThereAreNoPublicPhotos(): void
+    {
+        // D150 looks at the newest 200. The pictured plant has no votes or second holder.
+        $this->db->run('UPDATE growouts SET seeds_sown = 201, germinated = 201 WHERE id = ?', [$this->growout->id]);
+        $this->photo($this->plant('Pictured'));
+        for ($i = 1; $i <= 199; $i++) {
+            $this->plant("Newer $i");
+        }
+        $this->assertSame(['Pictured' => 'new'], $this->listed());
+        $this->assertFalse(str_contains($this->send('GET', '/')->body(), 'No photos to feature right now.'));
+
+        $this->plant('Newer 200');
+        $this->assertSame([], $this->listed());
+        $page = $this->send('GET', '/')->body();
+        $this->assertTrue(str_contains($page, 'No photos to feature right now.'));
+        $this->assertTrue(str_contains($page, 'All plants'));
+        $this->assertFalse(str_contains($page, 'No plant with a public photo yet.'));
+    }
+
     public function testNewestPlantsAreTheSixNewestNewestFirst(): void
     {
         foreach (range(1, 8) as $number) {

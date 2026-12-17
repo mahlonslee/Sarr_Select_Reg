@@ -88,7 +88,7 @@ use SarrSelectReg\Core\Text;
 <section class="card" id="<?= $this->e($newestMore->name) ?>">
     <h2>Newest and featured</h2>
     <?php if ($plants === []): ?>
-        <p class="muted">No plant with a public photo yet.</p>
+        <p class="muted">No photos to feature right now.</p>
     <?php else: ?>
         <ul class="home-plants">
             <?php foreach ($plants as $index => $entry): ?>
