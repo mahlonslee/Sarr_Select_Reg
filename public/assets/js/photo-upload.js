@@ -41,7 +41,8 @@ function looksLikeHeic(file) {
 }
 
 /** Convert one HEIC file to a JPEG file with the same name ending in .jpg. */
-async function toJpeg(file, converter) {
+async function toJpeg(file) {
+    const converter = await import(CONVERTER);
     const blob = await converter.heicTo({ blob: file, type: 'image/jpeg', quality: JPEG_QUALITY });
     const name = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
 
@@ -150,7 +151,7 @@ async function dateTaken(file) {
     return '';
 }
 
-function setUp(form) {
+export function setUp(form, readDate = dateTaken, convert = toJpeg) {
     const input = form.querySelector('input[type="file"]');
     const status = form.querySelector('[data-photo-status]');
     const dateList = form.querySelector('[data-photo-dates]');
@@ -183,13 +184,13 @@ function setUp(form) {
     }
 
     /** List each file with a date box of its own, filled with the date found in it. */
-    function showDates(files, dates) {
+    function showDates(entries) {
         dateList.textContent = '';
-        files.forEach(function (file, index) {
+        entries.forEach(function ({ file, date }, index) {
             const box = document.createElement('input');
             box.type = 'text';
             box.name = 'photo_dates[]';
-            box.value = dates[index];
+            box.value = date;
             box.id = 'field-photo-date-' + index;
             box.className = 'photo-dates__box';
             box.placeholder = 'YYYY-MM-DD';
@@ -204,59 +205,59 @@ function setUp(form) {
 
             const hint = document.createElement('span');
             hint.className = 'muted small';
-            hint.textContent = dates[index] !== '' ? 'found in the photo' : 'no date found in the photo';
+            hint.textContent = date !== '' ? 'found in the photo' : 'no date found in the photo';
 
             const line = document.createElement('li');
             line.append(label, box, hint);
             dateList.appendChild(line);
         });
-        dateList.hidden = files.length === 0;
+        dateList.hidden = entries.length === 0;
     }
 
-    input.addEventListener('change', async function () {
+    // Only the most recent selection may update the picker, its dates or the button.
+    let selection = 0;
+    async function prepare() {
+        const mine = ++selection;
         const chosen = Array.from(input.files);
         say('', false);
-        showDates([], []);
+        showDates([]);
         block(true);
 
-        // Read first: converting a HEIC photo loses its date.
-        const dates = await Promise.all(chosen.map(dateTaken));
-
-        let files = chosen;
-        const heicCount = chosen.filter(looksLikeHeic).length;
-        if (heicCount > 0) {
-            const converted = new DataTransfer();
-            let done = 0;
-            try {
-                say('Getting ready to convert ' + heicCount + (heicCount === 1 ? ' iPhone photo…' : ' iPhone photos…'), false);
-                const converter = await import(CONVERTER);
-                for (const file of chosen) {
-                    if (!looksLikeHeic(file)) {
-                        converted.items.add(file);
-                        continue;
-                    }
-                    done += 1;
-                    say('Converting iPhone photo ' + done + ' of ' + heicCount + '…', false);
-                    converted.items.add(await toJpeg(file, converter));
+        const entries = [];
+        for (const original of chosen) {
+            // Read before conversion, which discards the camera date.
+            const date = await readDate(original);
+            if (mine !== selection) return;
+            let file = original;
+            if (looksLikeHeic(original)) {
+                say('Converting ' + original.name + '…', false);
+                try {
+                    file = await convert(original);
+                } catch (error) {
+                    if (mine !== selection) return;
+                    input.value = '';
+                    say('Could not convert ' + original.name + '. Choose a JPEG instead.', true);
+                    return;
                 }
-            } catch (error) {
-                console.error(error);
-                input.value = '';
-                say('An iPhone (HEIC) photo could not be converted in this browser. Nothing was chosen. '
-                    + 'You can save the photo as a JPEG first and choose that instead.', true);
-                block(false);
-                return;
+                if (mine !== selection) return;
             }
-            input.files = converted.files;
-            files = Array.from(input.files);
+            entries.push({ file, date });
         }
 
-        showDates(files, dates);
-        const problem = problemWith(files);
-        const done = heicCount === 0 ? '' : 'Converted ' + heicCount + (heicCount === 1 ? ' iPhone photo' : ' iPhone photos') + ' to JPEG. Ready to add.';
-        say(problem !== '' ? problem : done, problem !== '');
-        block(problem !== '');
+        const ready = new DataTransfer();
+        entries.forEach(entry => ready.items.add(entry.file));
+        input.files = ready.files;
+        showDates(entries);
+        const problem = problemWith(Array.from(input.files));
+        say(problem, problem !== '');
+        block(problem !== '' || entries.length === 0);
+    }
+
+    input.addEventListener('change', prepare);
+    form.addEventListener('submit', function (event) {
+        if (submit.disabled) event.preventDefault();
     });
+    return prepare;
 }
 
-document.querySelectorAll('form[data-photo-upload]').forEach(setUp);
+document.querySelectorAll('form[data-photo-upload]').forEach(form => setUp(form));

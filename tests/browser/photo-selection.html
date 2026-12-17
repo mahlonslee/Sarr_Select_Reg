@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Photo selection tests</title>
+<!-- Serve this isolated checkout on loopback, then open /tests/browser/photo-selection.html. -->
+<form data-max-files="10" data-max-bytes="1048576">
+    <input type="file" multiple>
+    <div data-photo-status></div>
+    <ul data-photo-dates></ul>
+    <button type="button" data-photo-submit>Add photos</button>
+</form>
+<pre>Running</pre>
+<script type="module">
+import { setUp } from '../../public/assets/js/photo-upload.js';
+
+const result = document.querySelector('pre');
+const form = document.querySelector('form');
+const input = form.querySelector('input');
+const submit = form.querySelector('button');
+const status = form.querySelector('div');
+const dates = new Map();
+let finish;
+const prepare = setUp(form, file => dates.get(file.name), file => {
+    if (file.name === 'slow.heic') return new Promise(resolve => { finish = resolve; });
+    if (file.name === 'broken.heic') throw new Error('Bad HEIC');
+    return new File(['jpeg'], file.name.replace('.heic', '.jpg'));
+});
+
+function choose(...names) {
+    const selection = new DataTransfer();
+    names.forEach(name => selection.items.add(new File(['fixture'], name)));
+    input.files = selection.files;
+    return prepare();
+}
+
+function check(condition, message) {
+    if (!condition) throw new Error(message);
+}
+
+function expect(names, values) {
+    check(Array.from(input.files, file => file.name).join() === names.join(), 'Wrong files');
+    check(Array.from(form.querySelectorAll('label'), label => label.textContent).join()
+        === names.map(name => name + ', taken').join(), 'Wrong labels');
+    check(Array.from(form.querySelectorAll('li input'), box => box.value).join() === values.join(), 'Wrong dates');
+    check(submit.disabled === (names.length === 0), 'Wrong button state');
+}
+
+try {
+    dates.set('B.jpg', '2025-03-01');
+    for (const old of ['slow.jpg', 'slow.heic', 'broken.heic']) {
+        if (old !== 'slow.heic') dates.set(old, new Promise(resolve => { finish = resolve; }));
+        const pending = choose(old);
+        await Promise.resolve();
+        check(submit.disabled, 'Submission allowed during processing');
+        await choose('B.jpg');
+        finish(old === 'slow.heic' ? new File(['converted'], 'old.jpg') : '2024-01-02');
+        await pending;
+        expect(['B.jpg'], ['2025-03-01']);
+        check(status.hidden, 'Stale message');
+    }
+    const pending = choose('slow.heic');
+    await Promise.resolve();
+    await choose();
+    finish(new File(['converted'], 'old.jpg'));
+    await pending;
+    expect([], []);
+    result.textContent = 'PASS';
+} catch (error) {
+    result.textContent = 'FAIL ' + error.message;
+    throw error;
+}
+</script>
