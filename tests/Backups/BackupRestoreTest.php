@@ -29,7 +29,10 @@ final class BackupRestoreTest extends TestCase
 
     public function setUp(): void
     {
-        $this->folder = str_replace('\\', '/', sys_get_temp_dir()) . '/sarr-restore-' . bin2hex(random_bytes(4));
+        // Windows may return a differently cased TEMP path than the restorer resolves.
+        $temp = $this->real(sys_get_temp_dir());
+        $this->assertTrue($temp !== '', 'The temporary folder must exist.');
+        $this->folder = $temp . '/sarr-restore-' . bin2hex(random_bytes(4));
         $this->site = $this->folder . '/site';
         $this->databasePath = $this->site . '/storage/database/registry.sqlite';
         $this->photoFolder = $this->site . '/storage/photos';
