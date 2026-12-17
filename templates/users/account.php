@@ -9,7 +9,7 @@
  * @var \SarrSelectReg\Users\User  $user
  * @var array<string, string>      $errors
  * @var array<string, mixed>       $values  profile values for the form
- * @var int                        $minPasswordLength
+ * @var string                        $passwordHelp
  * @var array<string, list<string>> $zonesByRegion   every time zone name, grouped (LocalTime::zonesByRegion)
  * @var string                     $siteTimeZone    the site default, used when $user->timeZone is null
  * @var bool                       $onGrowersList   whether the member has a Growers page (GrowerReader::find())
@@ -159,7 +159,7 @@
         ]) ?>
         <?= $this->partial('partials/form-field', [
             'name' => 'new_password', 'label' => 'New password', 'type' => 'password',
-            'help' => 'At least ' . $minPasswordLength . ' characters.',
+            'help' => $passwordHelp,
             'error' => $errors['password_form_new_password'] ?? null,
             'autocomplete' => 'new-password', 'required' => true,
         ]) ?>

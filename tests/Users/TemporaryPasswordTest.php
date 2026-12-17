@@ -186,6 +186,13 @@ final class TemporaryPasswordTest extends ControllerTestCase
         $this->assertSame(422, $failed->status());
         $this->assertSame(200, $this->sendWith($other, 'GET', '/account')->status());
 
+        $long = str_repeat('é', 36) . 'a';
+        $tooLong = $this->sendWith($here, 'POST', '/account/password', [
+            'current_password' => self::OLD_PASSWORD, 'new_password' => $long, 'new_password_confirm' => $long,
+        ]);
+        $this->assertSame(422, $tooLong->status());
+        $this->assertTrue(str_contains($tooLong->body(), 'at most 72 bytes'));
+
         $changed = $this->sendWith($here, 'POST', '/account/password', $fields + ['current_password' => self::OLD_PASSWORD]);
         $this->assertRedirect($changed, '/account');
         $this->assertSame(200, $this->sendWith($here, 'GET', '/account')->status());
@@ -215,6 +222,7 @@ final class TemporaryPasswordTest extends ControllerTestCase
         // The usual checks, and not the temporary password again.
         $refused = [
             ['short', 'short'],
+            [str_repeat('a', 73), str_repeat('a', 73)],
             [self::NEW_PASSWORD, self::NEW_PASSWORD . 'x'],
             [$password, $password],
         ];

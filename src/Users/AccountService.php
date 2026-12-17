@@ -21,7 +21,11 @@ use SarrSelectReg\Core\ValidationException;
 final class AccountService
 {
     public const MIN_PASSWORD_LENGTH = 10;
-    private const MAX_PASSWORD_LENGTH = 200;
+    // bcrypt only uses the first 72 bytes. Apply this to newly chosen passwords
+    // so existing members can still sign in and change a longer password.
+    private const MAX_PASSWORD_BYTES = 72;
+    public const PASSWORD_HELP = 'At least ' . self::MIN_PASSWORD_LENGTH . ' characters, up to '
+        . self::MAX_PASSWORD_BYTES . ' bytes. Some characters use more than one byte.';
 
     /** Limits that slow down password guessing and spam sign-ups. */
     private const SIGN_IN_FAILURES_PER_EMAIL = 5;
@@ -343,8 +347,10 @@ final class AccountService
     /** @return array<string, string> */
     private function checkNewPassword(string $password, string $confirm, string $field): array
     {
-        $length = mb_strlen($password);
-        if ($length < self::MIN_PASSWORD_LENGTH || $length > self::MAX_PASSWORD_LENGTH) {
+        if (strlen($password) > self::MAX_PASSWORD_BYTES) {
+            return [$field => 'Use a password of at most ' . self::MAX_PASSWORD_BYTES . ' bytes. Some characters use more than one byte.'];
+        }
+        if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             return [$field => 'Use a password of at least ' . self::MIN_PASSWORD_LENGTH . ' characters.'];
         }
         if ($password !== $confirm) {

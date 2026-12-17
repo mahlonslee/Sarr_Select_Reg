@@ -6,7 +6,7 @@
  *
  * @var \SarrSelectReg\Core\View $this
  * @var array<string, string>    $errors
- * @var int                      $minPasswordLength
+ * @var string                      $passwordHelp
  */
 ?>
 <h1>Choose a new password</h1>
@@ -24,7 +24,7 @@
 
         <?= $this->partial('partials/form-field', [
             'name' => 'new_password', 'label' => 'New password', 'type' => 'password',
-            'help' => 'At least ' . $minPasswordLength . ' characters.',
+            'help' => $passwordHelp,
             'error' => $errors['new_password'] ?? null,
             'autocomplete' => 'new-password', 'required' => true,
         ]) ?>

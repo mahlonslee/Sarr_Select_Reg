@@ -297,7 +297,7 @@ final class AccountController extends Controller
     {
         return $this->render('users/new-password', [
             'errors'            => $errors,
-            'minPasswordLength' => AccountService::MIN_PASSWORD_LENGTH,
+            'passwordHelp'      => AccountService::PASSWORD_HELP,
         ], 'Choose a new password', $errors === [] ? 200 : 422);
     }
 
@@ -322,7 +322,7 @@ final class AccountController extends Controller
             'old'               => $old,
             'honeypotField'     => self::HONEYPOT_FIELD,
             'needsApproval'     => $this->app->accountService()->newAccountsWait(),
-            'minPasswordLength' => AccountService::MIN_PASSWORD_LENGTH,
+            'passwordHelp'      => AccountService::PASSWORD_HELP,
         ], 'Create an account', $errors === [] ? 200 : 422);
     }
 
@@ -336,7 +336,7 @@ final class AccountController extends Controller
             'user'              => $user,
             'errors'            => $errors,
             'values'            => $values,
-            'minPasswordLength' => AccountService::MIN_PASSWORD_LENGTH,
+            'passwordHelp'      => AccountService::PASSWORD_HELP,
             'zonesByRegion'     => LocalTime::zonesByRegion(),
             'siteTimeZone'      => (string) $this->app->config()->get('app.display_timezone', 'UTC'),
             // D161 point 3: a link to their own Growers page, when they are on the list.

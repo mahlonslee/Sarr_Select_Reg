@@ -7,7 +7,7 @@
  * @var array<string, string>    $errors
  * @var array<string, string>    $old            values typed last time
  * @var string                   $honeypotField  hidden anti-spam field name
- * @var int                      $minPasswordLength
+ * @var string                      $passwordHelp
  * @var bool                     $needsApproval  true while new accounts wait for an Admin's approval
  */
 ?>
@@ -39,7 +39,7 @@
         ]) ?>
         <?= $this->partial('partials/form-field', [
             'name' => 'password', 'label' => 'Password', 'type' => 'password',
-            'help' => 'At least ' . $minPasswordLength . ' characters.',
+            'help' => $passwordHelp,
             'error' => $errors['password'] ?? null, 'autocomplete' => 'new-password', 'required' => true,
         ]) ?>
         <?= $this->partial('partials/form-field', [

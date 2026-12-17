@@ -191,6 +191,25 @@ final class AccountServiceTest extends TestCase
         ], $log);
     }
 
+    public function testNewPasswordsCountCharactersForTheMinimumAndBytesForTheMaximum(): void
+    {
+        foreach ([str_repeat('a', 73), str_repeat('é', 36) . 'a', str_repeat('a', 201)] as $long) {
+            $error = $this->assertThrows(ValidationException::class,
+                fn () => $this->accounts->register('Ann', 'ann@example.org', $long, $long, 'v'));
+            $this->assertTrue(str_contains($error->errors()['password'], 'at most 72 bytes'));
+        }
+        $short = str_repeat('é', 9);
+        $error = $this->assertThrows(ValidationException::class,
+            fn () => $this->accounts->register('Ann', 'ann@example.org', $short, $short, 'v'));
+        $this->assertTrue(str_contains($error->errors()['password'], 'at least 10 characters'));
+
+        foreach ([str_repeat('é', 10), str_repeat('a', 71), str_repeat('a', 72), str_repeat('é', 36)] as $i => $valid) {
+            $email = "member$i@example.org";
+            $user = $this->accounts->register('Ann', $email, $valid, $valid, "visitor$i");
+            $this->assertSame($user->id, $this->accounts->signIn($email, $valid, "visitor$i")->id);
+        }
+    }
+
     public function testChangePassword(): void
     {
         $user = $this->accounts->register('Ann', 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
