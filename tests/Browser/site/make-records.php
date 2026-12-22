@@ -120,15 +120,18 @@ function makeCustomFields(App $app, User $admin): array
 }
 
 /**
- * A cross with long parent names, its reciprocal, a Seed Cross, and a Growout
+ * A cross with long parent names that is a backcross to one of them, its reciprocal, a Seed Cross, and a Growout
  * with losses (one struck out), a report and photos.
  *
  * @return array<string, string|int>
  */
 function makeCrosses(App $app, User $growerA, User $growerB, User $moderator): array
 {
-    $cross = $app->directionalCrossService()->create($growerA, ['pod_parent' => LONG_PARENT, 'pollen_parent' => 'S. flava clone 7'], []);
-    $app->directionalCrossService()->create($growerB, ['pod_parent' => 'S. flava clone 7', 'pollen_parent' => LONG_PARENT], []);
+    $cross = $app->directionalCrossService()->create($growerA, [
+        'pod_parent' => LONG_PARENT, 'pollen_parent' => 'S. flava clone 7', 'generation' => 'bc1', 'backcross_to' => 'pod',
+    ], []);
+    // Its edit form suggests the generation of the cross above.
+    $reciprocal = $app->directionalCrossService()->create($growerB, ['pod_parent' => 'S. flava clone 7', 'pollen_parent' => LONG_PARENT], []);
     $seedCross = $app->seedCrossService()->create($growerA, $cross, [
         'made_by' => 'member', 'cross_date' => day('2021-04-20'), 'harvest_date' => day('2021-10-02'), 'seed_count' => '1250',
     ], []);
@@ -149,7 +152,7 @@ function makeCrosses(App $app, User $growerA, User $growerB, User $moderator): a
     addPhotos($app, $growerA, PhotoSubject::Growout, $growout->id, 8, 'Tray');
 
     return [
-        'cross' => $cross->code(), 'crossId' => $cross->id, 'seedCross' => $seedCross->code(),
+        'cross' => $cross->code(), 'crossId' => $cross->id, 'reciprocal' => $reciprocal->code(), 'seedCross' => $seedCross->code(),
         'growout' => $growout->code(), 'growoutId' => $growout->id, 'growoutReport' => $report->id,
     ];
 }
