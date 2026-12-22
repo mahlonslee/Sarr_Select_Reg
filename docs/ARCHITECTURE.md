@@ -979,6 +979,14 @@ Test accounts whose password is never checked use `self::unusedPasswordHash()`; 
 `tests/Admin/AdminRoutesAccessTest.php` reads `config/routes.php`, so every new `/admin`
 route is checked for refusing non-Admins without adding a test.
 
+`tests/Permissions/RoutePermissionsTest.php` tries every route as a visitor, a blocked member,
+the record's owner, another grower, a Moderator and an Admin. Who may use each route is the
+table in its `permissions()`, with the decision each line follows: **a new route outside
+`/admin` fails the test until it has a line there.** `HiddenContentTest.php` beside it opens
+every page and looks for text that only some people may read (a private report, an unshown
+source, a removal's reason); something new that is hidden from some viewers gets a line in its
+`readers()`. Both use the small registry built by `PermissionsTestCase`.
+
 Tests that send whole requests extend `tests/Crosses/ControllerTestCase.php`. It builds
 `new App($config, $database, Session::inMemory(['user_id' => ...]))`: the migrated test
 database and an in-memory session are handed to `App`, so no real PHP session or

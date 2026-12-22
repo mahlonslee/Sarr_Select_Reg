@@ -11,6 +11,11 @@ files behind. The site now asks for 512 MB; where a host keeps less, only the ph
 fit is refused (`Photos\PictureMemory`); and an error that stops PHP at once shows the error page
 (`ErrorHandler::handleShutdown()`). `HOSTING_CHECKLIST.md` and `RESTORE_RUNBOOK.md` are corrected
 from the rehearsal. Tests: `PictureMemoryTest`, `ErrorHandlerTest`. No migration.
+## 2026-12-22 — Tests of who may use every route
+
+New tests in `tests/Permissions/`: every route in `config/routes.php` is tried as every kind of
+person against a table of who may use it, and every page is searched for text its viewer may not
+read. A new route must be given a line in the table. No change to the site and no migration.
 
 ## 2026-12-14 — Security choices before launch (D202)
 
