@@ -3,6 +3,10 @@
 #
 # The suite needs no database or web server: each test builds its own empty
 # SQLite database in memory or in a temporary folder.
+#
+# Pacing (the project's Git-host rules, section 4.5): every job has a time limit, and
+# a newer push to the same pull request or branch cancels the older run, so
+# CI never piles up.
 
 name: Tests
 
@@ -14,10 +18,19 @@ on:
 permissions:
   contents: read
 
+# One run at a time per pull request (or per branch for pushes to main); a
+# newer commit cancels the run still going for an older one.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
+    # The suite takes about a minute; stop a stuck run long before the
+    # 30-minute ceiling in the Git-host rules.
+    timeout-minutes: 10
     strategy:
       # Finish every version even when one fails, so the report shows them all.
       fail-fast: false
