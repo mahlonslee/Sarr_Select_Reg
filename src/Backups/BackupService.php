@@ -78,7 +78,10 @@ final class BackupService
         }
 
         try {
-            mkdir($partial . '/' . BackupManifest::PHOTO_FOLDER, 0775, true);
+            self::check(
+                @mkdir($partial . '/' . BackupManifest::PHOTO_FOLDER, 0775, true),
+                'A folder for the backup could not be made'
+            );
             // Photos before and after the database, because the site may be in use: a
             // photo taken down meanwhile was copied the first time, and one added
             // meanwhile is copied the second time. Every photo in the database copy
@@ -87,7 +90,7 @@ final class BackupService
             $this->copyDatabase($partial . '/' . BackupManifest::DATABASE_FILE);
             $this->copyPhotos($partial . '/' . BackupManifest::PHOTO_FOLDER);
             $this->writeManifest($partial, gmdate('Y-m-d H:i:s', $time));
-            rename($partial, $folder);
+            self::check(@rename($partial, $folder), 'The finished backup could not be given its name');
         } catch (\PDOException $error) {
             throw new BackupException('The database could not be copied: ' . $error->getMessage(), 0, $error);
         } finally {
@@ -158,7 +161,7 @@ final class BackupService
      * Check one backup against its manifest (BackupVerifier) and keep the
      * result with it. The backup's data is only read.
      *
-     * @throws BackupException when there is no such backup
+     * @throws BackupException when there is no such backup, or the result cannot be kept
      */
     public function verify(string $name): Backup
     {
@@ -167,10 +170,10 @@ final class BackupService
         $problems = (new BackupVerifier())->check($folder);
 
         $result = ['checked_at' => gmdate('Y-m-d H:i:s'), 'ok' => $problems === [], 'problems' => $problems];
-        file_put_contents(
-            $folder . '/' . self::VERIFY_FILE,
-            json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n",
-            LOCK_EX
+        $json = json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        self::check(
+            @file_put_contents($folder . '/' . self::VERIFY_FILE, $json, LOCK_EX) === strlen($json),
+            "The result of checking backup $name could not be saved, so do not rely on that backup"
         );
 
         return $this->load($name);
@@ -238,6 +241,20 @@ final class BackupService
         }
     }
 
+    /**
+     * Stop when a file could not be written, most often because the disk is
+     * full. PHP only warns; the caller silences the warning with @ and its
+     * text is put after $problem here, for the Admin to read.
+     *
+     * @throws BackupException
+     */
+    private static function check(bool $done, string $problem): void
+    {
+        if (!$done) {
+            throw new BackupException($problem . '. Is the disk full? ' . (error_get_last()['message'] ?? ''));
+        }
+    }
+
     private function copyDatabase(string $newFile): void
     {
         SnapshotDatabase::open($this->databasePath)->copyInto($newFile);
@@ -257,7 +274,7 @@ final class BackupService
             $target = $into . '/' . $file;
             // Checked again here: a photo can be deleted while the copy runs.
             if (is_file($source) && (!is_file($target) || filesize($target) !== filesize($source))) {
-                copy($source, $target);
+                self::check(@copy($source, $target), "The photo file $file could not be copied");
             }
         }
     }

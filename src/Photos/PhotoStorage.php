@@ -25,32 +25,45 @@ final class PhotoStorage
     }
 
     /**
-     * Write the two files of one photo.
+     * Write the two files of one photo, or neither.
      *
-     * @throws \RuntimeException when the folder cannot be written to
+     * @throws \RuntimeException when the folder cannot be written to or the disk is full
      */
     public function store(string $name, string $displayJpeg, string $thumbJpeg): void
     {
         if (!is_dir($this->folder) && !mkdir($this->folder, 0775, true) && !is_dir($this->folder)) {
             throw new \RuntimeException('The photo folder could not be made: ' . $this->folder);
         }
-        foreach ([[false, $displayJpeg], [true, $thumbJpeg]] as [$thumb, $bytes]) {
-            if (file_put_contents($this->path($name, $thumb), $bytes, LOCK_EX) === false) {
-                $this->delete($name);
-                throw new \RuntimeException('A photo file could not be written in ' . $this->folder);
-            }
+        try {
+            $this->write($this->path($name, false), $displayJpeg);
+            $this->write($this->path($name, true), $thumbJpeg);
+        } catch (\RuntimeException $error) {
+            $this->delete($name);
+            throw $error;
         }
     }
 
     /**
      * Put a new thumbnail in place of a photo's old one (after it was framed).
+     * It is written beside the old one first, so a full disk leaves the old
+     * one as it was.
      *
      * @throws \RuntimeException when the file cannot be written
      */
     public function replaceThumb(string $name, string $thumbJpeg): void
     {
-        if (file_put_contents($this->path($name, true), $thumbJpeg, LOCK_EX) === false) {
-            throw new \RuntimeException('A photo file could not be written in ' . $this->folder);
+        $path = $this->path($name, true);
+        $new = $path . '.new';
+        try {
+            $this->write($new, $thumbJpeg);
+            if (!@rename($new, $path)) {
+                throw new \RuntimeException('A thumbnail could not be replaced in ' . $this->folder);
+            }
+        } finally {
+            // Only still there when something above failed.
+            if (is_file($new)) {
+                unlink($new);
+            }
         }
     }
 
@@ -71,6 +84,19 @@ final class PhotoStorage
             if (is_file($path)) {
                 unlink($path);
             }
+        }
+    }
+
+    /**
+     * Write one whole file. PHP only warns when the disk fills up part way;
+     * the warning is silenced and the number of bytes written is checked.
+     *
+     * @throws \RuntimeException
+     */
+    private function write(string $path, string $bytes): void
+    {
+        if (@file_put_contents($path, $bytes, LOCK_EX) !== strlen($bytes)) {
+            throw new \RuntimeException('A photo file could not be written in ' . $this->folder);
         }
     }
 
