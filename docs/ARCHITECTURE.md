@@ -885,7 +885,11 @@ can also be changed on Admin > Settings (`/admin/settings`):
 
 - One stylesheet, `public/assets/css/site.css`. Colours come **only** from the
   CSS variables at the top (light and dark themes). Class names use BEM style:
-  `.block`, `.block__part`, `.block--variant`, state classes `.is-…`.
+  `.block`, `.block__part`, `.block--variant`, state classes `.is-…`. A rule another page
+  could use goes in section 4 (components), one page's own rule under that page's name in
+  section 5, and whatever changes with the width of the window in section 6, never beside
+  the rule itself. Before changing it without changing the look, take a baseline
+  (`tests/Browser/README.md`).
 - JavaScript is plain (no libraries, no build step), with one small file per
   behaviour in `public/assets/js/`, hooked to `data-…` attributes.
 - **No inline `<script>` or `style="…"`.** The Content-Security-Policy header
@@ -923,7 +927,7 @@ can also be changed on Admin > Settings (`/admin/settings`):
   reads the numbers from `App::settings()`. "Who runs the registry" is the owner's own text, in
   `templates/pages/about-who-runs.php` and nowhere else.
 - **Every table sits in a `<div class="table-scroll">`.** The phone layout depends on it
-  (`site.css` section 5, D155): up to 700 px wide a cell keeps the width of its own text, up
+  (`site.css` section 6, D155): up to 700 px wide a cell keeps the width of its own text, up
   to 16 em, and the table scrolls sideways inside that box, so the page itself never does. A
   table with long text or small forms in its cells can be given `.table--stack` instead (one
   block a row up to 500 px); only the clones table has it. Photo strips (`.photo-strip`) are

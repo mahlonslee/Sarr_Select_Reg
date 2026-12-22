@@ -1,6 +1,6 @@
 /**
  * What each width is meant to look like. The style sheet changes the layout at 500,
- * 700, 767 and 980 px (site.css, section 5); each test here states one of those
+ * 700, 767 and 980 px (site.css, section 6); each test here states one of those
  * changes, on both sides of the width where it happens.
  *
  * Everything is measured on the page as drawn, never read from the style sheet, so

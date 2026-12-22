@@ -50,7 +50,7 @@ final class WideListsTest extends TestCase
         $this->assertTrue($start !== false, 'A block for up to 767 px.');
         $block = explode("\n}\n", substr($css, (int) $start), 2)[0];
 
-        foreach (['.table.table--sort-select thead {', '.sort-select {', '.plant-list tr {', '.list-blocks tbody tr {', '.table.home-growouts thead {'] as $rule) {
+        foreach (['.table.table--sort-select thead,', '.sort-select {', '.plant-list tr {', '.list-blocks tbody tr {', '.table.home-growouts thead {'] as $rule) {
             $this->assertTrue(str_contains($block, $rule), $rule);
         }
 

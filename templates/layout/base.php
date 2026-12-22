@@ -41,7 +41,7 @@ use SarrSelectReg\Pages\Navigation;
 <header class="site-header">
     <?php /* On a phone the header is one row, the site's name and "Menu"; the button opens a panel with
              the tools (theme, the member's menu, Sign out) and the main menu under it (D190). A
-             wider screen shows everything and hides the button (site.css, sections 3 and 5). */ ?>
+             wider screen shows everything and hides the button (site.css, sections 3 and 6). */ ?>
     <div class="site-header__inner">
         <a class="site-header__brand" href="<?= $this->e($this->url('/')) ?>"><?= $this->e($siteName) ?></a>
         <button type="button" class="btn btn--header site-header__menu-button"

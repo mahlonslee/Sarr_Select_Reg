@@ -322,7 +322,10 @@ final class HomePageTest extends ControllerTestCase
 
         // The link and the hiding are for a phone only (site.css).
         $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
-        $this->assertTrue((bool) preg_match('#\.home-plants__show-more \{\s*display: none;\s*\}\s*@media \(max-width: 700px\) \{\s*/\*[^*]*\*/\s*\.home-plants \.home-plants__more \{\s*display: none;#', $css));
+        $phone = explode('@media (max-width: 767px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
+        $this->assertTrue((bool) preg_match('#\n\.home-plants__show-more \{\s*display: none;#', $css));
+        $this->assertTrue((bool) preg_match('#\.home-plants \.home-plants__more \{\s*display: none;#', $phone));
+        $this->assertTrue((bool) preg_match('#\.home-plants__show-more \{\s*display: block;#', $phone));
     }
 
     public function testSixOrFewerPlantsNeedNoShowMore(): void

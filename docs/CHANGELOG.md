@@ -24,6 +24,13 @@ The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's 
   Cross and Growout pages. "Grower copy" reads "Collection record" in the change log and Admin >
   Custom fields. Texts on the upload, Settings, Admin and change log pages.
 - The documents and comments that no longer matched the code are corrected.
+## 2026-12-22 — The style sheet put in order
+
+`site.css` looks the same and is easier to work in (D225): what several pages use, one page's own
+rules, and what changes with the width of the window each have a section, and the file's first lines
+say where a new rule goes. Rules written out several times (the pills, the menus' links, the hidden
+column headings of a phone) are written once. The comparison of the browser tests found no
+difference on any page. No migration.
 
 ## 2026-12-22 — The holiday work combined
 
