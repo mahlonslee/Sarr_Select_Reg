@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Tests\Photos;
 
+use SarrSelectReg\Photos\PhotoUploadService;
 use SarrSelectReg\Photos\PictureMemory;
 use SarrSelectReg\Tests\TestCase;
 
@@ -38,6 +39,10 @@ final class PictureMemoryTest extends TestCase
     {
         $public = dirname(__DIR__, 2) . '/public';
         $this->assertSame(1, preg_match('/^memory_limit = 512M$/m', (string) file_get_contents($public . '/.user.ini')));
+        // One file more than the site takes, or PHP would drop the eleventh photo without a word.
+        $files = PhotoUploadService::MAX_FILES + 1;
+        $this->assertSame(1, preg_match("/^max_file_uploads = $files$/m", (string) file_get_contents($public . '/.user.ini')));
+        $this->assertSame(2, substr_count((string) file_get_contents($public . '/.htaccess'), "php_value max_file_uploads $files\n"));
         // Once for each name PHP's Apache module can have.
         $this->assertSame(2, preg_match_all('/^\s+php_value memory_limit 512M$/m', (string) file_get_contents($public . '/.htaccess')));
     }

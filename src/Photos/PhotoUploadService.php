@@ -234,7 +234,8 @@ final class PhotoUploadService
             return ['photos' => 'Choose at least one photo.'];
         }
         if (count($files) > self::MAX_FILES) {
-            return ['photos' => 'At most ' . self::MAX_FILES . ' photos can be added at once. You chose ' . count($files) . '.'];
+            // Without the number chosen: PHP passes on one more than the limit, however many were sent (public/.user.ini).
+            return ['photos' => 'At most ' . self::MAX_FILES . ' photos can be added at once, and you chose more. No photos were saved.'];
         }
 
         return [];

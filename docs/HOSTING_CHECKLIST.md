@@ -280,6 +280,8 @@ Also open `http://example.org/` (no "s"): the host must send you on to `https://
 Signed in, add to a plant: one photo of about 15 MB, then ten photos at once. Both must
 succeed and show their thumbnails. Then try one file over 20 MB: the site must refuse it
 with its own message ("is larger than 20 MB"), not with a blank page or a server error.
+`max_file_uploads` must be at least 11: with 10, PHP drops an eleventh photo in silence
+before the site can say that ten is the most.
 
 If large uploads fail, check the limits PHP really has: on the command line
 `php -i | findstr /i "upload_max_filesize post_max_size max_file_uploads memory_limit"`
