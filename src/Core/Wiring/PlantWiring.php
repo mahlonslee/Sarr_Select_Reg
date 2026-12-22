@@ -15,6 +15,7 @@ use SarrSelectReg\Plants\CultivarNameRule;
 use SarrSelectReg\Plants\GenerationHints;
 use SarrSelectReg\Plants\IcpsService;
 use SarrSelectReg\Plants\ParentLinkService;
+use SarrSelectReg\Plants\PedigreeReader;
 use SarrSelectReg\Plants\PlantFamily;
 use SarrSelectReg\Plants\PlantListRepository;
 use SarrSelectReg\Plants\PlantMakeupRepository;
@@ -104,6 +105,12 @@ trait PlantWiring
     public function plantFamily(): PlantFamily
     {
         return new PlantFamily($this->plantRepository(), $this->photoListRepository(), $this->photoReader());
+    }
+
+    /** A plant's recorded ancestors, for its Pedigree page (D236). */
+    public function pedigreeReader(): PedigreeReader
+    {
+        return new PedigreeReader($this->plantRepository());
     }
 
     public function plantService(): PlantService

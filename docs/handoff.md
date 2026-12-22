@@ -28,9 +28,9 @@ number or a date instead of reading them whole.
 - **Built and finished:** the phases up to the import, round 1 of the owner's walk-through
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
-- **The holiday work of 2026-12-21 and 22** (D204 to D211, D220, D225 to D235,
+- **The holiday work of 2026-12-21 and 22** (D204 to D211, D220, D225 to D236,
   `CHANGELOG.md`) comes in three pull requests: the first without a migration, the second with `0053`,
-  the third with `0054`, `0055`, `0057` and `0059`.
+  the third with `0054`, `0055`, `0057` and `0059`. Wave 5 (D236 on) follows them.
   `config\config.local.php` on the PC stays as it is.
 
 ## Waiting for the owner
@@ -45,7 +45,7 @@ number or a date instead of reading them whole.
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220 and D225 to D234.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220, D225 to D234 and D236.
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of
@@ -62,7 +62,7 @@ The holiday reviews' findings that are not mended are listed in
 tests' own list is `tests/Browser/support/known-problems.js`.
 
 The designs of D209 are accepted. Other names (D227 to D229) and F1 and backcross (D230 to D232) are
-built. The pedigree view and the cultivar records are wave 5 and wait for the owner's go.
+built, and so is the pedigree view (D236, wave 5). The cultivar records are the other part of wave 5.
 
 Larger work not built: email of any kind and the other launch items
 (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).

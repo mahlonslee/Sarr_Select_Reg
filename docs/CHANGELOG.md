@@ -3,6 +3,13 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — The pedigree of a plant (D236)
+
+Design 4 of D209. No migration, and no record changes. A plant with recorded parents has a Pedigree
+link in its Origin card: its parents, their parents and so on as indented text, three generations at
+first and up to six. Whoever may edit a plant is led to the parents that are missing or not linked.
+Tests: `PedigreeTest`, and two pages in the browser tests.
+
 ## 2026-12-22 — A merge keeps the holders' records (D211)
 
 Merging two plants moves the collection records, with their notes, grow reports, photos and clones,

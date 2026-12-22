@@ -1814,6 +1814,42 @@ select.input--short {
     margin-top: 16px;
 }
 
+/* The Pedigree page (D236): each generation is a list inside the entry of the
+   plant whose parents it holds, set in behind a line. On a phone the steps are
+   smaller (section 6). */
+.pedigree,
+.pedigree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pedigree {
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+}
+
+.pedigree li {
+    margin-top: 8px;
+}
+
+.pedigree ul {
+    margin-left: 4px;
+    padding-left: 22px;
+    border-left: 2px solid var(--color-border);
+}
+
+/* An ID stays on one line. */
+.pedigree__line a {
+    white-space: nowrap;
+}
+
+/* The entry "shown above" leads to. */
+.pedigree li:target > .pedigree__line {
+    outline: 2px solid var(--color-link);
+    outline-offset: 3px;
+}
+
 /* A plant's form - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 /* The dropdowns of the plant form's Traits group: as many beside each other
@@ -2316,6 +2352,12 @@ select.input--short {
     .plant-filters__submit--phone {
         display: inline-block;
         align-self: flex-start;
+    }
+
+    /* The Pedigree page (D236): six generations fit side by side. */
+    .pedigree ul {
+        margin-left: 2px;
+        padding-left: 10px;
     }
 
     /* The plant form's share rows (D198): the species and the share on one

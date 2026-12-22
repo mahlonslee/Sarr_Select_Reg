@@ -55,6 +55,8 @@ export const PAGES = [
     ['/plants?q=Donaudampf', ['visitor']],
     ['/plants/{registeredPlant}', ['visitor', 'admin']],
     ['/plants/{cultivar}', ['visitor', 'growerA']],
+    ['/plants/{descendant}/pedigree?generations=6', ['visitor', 'growerA']],
+    ['/plants/{barePlant}/pedigree', ['visitor', 'growerA']],
     ['/plants/new', ['growerA'], ['visitor']],
     ['/plants/{plant}/edit', ['growerA', 'moderator'], ['visitor', 'growerB']],
     ['/plants/{plant}/icps', ['admin', 'moderator'], ['visitor', 'growerA']],

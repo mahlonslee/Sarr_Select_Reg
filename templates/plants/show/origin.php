@@ -10,6 +10,8 @@
  * photo every visitor may see. The "create this parent's record" link is
  * not offered here; the cross page is its place (D183).
  *
+ * A plant with parents has the link to its Pedigree page (D236).
+ *
  * Always shown: "Not from a recorded cross" is itself a fact.
  *
  * @var \SarrSelectReg\Core\View         $this
@@ -28,7 +30,7 @@ use SarrSelectReg\Plants\Plant;
 // The thumbnail beside a parent: its linked record's main photo, if it has one everyone may see.
 $thumbOf = static fn (?Plant $linked): ?Photo => $linked === null ? null : ($parentThumbs[$linked->id] ?? null);
 ?>
-<section class="card">
+<section class="card" id="origin">
     <h2>Origin</h2>
     <dl class="facts">
         <?php if ($plant->hasParents()): ?>
@@ -59,6 +61,10 @@ $thumbOf = static fn (?Plant $linked): ?Photo => $linked === null ? null : ($par
         <?php if ($plant->generation !== null): ?>
             <dt>Generation</dt>
             <dd><?= $this->e($plant->generationLine()) ?></dd>
+        <?php endif; ?>
+        <?php if ($plant->hasParents()): ?>
+            <dt>Pedigree</dt>
+            <dd><a href="<?= $this->e($this->url($plant->path() . '/pedigree')) ?>">Its parents, their parents and so on</a></dd>
         <?php endif; ?>
         <dt>From</dt>
         <dd>

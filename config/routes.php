@@ -34,6 +34,7 @@ use SarrSelectReg\Photos\PhotoUploadController;
 use SarrSelectReg\Plants\ClassificationController;
 use SarrSelectReg\Plants\ClassificationNameAdminController;
 use SarrSelectReg\Plants\IcpsController;
+use SarrSelectReg\Plants\PedigreeController;
 use SarrSelectReg\Plants\PlantActionController;
 use SarrSelectReg\Plants\PlantController;
 use SarrSelectReg\Plants\PlantFormController;
@@ -115,6 +116,7 @@ return static function (Router $router): void {
     $router->get('/plants/new', [PlantFormController::class, 'newForm']);
     $router->post('/plants/new', [PlantFormController::class, 'create']);
     $router->get('/plants/{code}', [PlantController::class, 'show']);
+    $router->get('/plants/{code}/pedigree', [PedigreeController::class, 'show']);
     $router->get('/plants/{code}/edit', [PlantFormController::class, 'editForm']);
     $router->post('/plants/{code}/edit', [PlantFormController::class, 'update']);
     $router->post('/plants/{code}/stage', [PlantActionController::class, 'changeStage']);

@@ -189,6 +189,7 @@ final class RoutePermissionsTest extends PermissionsTestCase
             'GET /plants'         => [self::EVERYONE],
             'GET /classification' => [self::EVERYONE],
             'GET /plants/{code}'  => [self::EVERYONE, $plant],
+            'GET /plants/{code}/pedigree' => [self::EVERYONE, $plant],
             'GET /requests/{id}'  => [self::EVERYONE, $first],
             'GET /copies/{id}'    => [self::EVERYONE, $first],
             'GET /photos/{id}'       => [self::EVERYONE, $first],

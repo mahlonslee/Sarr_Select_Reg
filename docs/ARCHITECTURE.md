@@ -167,6 +167,12 @@ to the trait of its area, rather than creating services inside controllers.
 - **Who counts as a plant's relative, and in what order,** is `Plants\PlantFamily`
   (`App::plantFamily()`), which builds the "Family" strip of a plant's page (D47, D130). It
   reads only ids for the whole family and loads the plants and photos it shows.
+- **A plant's ancestors** are read by `Plants\PedigreeReader` (`App::pedigreeReader()`) for the
+  Pedigree page (`/plants/{code}/pedigree`, `PedigreeController`, D236): one query a generation, three
+  generations or up to six. It returns a `Pedigree` of `PedigreeEntry` lines, each with its
+  `PedigreeSide` and `PedigreeState` (linked, shown above or below, removed, name only, no one plant).
+  `templates/plants/pedigree-entries.php` draws them and calls itself for each generation.
+  `ParentLinkService::lineage()` is another walk up, for refusing circles: it wants a flat set.
 - **A plant's page is a run of cards** (D159): `templates/plants/show.php` calls one partial
   a card from `templates/plants/show/` (header, identity, makeup, traits, origin, more-details,
   collections, foot) and keeps the later sections. **Which card draws a custom field** is
