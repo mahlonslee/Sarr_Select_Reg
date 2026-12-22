@@ -46,7 +46,7 @@ number or a date instead of reading them whole.
 - **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220 and D225 to D229.
 - **Whether a merge should move holders' collection records** to the kept plant. D64 says no, and the
   merge form now says so; a finished change that moves them is
-  `plans/holiday/combined-wave3/optional-merge-moves.patch` in the project's shared folder.
+  `plans/holiday/wave4/other-names/optional-merge-moves.patch` in the project's shared folder.
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of
