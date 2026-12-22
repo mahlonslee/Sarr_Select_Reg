@@ -197,6 +197,12 @@ function makeFullPlant(App $app, array $records, array $users, array $seedGrower
         'species_or_hybrid' => '× moorei', 'variety' => 'f. heterophylla', 'clone_name' => 'Browser Test Beauty',
         'breeder_code' => 'BT 101', 'picked_date' => day('2023-06-15'),
         'makeup' => fullMakeup($app), 'traits' => fullTraits($app, fullMakeup($app)),
+        // One of each kind, one of them long (D227).
+        'other_names' => [
+            ['name' => 'Tray 4 best red', 'kind' => 'earlier', 'note' => ''],
+            ['name' => 'Browser Test Beuaty', 'kind' => 'spelling', 'note' => ''],
+            ['name' => 'BT 101 Large Red Tube with a Ruffled Lid', 'kind' => 'label', 'note' => 'sold under this label by two nurseries in 2024'],
+        ],
     ], customValues($app));
     $stages = $app->plantStageService();
     $stages->change($growerA, $plant->id, 'candidate', 'Noticed for its colour in the second season.');
@@ -282,6 +288,9 @@ function makeOtherPlants(App $app, array $records, array $users): array
         $decided[] = $request->id;
     }
 
+    // Another plant with one of the other names of the plant with everything (D227), and a named hybrid (D228).
+    $hybrid = $direct($growerB, ['clone_name' => 'Tray 4 Best Red', 'no_cross' => '1', 'makeup' => mooreiMakeup($app)]);
+
     foreach ([$registered, $cultivar, $declined, $long] as $plant) {
         addPhotoOfPlant($app, $plant === $registered ? $growerB : $growerA, $plant);
     }
@@ -296,6 +305,7 @@ function makeOtherPlants(App $app, array $records, array $users): array
         'barePlant' => $bare->code(), 'longPlant' => $long->code(),
         'registeredPlant' => $registered->code(), 'cultivar' => $cultivar->code(), 'declinedPlant' => $declined->code(),
         'decidedRequest' => $decided[1], 'removedPlant' => $removed->code(), 'mergedPlant' => $merged->code(),
+        'namedHybrid' => $hybrid->code(),
     ];
 }
 
@@ -316,6 +326,23 @@ function makeSuggestions(App $app, array $records, array $users): array
     $service->declineAsCreator($users['growerA'], $declined->id, 'It was a mix, not peat.');
 
     return ['suggestion' => $open->id];
+}
+
+/**
+ * Half Flava, half Leucophylla: Sarracenia × moorei.
+ *
+ * @return array{class: string, rows: list<array{species: string, variety: string, percent: string}>}
+ */
+function mooreiMakeup(App $app): array
+{
+    $rows = [];
+    foreach ($app->plantMakeupService()->allSpecies() as $species) {
+        if (in_array($species->key, ['flava', 'leucophylla'], true)) {
+            $rows[] = ['species' => (string) $species->id, 'variety' => '', 'percent' => '50'];
+        }
+    }
+
+    return ['class' => 'simple_hybrid', 'rows' => $rows];
 }
 
 /** Four shares, two of them with a variety, for a Complex Hybrid. */

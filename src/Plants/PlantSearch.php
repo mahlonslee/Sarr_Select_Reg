@@ -28,7 +28,8 @@ final class PlantSearch
         private readonly PlantListRepository $plants,
         private readonly PlantMakeupService $makeups,
         private readonly PlantTraitService $traits,
-        private readonly PlantOtherNameService $otherNames
+        private readonly PlantOtherNameService $otherNames,
+        private readonly ClassificationNameService $classificationNames
     ) {
     }
 
@@ -133,6 +134,19 @@ final class PlantSearch
         ));
 
         return count($named) === 1 ? $named[0] : null;
+    }
+
+    /**
+     * The species, varieties or hybrids the search text is another name of
+     * (D228): "S. × moorei" is Flava × Leucophylla. The page says so and links
+     * to the plants with that makeup, few of which have the name in theirs.
+     * Empty when a species is already chosen, or the text is no such name.
+     *
+     * @return array<string, list<ClassificationName>> what it means => the names
+     */
+    public function otherNamesIn(PlantListFilter $filter): array
+    {
+        return $filter->species !== null || $filter->query === '' ? [] : $this->classificationNames->all()->named($filter->query);
     }
 
     /**

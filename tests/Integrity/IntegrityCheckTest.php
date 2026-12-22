@@ -134,6 +134,20 @@ final class IntegrityCheckTest extends ControllerTestCase
         $this->assertTrue(str_contains($problems[1], "'bigone', not 'big one'"));
     }
 
+    public function testANameOfAHybridWithTheWrongKeyOrOfNoSpeciesIsFound(): void
+    {
+        $this->assertSame([], $this->check()['Other names of species and hybrids'], 'The starting names are sound.');
+
+        $this->db->run("UPDATE classification_names SET name_key = 'moreii' WHERE id = (SELECT MIN(id) FROM classification_names WHERE name = 'Sarracenia × moorei')");
+        $this->db->run("UPDATE classification_names SET item_id = (SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id
+            WHERE l.system_key IS NULL OR l.system_key NOT IN ('species', 'varieties') LIMIT 1) WHERE name = 'Sarracenia rosea'");
+
+        $problems = $this->check()['Other names of species and hybrids'];
+        $this->assertSame(2, count($problems));
+        $this->assertTrue(str_contains($problems[0], 'is no species or variety'));
+        $this->assertTrue(str_contains($problems[1], "'moreii', not 'moorei'"));
+    }
+
     public function testAClassThatContradictsTheSharesAndSharesOverAHundredAreFound(): void
     {
         $id = fn (string $key): int => (int) $this->db->fetchValue(

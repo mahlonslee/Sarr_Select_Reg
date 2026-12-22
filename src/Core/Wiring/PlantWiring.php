@@ -7,6 +7,8 @@ namespace SarrSelectReg\Core\Wiring;
 use SarrSelectReg\Pages\HomeReader;
 use SarrSelectReg\Pages\HomeRepository;
 use SarrSelectReg\Plants\ClassificationGuide;
+use SarrSelectReg\Plants\ClassificationNameRepository;
+use SarrSelectReg\Plants\ClassificationNameService;
 use SarrSelectReg\Plants\ClassificationReader;
 use SarrSelectReg\Plants\ClassificationRepository;
 use SarrSelectReg\Plants\CultivarNameRule;
@@ -68,7 +70,19 @@ trait PlantWiring
         return new ClassificationReader(
             new ClassificationRepository($this->db()),
             $this->plantMakeupService(),
-            $this->plantTraitService()
+            $this->plantTraitService(),
+            $this->classificationNameService()
+        );
+    }
+
+    /** What others call the species, varieties and hybrids, and who says so (D228). */
+    public function classificationNameService(): ClassificationNameService
+    {
+        return new ClassificationNameService(
+            $this->db(),
+            new ClassificationNameRepository($this->db()),
+            $this->plantMakeupService(),
+            $this->changeLog()
         );
     }
 
@@ -115,7 +129,14 @@ trait PlantWiring
     /** Admin > Varieties from names: varieties proposed from plant names, and the Admin's decisions (D195). */
     public function varietyMatchService(): VarietyMatchService
     {
-        return new VarietyMatchService($this->db(), new VarietyMatchRepository($this->db()), $this->plantMakeupService(), $this->plantRepository(), $this->changeLog());
+        return new VarietyMatchService(
+            $this->db(),
+            new VarietyMatchRepository($this->db()),
+            $this->plantMakeupService(),
+            $this->plantRepository(),
+            $this->classificationNameService(),
+            $this->changeLog()
+        );
     }
 
     public function plantTraitService(): PlantTraitService
@@ -178,6 +199,12 @@ trait PlantWiring
 
     public function plantSearch(): PlantSearch
     {
-        return new PlantSearch($this->plantListRepository(), $this->plantMakeupService(), $this->plantTraitService(), $this->plantOtherNameService());
+        return new PlantSearch(
+            $this->plantListRepository(),
+            $this->plantMakeupService(),
+            $this->plantTraitService(),
+            $this->plantOtherNameService(),
+            $this->classificationNameService()
+        );
     }
 }

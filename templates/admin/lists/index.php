@@ -24,6 +24,10 @@
         A list can <strong>depend on</strong> another: each choice in a Variety list belongs to one
         choice in the Species list, and the form only offers the varieties of the chosen species.
     </p>
+    <p>
+        What others call the species, varieties and hybrids, such as Sarracenia × moorei, is kept under
+        <a href="<?= $this->e($this->url('/admin/classification-names')) ?>">Other names of species and hybrids</a>.
+    </p>
 </section>
 
 <section class="card">

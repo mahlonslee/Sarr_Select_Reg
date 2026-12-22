@@ -120,7 +120,7 @@ final class RoutePermissionsTest extends PermissionsTestCase
     {
         $adminOnly = [
             LoggedKind::User, LoggedKind::FieldDefinition, LoggedKind::OptionList,
-            LoggedKind::OptionItem, LoggedKind::Backup, LoggedKind::Setting,
+            LoggedKind::OptionItem, LoggedKind::ClassificationName, LoggedKind::Backup, LoggedKind::Setting,
         ];
         $expected = [];
         foreach (LoggedKind::cases() as $kind) {

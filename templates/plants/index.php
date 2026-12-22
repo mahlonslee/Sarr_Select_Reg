@@ -33,7 +33,11 @@
  *
  * Under the filters a line says that the search box reads names and parents,
  * with a "Find by ancestry" link: to the species filter when the text names
- * one species, else to Browse by classification (D205). A variety that was
+ * one species, else to Browse by classification (D205). A text that is a
+ * botanist's name of a species, variety or hybrid ("S. × moorei") gets a line
+ * that says what it means here and links to those plants instead (D228). A
+ * second species (?with=) comes from such a link or from Browse by
+ * classification; its dropdown is shown only while it is in use. A variety that was
  * asked for but belongs to another species is said to be left out.
  *
  * @var \SarrSelectReg\Core\View                         $this
@@ -51,11 +55,13 @@
  * @var list<\SarrSelectReg\Plants\Variety>              $varietyList  the variety filter's choices, each under its species (D194)
  * @var list<\SarrSelectReg\Plants\PlantTrait>           $traitList    the trait filter's choices
  * @var \SarrSelectReg\Plants\Species|null               $ancestry     the one species the search text names (PlantSearch::speciesNamedIn()), or null
+ * @var array<string, list<\SarrSelectReg\Plants\ClassificationName>> $namedInSearch what the search text is another name of => those names (D228)
  * @var string|null                                      $missingCode  a record ID that was searched for but does not exist
  * @var bool                                             $canAdd       true when someone is signed in
  */
 use SarrSelectReg\Core\Text;
 use SarrSelectReg\Crosses\RecordMatch;
+use SarrSelectReg\Plants\ClassificationNames;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Plants\TraitMatch;
@@ -154,6 +160,19 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
                         <?php endforeach; ?>
                     </select>
                 </span>
+                <?php // The second species of a hybrid (D228), only while the list is narrowed to one. ?>
+                <?php if ($filter->crossedWith !== null): ?>
+                    <label class="visually-hidden" for="plants-with">Crossed with, and no other species</label>
+                    <select name="with" id="plants-with">
+                        <option value="">Any other species</option>
+                        <?php if ($filter->crossedWith->variety !== null): ?>
+                            <option value="<?= $filter->crossedWith->id() ?>" selected>× <?= $this->e($filter->crossedWith->name()) ?></option>
+                        <?php endif; ?>
+                        <?php foreach ($speciesList as $option): ?>
+                            <option value="<?= $option->id ?>"<?= $selected($option->id === $filter->crossedWith->id()) ?>>× <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
             </div>
             <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
             <label class="visually-hidden" for="plants-trait">Trait</label>
@@ -181,7 +200,14 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
     <button type="submit" class="btn plant-filters__submit--phone">Search</button>
 </form>
 <script src="<?= $this->e($this->asset('js/plant-filters.js')) ?>" defer></script>
-<?php if ($ancestry !== null): ?>
+<?php if ($namedInSearch !== []): ?>
+    <?php foreach ($namedInSearch as $meaning => $names): ?>
+        <p class="muted small">
+            <?= $this->e(ClassificationNames::inWords($names)) ?> is another name for <?= $this->e($meaning) ?>. For those plants by their makeup:
+            <a href="<?= $this->e($this->url('/plants', $names[0]->toQuery() + array_diff_key($filter->toQuery(), ['q' => true]))) ?>">Find by ancestry<span class="visually-hidden">, <?= $this->e($meaning) ?></span></a>.
+        </p>
+    <?php endforeach; ?>
+<?php elseif ($ancestry !== null): ?>
     <p class="muted small">
         The search box looks in names and parents. For every plant with <?= $this->e($ancestry->name) ?> in its makeup:
         <a href="<?= $this->e($this->url('/plants', $ancestryQuery)) ?>">Find by ancestry</a>.

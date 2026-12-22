@@ -42,6 +42,10 @@ export const PAGES = [
     ['/plants', ['visitor', 'growerA', 'admin']],
     ['/plants?q=browser+test', ['visitor']],
     ['/plants?q=no-such-plant', ['visitor']],
+    // A botanist's name, and the plants it leads to: Flava (2) with Leucophylla (3) and no other species.
+    ['/plants?q=S.+x+moorei', ['visitor']],
+    ['/plants?species=2&with=3', ['visitor']],
+    ['/plants/{namedHybrid}', ['visitor', 'growerB']],
     ['/plants/{plant}', ['visitor', 'growerA', 'growerB', 'moderator', 'admin']],
     ['/plants/{barePlant}', ['visitor', 'growerA']],
     ['/plants/{longPlant}', ['visitor', 'growerA']],
@@ -94,6 +98,8 @@ export const PAGES = [
     ['/admin/lists', ['admin'], ['visitor', 'growerA', 'moderator']],
     ['/admin/lists/{list}', ['admin'], ['visitor', 'growerA', 'moderator']],
     ['/admin/lists/1', ['admin'], ['visitor', 'growerA', 'moderator']],
+    ['/admin/classification-names', ['admin'], ['visitor', 'growerA', 'moderator']],
+    ['/admin/classification-names/1', ['admin'], ['visitor', 'growerA', 'moderator']],
     ['/admin/variety-matches', ['admin'], ['visitor', 'growerA', 'moderator']],
 ].map(([path, roles, refused = []]) => ({ path, roles, refused }));
 

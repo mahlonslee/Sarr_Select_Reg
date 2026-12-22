@@ -4,8 +4,9 @@
  * each level of the hierarchy the owner set out (D193), All plants > class >
  * species > variety > traits. Every label with a count is a link to the
  * Plants list narrowed to those plants, so the number here is the number
- * the list shows. "No variety recorded", "Class not recorded" and the
- * Two-species hybrid pairs are counts only: the list has no filter for them.
+ * the list shows. "No variety recorded" and "Class not recorded" are counts
+ * only: the list has no filter for them. Under a species, a variety or a pair
+ * stand the names others use for it, and who does (D228).
  *
  * One card per class, with links to them at the top. Under a class its
  * species, under a species its varieties; after each, the traits its plants
@@ -53,10 +54,18 @@ $traits = function (ClassificationBranch $branch) use ($named): string {
         . implode(', ', array_map($named, $branch->traits)) . '</p>';
 };
 
+// What others call a branch, a line each: "Kew: Sarracenia jonesii, a species".
+$otherNames = function (ClassificationBranch $branch): string {
+    return implode('', array_map(
+        fn (string $line): string => '<p class="classification__names muted small">' . $this->e($line) . '</p>',
+        $branch->names
+    ));
+};
+
 // A list of branches, each with its traits and the next level down. With $fold, what is under a
 // branch is folded into a closed <details> under its name: "Varieties and traits", "Varieties" or
 // "Traits". The name's link stays outside the summary, which is a control of its own.
-$branches = function (array $list, string $class, bool $fold = false) use (&$branches, $named, $traits): string {
+$branches = function (array $list, string $class, bool $fold = false) use (&$branches, $named, $traits, $otherNames): string {
     if ($list === []) {
         return '';
     }
@@ -72,7 +81,7 @@ $branches = function (array $list, string $class, bool $fold = false) use (&$bra
             $inside = '<details class="classification__fold"><summary>' . $what
                 . '<span class="visually-hidden"> of ' . $this->e($branch->label) . '</span></summary>' . $inside . '</details>';
         }
-        $items .= '<li>' . $named($branch) . $inside . '</li>';
+        $items .= '<li>' . $named($branch) . $otherNames($branch) . $inside . '</li>';
     }
 
     return '<ul class="' . $class . '">' . $items . '</ul>';

@@ -13,12 +13,13 @@ use SarrSelectReg\Crosses\CrossSearch;
 /**
  * What the Plants list (/plants) is narrowed by: the search text, a stage,
  * and the filters of D159 answer i: a hybrid class, a species ("every plant
- * with Flava in it", or with one variety of it, D193) and a trait the plant
- * shows, carries, or either. It also
+ * with Flava in it", or with one variety of it, D193), a second species it is
+ * crossed with ("Flava and Leucophylla and no other", D228) and a trait the
+ * plant shows, carries, or either. It also
  * carries the order the list is sorted in (D175), which narrows nothing.
  *
  * Every part is optional and they all apply together. The values travel in
- * the address (?q=…&stage=…&class=…&species=…&variety=…&trait=…&trait_is=…&sort=…), so
+ * the address (?q=…&stage=…&class=…&species=…&variety=…&with=…&trait=…&trait_is=…&sort=…), so
  * a filtered, sorted list can be linked to and paged: fromQuery() reads them
  * and toQuery() writes them back. A value the site does not know (a stage that
  * does not exist, a species id not in the list) is ignored, as the stage
@@ -30,7 +31,7 @@ use SarrSelectReg\Crosses\CrossSearch;
 final class PlantListFilter
 {
     /** The address names of the values, in the order they are written. */
-    public const PARAMS = ['q', 'stage', 'class', 'species', 'variety', 'trait', 'trait_is', 'sort'];
+    public const PARAMS = ['q', 'stage', 'class', 'species', 'variety', 'with', 'trait', 'trait_is', 'sort'];
 
     /** The list's own order, newest plant first, in the form of SortOrder::toText(). */
     public const DEFAULT_SORT = '-id';
@@ -46,6 +47,8 @@ final class PlantListFilter
      * @param Variety|null     $variety list only plants with a share of $species with this variety
      * @param Variety|null     $droppedVariety a variety the address asked for that is not one of $species, so it
      *                                  narrows nothing; the page says so (droppedVarietyNote(), D205)
+     * @param ClassificationItem|null $crossedWith with $species: list only plants whose makeup has that one,
+     *                                  this one and no other species (D228)
      */
     public function __construct(
         public readonly string $query = '',
@@ -56,7 +59,8 @@ final class PlantListFilter
         public readonly TraitMatch $traitMatch = TraitMatch::Either,
         ?SortOrder $sort = null,
         public readonly ?Variety $variety = null,
-        public readonly ?Variety $droppedVariety = null
+        public readonly ?Variety $droppedVariety = null,
+        public readonly ?ClassificationItem $crossedWith = null
     ) {
         $this->sort = $sort ?? self::sortFrom('');
     }
@@ -98,6 +102,8 @@ final class PlantListFilter
      * species); one of another species is set aside as $droppedVariety. A species that became a variety in 0051 ("Purpurea Venosa",
      * Species::FORMS_MOVED_TO_VARIETIES) is read as its species and that
      * variety, so an old address lists the same plants as before (D193).
+     * The second species ("with") is the id of a species or of a variety; it
+     * is ignored without a first one, or when it is of the same species.
      */
     public static function fromQuery(array $values, array $species, array $traits, array $varieties = []): self
     {
@@ -121,6 +127,10 @@ final class PlantListFilter
         if ($variety !== null && $variety->speciesId !== $chosenSpecies?->id) {
             [$variety, $dropped] = [null, $variety];
         }
+        $with = ctype_digit($value('with')) ? ClassificationItem::withId((int) $value('with'), $species, $varieties) : null;
+        if ($chosenSpecies === null || $with?->species->id === $chosenSpecies->id) {
+            $with = null;
+        }
 
         return new self(
             $value('q'),
@@ -131,7 +141,8 @@ final class PlantListFilter
             TraitMatch::tryFrom($value('trait_is')) ?? TraitMatch::Either,
             self::sortFrom($value('sort')),
             $variety,
-            $dropped
+            $dropped,
+            $with
         );
     }
 
@@ -178,6 +189,7 @@ final class PlantListFilter
             'class'   => $this->class?->value ?? '',
             'species' => $this->species === null ? '' : (string) $this->species->id,
             'variety' => $this->variety === null ? '' : (string) $this->variety->id,
+            'with'    => $this->crossedWith === null ? '' : (string) $this->crossedWith->id(),
             'trait'   => $this->trait === null ? '' : (string) $this->trait->id,
             // "Either" is what a trait means without a choice, so it is left out.
             'trait_is' => $this->trait === null || $this->traitMatch === TraitMatch::Either ? '' : $this->traitMatch->value,
@@ -287,7 +299,10 @@ final class PlantListFilter
             $parts[] = $this->class->label();
         }
         if ($this->species !== null) {
-            $parts[] = 'with ' . $this->species->name . ($this->variety === null ? '' : ' ' . $this->variety->inName()) . ' in their makeup';
+            $first = (new ClassificationItem($this->species, $this->variety))->name();
+            $parts[] = $this->crossedWith === null
+                ? "with {$first} in their makeup"
+                : "with {$first} and {$this->crossedWith->name()}, and no other species, in their makeup";
         }
         if ($this->trait !== null) {
             $parts[] = $this->traitMatch->describe($this->trait);

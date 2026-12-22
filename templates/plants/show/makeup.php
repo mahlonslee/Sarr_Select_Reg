@@ -16,11 +16,14 @@
  * @var \SarrSelectReg\Core\View           $this
  * @var \SarrSelectReg\Plants\Plant        $plant
  * @var \SarrSelectReg\Plants\PlantMakeup  $makeup
+ * @var list<\SarrSelectReg\Plants\ClassificationName> $hybridNames what others call a hybrid of its two species; empty for most (D228)
  * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $rows custom fields of the section "Makeup" (Plants\PlantCards)
  * @var bool                               $canEdit
  * @var bool                               $traitsToo true when no trait is recorded either, as for a plant just picked
  *      out of a Growout: the link then offers both, which the edit form holds together (D205)
  */
+use SarrSelectReg\Plants\ClassificationNames;
+
 if ($makeup->isEmpty() && $rows === [] && !$canEdit) {
     return;
 }
@@ -41,6 +44,11 @@ if ($makeup->isEmpty() && $rows === [] && !$canEdit) {
                           x="<?= $this->e((string) $part['x']) ?>" y="0" width="<?= $this->e((string) $part['width']) ?>" height="4"/>
                 <?php endforeach; ?>
             </svg>
+        <?php endif; ?>
+        <?php if ($hybridNames !== []): ?>
+            <p class="muted small">
+                <?= $this->e($hybridNames[0]->meaning()) ?> is also called <?= $this->e(ClassificationNames::inWords($hybridNames)) ?>.
+            </p>
         <?php endif; ?>
     <?php endif; ?>
     <?php if ($rows !== []): ?>

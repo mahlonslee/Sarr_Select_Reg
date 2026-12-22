@@ -1618,6 +1618,11 @@ select.input--short {
     font-size: 0.9rem;
 }
 
+/* What others call a species, variety or pair, a line for each source (D228). */
+.classification__names {
+    margin: 0;
+}
+
 /* The species of a class (D197): each a closed <details> when it has
    varieties or traits under it, two to a row where there is room. A grid, not
    CSS columns, so opening one does not move the others into another column. */

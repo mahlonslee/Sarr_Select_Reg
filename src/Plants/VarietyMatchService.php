@@ -46,6 +46,7 @@ final class VarietyMatchService
         private readonly VarietyMatchRepository $matches,
         private readonly PlantMakeupService $makeups,
         private readonly PlantRepository $plants,
+        private readonly ClassificationNameService $classificationNames,
         private readonly ChangeLog $changeLog
     ) {
     }
@@ -198,7 +199,7 @@ final class VarietyMatchService
             return [];
         }
         $makeups = $this->makeups->ofPlants(array_column($plants, 'id'));
-        $matcher = new VarietyMatcher($this->makeups->allVarieties(), $this->makeups->allSpecies());
+        $matcher = new VarietyMatcher($this->makeups->allVarieties(), $this->makeups->allSpecies(), $this->classificationNames->all()->varietyWords());
 
         $rows = [];
         foreach ($plants as $plant) {

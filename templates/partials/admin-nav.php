@@ -14,7 +14,7 @@ $links = [
     ['path' => '/admin',        'label' => 'Admin home',     'areas' => []],
     ['path' => '/admin/users',  'label' => 'Users',          'areas' => ['/admin/users']],
     ['path' => '/admin/fields', 'label' => 'Fields',         'areas' => ['/admin/fields', '/admin/field/']],
-    ['path' => '/admin/lists',  'label' => 'Dropdown lists', 'areas' => ['/admin/lists', '/admin/list-items/']],
+    ['path' => '/admin/lists',  'label' => 'Dropdown lists', 'areas' => ['/admin/lists', '/admin/list-items/', '/admin/classification-names']],
     ['path' => '/admin/variety-matches', 'label' => 'Varieties', 'areas' => ['/admin/variety-matches']],
     ['path' => '/admin/change-log', 'label' => 'Change log', 'areas' => ['/admin/change-log']],
     ['path' => '/admin/backups', 'label' => 'Backups',       'areas' => ['/admin/backups']],

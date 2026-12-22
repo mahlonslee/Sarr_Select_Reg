@@ -28,6 +28,7 @@
  * @var \SarrSelectReg\Core\ShowMore   $moreReports
  * @var array{path: string, query: array<string, scalar>} $moreLink what the "Show more" links start from (partials/show-more.php)
  * @var \SarrSelectReg\Plants\PlantMakeup $makeup its hybrid class and species shares (D159); may be empty
+ * @var list<\SarrSelectReg\Plants\ClassificationName> $hybridNames what others call a hybrid of its two species (D228)
  * @var \SarrSelectReg\Plants\PlantTraits $traits its traits (D159); may have nothing recorded
  * @var bool                           $canModerate   may remove or merge the record (Moderators, Admins)
  * @var \SarrSelectReg\Plants\Plant|null $podParentPlant    the plant record the pod parent is linked to
@@ -79,7 +80,7 @@ $crumbs = $plant->isFromGrowout()
 <?php // Makeup and Traits stand side by side on a wide screen; one alone takes the full width (.card-pair). ?>
 <div class="card-pair">
     <?= $this->partial('plants/show/makeup', [
-        'plant' => $plant, 'makeup' => $makeup, 'rows' => $cardRows[PlantCards::MAKEUP], 'canEdit' => $canEdit,
+        'plant' => $plant, 'makeup' => $makeup, 'hybridNames' => $hybridNames, 'rows' => $cardRows[PlantCards::MAKEUP], 'canEdit' => $canEdit,
         'traitsToo' => $traits->isEmpty(),
     ]) ?>
     <?= $this->partial('plants/show/traits', [

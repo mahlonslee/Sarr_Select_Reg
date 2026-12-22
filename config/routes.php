@@ -31,6 +31,7 @@ use SarrSelectReg\Pages\PageController;
 use SarrSelectReg\Photos\PhotoController;
 use SarrSelectReg\Photos\PhotoUploadController;
 use SarrSelectReg\Plants\ClassificationController;
+use SarrSelectReg\Plants\ClassificationNameAdminController;
 use SarrSelectReg\Plants\IcpsController;
 use SarrSelectReg\Plants\PlantActionController;
 use SarrSelectReg\Plants\PlantController;
@@ -257,6 +258,13 @@ return static function (Router $router): void {
     $router->post('/admin/list-items/{id}/retire', [OptionListAdminController::class, 'retireItem']);
     $router->post('/admin/list-items/{id}/restore', [OptionListAdminController::class, 'restoreItem']);
     $router->post('/admin/list-items/{id}/delete', [OptionListAdminController::class, 'deleteItem']);
+
+    // Admin: what others call the species, varieties and hybrids (D228).
+    $router->get('/admin/classification-names', [ClassificationNameAdminController::class, 'index']);
+    $router->post('/admin/classification-names', [ClassificationNameAdminController::class, 'create']);
+    $router->get('/admin/classification-names/{id}', [ClassificationNameAdminController::class, 'editForm']);
+    $router->post('/admin/classification-names/{id}', [ClassificationNameAdminController::class, 'update']);
+    $router->post('/admin/classification-names/{id}/remove', [ClassificationNameAdminController::class, 'remove']);
 
     // Admin: varieties read from plant names, for an Admin to tick or strike
     // (D195). Nothing is set without a tick.

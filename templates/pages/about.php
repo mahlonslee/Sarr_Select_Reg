@@ -18,10 +18,12 @@
  * @var \SarrSelectReg\Stages\ApprovalRule $approval    who approves a Registered Cultivar
  * @var bool                               $accountsWait true while a new account waits for an Admin's approval
  * @var \SarrSelectReg\Plants\ClassificationGuide $classification the species, their varieties and traits, from the lists (D196)
+ * @var \SarrSelectReg\Plants\ClassificationNames $otherNames what others call them, and who says so (D228)
  */
 
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\PlantTrait;
+use SarrSelectReg\Plants\ClassificationNames;
 use SarrSelectReg\Plants\Variety;
 
 /** "1 collection", "3 collections": a number with its word, in the singular for one. */
@@ -194,6 +196,9 @@ $count = static fn (int $number, string $one, string $many): string => $number .
                 <?php else: ?>
                     Varieties: <?= $this->e(implode(', ', array_map(static fn (Variety $variety): string => $variety->name, $entry['varieties']))) ?>.
                 <?php endif; ?>
+                <?php foreach ($otherNames->ofSpecies($entry['species']->id) as $meaning => $names): ?>
+                    <br>Others call <?= $this->e($meaning) ?> <?= $this->e(ClassificationNames::inWords($names)) ?>.
+                <?php endforeach; ?>
                 <br>
                 <?php if ($entry['traits'] === []): ?>
                     No traits currently listed.
@@ -206,6 +211,16 @@ $count = static fn (int $number, string $one, string $many): string => $number .
             </dd>
         <?php endforeach; ?>
     </dl>
+    <?php if ($otherNames->hybrids() !== []): ?>
+        <h3>Named hybrids</h3>
+        <p>Botanists have given some hybrids of two species a name. The name covers every hybrid of the two, whichever was the pod parent.</p>
+        <dl class="facts facts--compact">
+            <?php foreach ($otherNames->hybrids() as $meaning => $names): ?>
+                <dt><?= $this->e($meaning) ?></dt>
+                <dd><?= $this->e(ClassificationNames::inWords($names)) ?></dd>
+            <?php endforeach; ?>
+        </dl>
+    <?php endif; ?>
     <?php /* D197: what each pill stands for, as a phone shows no hover title. */ ?>
     <?= $this->partial('plants/trait-key', ['lead' => 'The trait pills stand for:', 'traits' => $classification->traits]) ?>
     <?php if ($classification->waccamawDwarf !== null && $classification->waccamawDwarf->description !== null): ?>

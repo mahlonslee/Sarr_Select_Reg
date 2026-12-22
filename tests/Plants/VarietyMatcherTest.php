@@ -26,6 +26,9 @@ final class VarietyMatcherTest extends TestCase
 
     private VarietyMatcher $matcher;
 
+    /** @var list<Variety> */
+    private array $varieties;
+
     public function setUp(): void
     {
         $lists = [
@@ -48,6 +51,7 @@ final class VarietyMatcherTest extends TestCase
         }
         // A retired variety is never proposed.
         $varieties[] = new Variety(++$id, $this->species['Flava']->id, 'Retiredform', false, null);
+        $this->varieties = $varieties;
         $this->matcher = new VarietyMatcher($varieties, array_values($this->species));
     }
 
@@ -72,6 +76,17 @@ final class VarietyMatcherTest extends TestCase
         $this->assertSame(['Okefenokeensis', 'WithSpecies', 'Minor Oke'], $this->one('Minor Oke Giant', ['Minor' => 100]));
         $this->assertSame(['Atropurpurea', 'WithSpecies', 'flava atro'], $this->one('flava atro', ['Flava' => 100]));
         $this->assertSame(['Rugelii', 'AfterMarker', 'var. rugelli'], $this->one('var. rugelli', ['Flava' => 100]));
+    }
+
+    public function testWordsOthersUseAreReadUnlessTheyAlreadyMeanSomething(): void
+    {
+        $id = array_column(array_map(static fn (Variety $one): array => [$one->name, $one->id], $this->varieties), 1, 0);
+        $words = [$id['Venosa'] => ['burkii', 'purpurea', 'montana', 'venosa']];
+        $this->matcher = new VarietyMatcher($this->varieties, array_values($this->species), $words);
+
+        $this->assertSame(['Venosa', 'WithSpecies', 'purpurea var. burkii'], $this->one('S. purpurea var. burkii', ['Purpurea' => 100]));
+        $this->assertSame([], $this->found('Sarracenia purpurea', ['Purpurea' => 100]));
+        $this->assertSame(['Montana', 'WithSpecies', 'Purpurea Montana'], $this->one('Purpurea Montana', ['Purpurea' => 100]));
     }
 
     public function testAVarietyNamedLikeItsSpeciesNeedsTheNameTwiceOrAMarker(): void

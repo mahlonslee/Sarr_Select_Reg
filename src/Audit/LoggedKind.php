@@ -37,6 +37,7 @@ enum LoggedKind: string
     case FieldDefinition = 'field_definition';
     case OptionList = 'option_list';
     case OptionItem = 'option_item';
+    case ClassificationName = 'classification_name';
     case Backup = 'backup';
     case Setting = 'setting';
 
@@ -57,6 +58,7 @@ enum LoggedKind: string
             self::FieldDefinition  => 'Custom field',
             self::OptionList       => 'Dropdown list',
             self::OptionItem       => 'Choice in a dropdown list',
+            self::ClassificationName => 'Other name of a species or hybrid',
             self::Backup           => 'Backup',
             self::Setting          => 'Setting',
         };
@@ -77,14 +79,15 @@ enum LoggedKind: string
     /**
      * Is the history of this kind for Admins only? Member accounts are (their
      * entries hold email addresses), and so are the settings only Admins can
-     * open: custom fields, dropdown lists and their choices, backups, and the
+     * open: custom fields, dropdown lists and their choices, the
+     * other names of species and hybrids, backups, and the
      * settings of the settings page.
      */
     public function isAdminOnly(): bool
     {
         return match ($this) {
-            self::User, self::FieldDefinition, self::OptionList, self::OptionItem, self::Backup,
-            self::Setting => true,
+            self::User, self::FieldDefinition, self::OptionList, self::OptionItem,
+            self::ClassificationName, self::Backup, self::Setting => true,
             default => false,
         };
     }
@@ -143,6 +146,8 @@ enum LoggedKind: string
             self::CorrectionSuggestion => '/corrections/' . $id,
             self::FieldDefinition  => '/admin/field/' . $id,
             self::OptionList       => '/admin/lists/' . $id,
+            // One page lists them all, and a removed one has no page of its own.
+            self::ClassificationName => '/admin/classification-names',
             self::Backup           => '/admin/backups',
             self::Setting          => '/admin/settings',
             default                => null,

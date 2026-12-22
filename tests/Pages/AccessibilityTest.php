@@ -66,7 +66,7 @@ final class AccessibilityTest extends ControllerTestCase
 
     private const ADMIN_PAGES = [
         '/admin', '/admin/users', '/admin/change-log', '/admin/backups', '/admin/settings', '/admin/fields',
-        '/admin/fields/plant', '/admin/fields/plant/new', '/admin/lists',
+        '/admin/fields/plant', '/admin/fields/plant/new', '/admin/lists', '/admin/classification-names', '/admin/classification-names/1',
     ];
 
     public function setUp(): void

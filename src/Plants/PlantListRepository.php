@@ -155,6 +155,8 @@ final class PlantListRepository
      *   class        plants.hybrid_class is that class.
      *   species      the plant has a share of that species (any share);
      *                with a variety, a share of that species and variety (D193).
+     *   crossed with the plant has a share of that second species (or variety)
+     *                too, and of no third species (D228).
      *   trait        the plant is recorded as showing it, carrying it, or either
      *                (TraitMatch, which also knows that a dominant trait shows
      *                in a Heterozygous plant); a possible carrier counts only with "possible
@@ -211,12 +213,18 @@ final class PlantListRepository
             $params[] = $filter->class->value;
         }
         if ($filter->species !== null) {
-            if ($filter->variety === null) {
-                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ?)';
-                $params[] = $filter->species->id;
-            } else {
-                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ? AND variety_item_id = ?)';
-                array_push($params, $filter->species->id, $filter->variety->id);
+            $items = [new ClassificationItem($filter->species, $filter->variety)];
+            if ($filter->crossedWith !== null) {
+                $items[] = $filter->crossedWith;
+            }
+            foreach ($items as $item) {
+                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ?'
+                    . ($item->variety === null ? '' : ' AND variety_item_id = ?') . ')';
+                array_push($params, $item->species->id, ...($item->variety === null ? [] : [$item->variety->id]));
+            }
+            if ($filter->crossedWith !== null) {
+                $conditions[] = 'NOT EXISTS (SELECT 1 FROM plant_species_shares WHERE plant_id = p.id AND species_item_id NOT IN (?, ?))';
+                array_push($params, $filter->species->id, $filter->crossedWith->species->id);
             }
         }
         if ($filter->trait !== null) {

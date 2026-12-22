@@ -10,6 +10,7 @@ use SarrSelectReg\Backups\SnapshotDatabase;
 use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Photos\PhotoSubject;
+use SarrSelectReg\Plants\ClassificationName;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantMakeup;
@@ -95,6 +96,7 @@ final class IntegrityCheck
             $this->stageValues(),
             $this->plantNames(),
             $this->otherNames(),
+            $this->classificationNames(),
             $this->photoSubjects(),
             $this->photoClones(),
             $this->mainPhotos(),
@@ -149,6 +151,37 @@ final class IntegrityCheck
             }
             if (PlantName::key($row['name']) !== $row['name_key']) {
                 $problems[] = "$where: its name_key is '{$row['name_key']}', not '" . PlantName::key($row['name']) . "'";
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
+    }
+
+    /**
+     * Other names of species, varieties and hybrids whose name_key is not the
+     * one of their name, or that name something that is no species or variety,
+     * so that no page shows them (D228).
+     */
+    private function classificationNames(): IntegrityFinding
+    {
+        $title = 'Other names of species and hybrids';
+        if (!$this->tableExists('classification_names')) {
+            return new IntegrityFinding($title, ['migration 0055 is not applied yet: run tools\\migrate.php first']);
+        }
+        $listed = array_column($this->rows(
+            "SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id WHERE l.system_key IN ('species', 'varieties')"
+        ), 'id');
+        $problems = [];
+        foreach ($this->rows('SELECT id, name, name_key, item_id, with_item_id FROM classification_names ORDER BY id') as $row) {
+            $where = "name {$row['id']}, '{$row['name']}'";
+            $key = ClassificationName::keyOf($row['name']);
+            if ($key !== $row['name_key']) {
+                $problems[] = "$where: its name_key is '{$row['name_key']}', not '$key'";
+            }
+            foreach (array_filter([$row['item_id'], $row['with_item_id']]) as $itemId) {
+                if (!in_array($itemId, $listed, true)) {
+                    $problems[] = "$where: choice $itemId is no species or variety";
+                }
             }
         }
 

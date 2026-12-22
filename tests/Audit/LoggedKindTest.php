@@ -82,7 +82,7 @@ final class LoggedKindTest extends TestCase
         $admin = $make('Admin', Role::Admin);
         $adminOnly = [
             LoggedKind::User, LoggedKind::FieldDefinition, LoggedKind::OptionList, LoggedKind::OptionItem,
-            LoggedKind::Backup, LoggedKind::Setting,
+            LoggedKind::ClassificationName, LoggedKind::Backup, LoggedKind::Setting,
         ];
 
         foreach (LoggedKind::cases() as $kind) {

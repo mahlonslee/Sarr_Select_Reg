@@ -26,6 +26,7 @@ final class ClassificationBranch
      * @param list<ClassificationBranch> $traits   per trait, how many of these plants show or carry it, only those with any
      * @param list<ClassificationBranch> $pairs    Two-species hybrid only: its plants by their two species, either direction
      * @param PlantTrait|null            $trait    a trait's count only: the trait, whose short name the page shows (D197)
+     * @param list<string>               $names    what others call it, a line each: "Kew: Sarracenia jonesii, a species" (D228)
      */
     public function __construct(
         public readonly string $label,
@@ -34,7 +35,8 @@ final class ClassificationBranch
         public readonly array $children = [],
         public readonly array $traits = [],
         public readonly array $pairs = [],
-        public readonly ?PlantTrait $trait = null
+        public readonly ?PlantTrait $trait = null,
+        public readonly array $names = []
     ) {
     }
 }

@@ -81,6 +81,8 @@ final class PlantController extends Controller
             'varietyList' => $search->varietyChoices(),
             // "Find by ancestry": straight to the species the search text names, if it names one (D205).
             'ancestry'    => $search->speciesNamedIn($filter),
+            // Or to the plants a botanist's name in it means: "S. × moorei" (D228).
+            'namedInSearch' => $search->otherNamesIn($filter),
             'traitList'   => $search->traitChoices(),
             'missingCode' => $missingCode,
             'canAdd'      => $this->currentUser() !== null,
@@ -167,7 +169,9 @@ final class PlantController extends Controller
             // Its custom fields, sorted by the card that draws them (D159); private ones only for whoever may edit.
             'cardRows'     => PlantCards::sortRows($fieldValues->displayRows(self::TYPE, $fieldValues->load(self::TYPE, $plant->id), $canEdit)),
             // Its hybrid class and species shares (D159): the Makeup card and the class pill.
-            'makeup'       => $this->app->plantMakeupService()->of($plant->id),
+            'makeup'       => $makeup = $this->app->plantMakeupService()->of($plant->id),
+            // The names others use for a hybrid of its two species (D228), on the Makeup card.
+            'hybridNames'  => $this->app->classificationNameService()->all()->ofMakeup($makeup),
             // Its traits (D159): the Traits card and the trait pills.
             'traits'       => $this->app->plantTraitService()->of($plant->id),
             'canEdit'      => $canEdit,

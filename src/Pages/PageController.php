@@ -96,6 +96,8 @@ final class PageController extends Controller
             'accountsWait'   => $settings->bool(Setting::ApproveNewAccounts),
             // The species, their varieties and their traits, read from the lists an Admin keeps (D196).
             'classification' => $this->app->classificationGuide(),
+            // What others call them, and who says so (D228).
+            'otherNames'     => $this->app->classificationNameService()->all(),
         ], 'About', 200, PageMeta::open(
             'What the registry is for, how its records fit together, how a plant moves up through the stages,'
             . ' how plants are classified, how to join, and what is public and what stays private.'
