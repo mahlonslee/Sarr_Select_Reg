@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Tests\Permissions;
 
+use SarrSelectReg\Audit\ChangeLogEntry;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\Router;
 use SarrSelectReg\Fields\RecordType;
@@ -34,17 +35,6 @@ final class HiddenContentTest extends PermissionsTestCase
     private const SUGGESTION = 'SuggestedNameWords';
     private const LOCATION = 'UnshownTownName';
     private const EMAIL = 'gus@example.org';
-
-    /**
-     * Known gap, found 2026-12-22 by this test: the change log keeps the text
-     * of drafts, and shows it to Moderators and Admins, against D58. Take this
-     * method out together with the gap.
-     */
-    private static function isKnownGap(string $path, string $words): bool
-    {
-        return in_array($words, [self::DRAFT, self::DRAFT_PHOTO], true)
-            && ($path === '/admin/change-log' || str_starts_with($path, '/history/'));
-    }
 
     /** @return array<string, list<string>> who may read each of them, with the decision */
     private static function readers(): array
@@ -102,9 +92,6 @@ final class HiddenContentTest extends PermissionsTestCase
                         if (!str_contains($response->body(), $words)) {
                             continue;
                         }
-                        if (self::isKnownGap($path, $words)) {
-                            continue;
-                        }
                         $seen[$words][$person] = true;
                         if (!in_array($person, $readers, true)) {
                             $leaks[] = "$path shows $words to $person";
@@ -120,6 +107,28 @@ final class HiddenContentTest extends PermissionsTestCase
                 $this->assertTrue(isset($seen[$words][$person]), "$person reads $words on none of the pages, but should on one.");
             }
         }
+    }
+
+    /**
+     * The history of a draft says who changed which field and when, but the
+     * values only to its author (D58). MODERATOR is given a draft of their own.
+     */
+    public function testTheHistoryOfADraftKeepsItsValuesForItsAuthor(): void
+    {
+        $path = '/history/report/' . self::DRAFT_REPORT;
+        foreach ([$path, '/history/photo/' . self::PHOTO_OF_DRAFT] as $history) {
+            $page = $this->send('GET', $history, $this->moderator)->body();
+            $this->assertTrue(str_contains($page, ChangeLogEntry::DRAFT_VALUE), $history);
+            $this->assertTrue(str_contains($page, 'Gus Grower'), "$history still says who made the change.");
+        }
+
+        $this->db->updateById('reports', self::DRAFT_REPORT, ['created_by' => $this->moderator->id]);
+        $this->assertTrue(str_contains($this->send('GET', $path, $this->moderator)->body(), self::DRAFT), 'its author');
+        $this->assertFalse(str_contains($this->send('GET', $path, $this->admin)->body(), self::DRAFT), 'an Admin');
+
+        // Once it is a private report, Moderators and Admins may read it.
+        $this->db->updateById('reports', self::DRAFT_REPORT, ['is_draft' => 0]);
+        $this->assertTrue(str_contains($this->send('GET', $path, $this->admin)->body(), self::DRAFT), 'no longer a draft');
     }
 
     /**

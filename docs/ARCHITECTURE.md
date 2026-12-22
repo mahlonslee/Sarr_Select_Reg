@@ -524,7 +524,9 @@ to the trait of its area, rather than creating services inside controllers.
   logs a new kind adds a case there** (`tests/Audit/LoggedKindTest.php` reads `src/` and
   fails until it does). What a list is narrowed by is an `Audit\ChangeLogFilter`, turned into
   SQL in one place, `Audit\ChangeLogRepository::where()`. A record's page offers its history
-  with the partial `partials/history-link`.
+  with the partial `partials/history-link`. An entry about a draft report, or a photo on one,
+  is listed for them too, but its old and new values are shown only to the draft's author
+  (D58): pass the viewer to `page()` and `historyOf()`.
 
 ### Forms and validation
 

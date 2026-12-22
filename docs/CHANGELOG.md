@@ -11,6 +11,13 @@ files behind. The site now asks for 512 MB; where a host keeps less, only the ph
 fit is refused (`Photos\PictureMemory`); and an error that stops PHP at once shows the error page
 (`ErrorHandler::handleShutdown()`). `HOSTING_CHECKLIST.md` and `RESTORE_RUNBOOK.md` are corrected
 from the rehearsal. Tests: `PictureMemoryTest`, `ErrorHandlerTest`. No migration.
+## 2026-12-22 — A draft's text stays out of the change log's pages
+
+Moderators and Admins could read the text of another member's draft report, and the caption of
+a photo on one, in the change log and the record's history. A draft is for its author only
+(D58). Those pages still say who changed which field and when, but not the values. Nothing
+stored has changed and there is no migration.
+
 ## 2026-12-22 — Tests of who may use every route
 
 New tests in `tests/Permissions/`: every route in `config/routes.php` is tried as every kind of
