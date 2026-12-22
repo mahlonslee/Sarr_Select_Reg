@@ -1,0 +1,62 @@
+# What PHPStan checks and how strictly. README.md beside this file explains it.
+includes:
+    - baseline.neon
+
+parameters:
+    # 0 (loose) to 10 (strict). 8 also reports a value that may be null being
+    # used as if it never were.
+    level: 8
+
+    # The oldest PHP the site supports (docs/README.md), whatever runs the check.
+    phpVersion: 80400
+
+    paths:
+        - ../../bootstrap.php
+        - ../../config
+        - ../../public
+        - ../../src
+        - ../../templates
+        - ../../tests
+        - ../../tools
+
+    excludePaths:
+        # Settings of one computer: not in Git, and not there at all on another.
+        - ../../config/*.local.php (?)
+        # Packages of the browser tests, once installed.
+        - ../../tests/Browser/node_modules (?)
+
+    tmpDir: ../../storage/static-analysis/cache
+
+    # A docblock is what the code is meant to be given, not a promise. A check
+    # of a value that its docblock already describes is therefore not reported
+    # as needless.
+    treatPhpDocTypesAsCertain: false
+
+    # True or false depending on how PHP was built.
+    dynamicConstantNames:
+        - GD_BUNDLED
+
+    ignoreErrors:
+        # "$date?->approximate ?? false" is how this code reads a part of
+        # something that may be missing. The "?" is not needed there, but does no harm.
+        -
+            identifier: nullsafe.neverNull
+
+        # A test reads a record it has just made without asking whether it is
+        # there. If it is not, the test fails, as it should.
+        -
+            identifiers:
+                - argument.type
+                - assign.propertyType
+                - method.nonObject
+                - offsetAccess.notFound
+                - offsetAccess.nonOffsetAccessible
+                - property.nonObject
+                - return.type
+            message: '#\bnull\b|\|false\b#'
+            path: ../../tests/*
+
+        # What the arrays of a test's own helpers hold is seen a few lines away.
+        -
+            identifier: missingType.iterableValue
+            path: ../../tests/*

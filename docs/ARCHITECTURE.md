@@ -18,6 +18,7 @@ follow when changing it. Read this before writing code for the site.
 | `tools/` | Command-line scripts (migrate, backup, …) | No |
 | `tests/` | Automated tests (`tests/run.php`) | No |
 | `tests/Browser/` | Tests in a real browser, for developers (its `README.md`); the site needs nothing in it | No |
+| `tests/StaticAnalysis/` | A check of the code without running it (PHPStan), for developers (its `README.md`); the site needs nothing in it | No |
 | `docs/` | This documentation | No |
 
 The root `.htaccess` sends every web request into `public/`, so nothing outside
@@ -1038,6 +1039,10 @@ extend `SarrSelectReg\Tests\TestCase`, and have methods starting with `test`.
 Add tests for every business rule (parent matching, stage approval, permissions)
 as it is built. Run the whole suite before and after every change. `tests/TestRunner.php` runs
 one test; a `setUp()` or `tearDown()` that throws fails that test and the run goes on.
+
+Run `C:\xampp\php\php.exe tests\StaticAnalysis\run.php` after a change too. It reads the code and the
+templates without running them and names what does not fit together (D220). A template's docblock
+is what it goes by: list there every variable the template uses.
 
 Test accounts whose password is never checked use `self::unusedPasswordHash()`; a real
 `password_hash()` in every set-up makes the suite take minutes instead of seconds.

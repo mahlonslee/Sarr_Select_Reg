@@ -84,6 +84,7 @@ Larger work not built: email of any kind and the other launch items (`HOSTING_CH
   folder. A new page goes in the list in `tests/Pages/AccessibilityTest.php`; a new pair of
   colours in `tests/Pages/ThemeContrastTest.php`; a new route in
   `tests/Permissions/RoutePermissionsTest.php`, or that test fails.
+- **The code check** (`tests/StaticAnalysis/README.md`, D220) needs only PHP; run it beside the tests.
 - **The browser tests** (`tests/Browser/README.md`) need Node.js. A new page goes in their
   `support/pages.js`.
 - **Two older test pages**, `tests/Browser/photo-selection.html` and `search-suggestions.html`, are

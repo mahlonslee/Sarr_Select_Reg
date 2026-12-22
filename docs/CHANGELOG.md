@@ -44,6 +44,13 @@ rules, and what changes with the width of the window each have a section, and th
 say where a new rule goes. Rules written out several times (the pills, the menus' links, the hidden
 column headings of a phone) are written once. The comparison of the browser tests found no
 difference on any page. No migration.
+## 2026-12-22 — Automatic code checks (D220)
+
+`tests/StaticAnalysis/run.php` reads all PHP and templates with PHPStan, without running them. A tool
+for developers: the site needs none of it. It found one fault: the rehearsal of an import was lost
+when the workbook's file name was not UTF-8 (`RehearsalRecords`). `assertThrows()` now shows the
+message it is given, type notes that did not match the code are corrected, and four methods nothing
+used are gone. No migration.
 
 ## 2026-12-22 — The holiday work combined
 

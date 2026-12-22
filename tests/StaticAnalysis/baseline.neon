@@ -1,0 +1,787 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Property SarrSelectReg\\Audit\\ChangeLogEntry\:\:\$recordName \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: ../../src/Audit/ChangeLogController.php
+
+		-
+			message: '#^Cannot call method fetchAll\(\) on PDOStatement\|false\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: ../../src/Backups/SnapshotDatabase.php
+
+		-
+			message: '#^Cannot call method fetchColumn\(\) on PDOStatement\|false\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: ../../src/Backups/SnapshotDatabase.php
+
+		-
+			message: '#^Method SarrSelectReg\\Backups\\SnapshotDatabase\:\:integrityProblems\(\) should return list\<string\> but returns array\<string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Backups/SnapshotDatabase.php
+
+		-
+			message: '#^Method SarrSelectReg\\Collections\\GrowerCopyCloneService\:\:add\(\) should return SarrSelectReg\\Collections\\GrowerCopyClone but returns SarrSelectReg\\Collections\\GrowerCopyClone\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Collections/GrowerCopyCloneService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Collections\\LaterReceiptService\:\:add\(\) should return SarrSelectReg\\Collections\\LaterReceipt but returns SarrSelectReg\\Collections\\LaterReceipt\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Collections/LaterReceiptService.php
+
+		-
+			message: '#^Parameter \#1 \$string of function trim expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Core/ClientConnection.php
+
+		-
+			message: '#^Method SarrSelectReg\\Core\\Database\:\:fetchAll\(\) should return list\<array\<string, mixed\>\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Core/Database.php
+
+		-
+			message: '#^Method SarrSelectReg\\Core\\Database\:\:fetchColumn\(\) should return list\<mixed\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Core/Database.php
+
+		-
+			message: '#^Argument of an invalid type list\<string\>\|false supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: ../../src/Core/Router.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: ../../src/Crosses/DirectionalCrossRepository.php
+
+		-
+			message: '#^Cannot access property \$directionalCrossId on SarrSelectReg\\Crosses\\SeedCross\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Crosses/GrowoutController.php
+
+		-
+			message: '#^Cannot call method code\(\) on SarrSelectReg\\Crosses\\SeedCross\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: ../../src/Crosses/GrowoutController.php
+
+		-
+			message: '#^Cannot call method title\(\) on SarrSelectReg\\Crosses\\DirectionalCross\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Crosses/GrowoutController.php
+
+		-
+			message: '#^Parameter \#1 \$seedCross of method SarrSelectReg\\Crosses\\GrowoutController\:\:formPage\(\) expects SarrSelectReg\\Crosses\\SeedCross, SarrSelectReg\\Crosses\\SeedCross\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../src/Crosses/GrowoutController.php
+
+		-
+			message: '#^Parameter \#2 \$cross of method SarrSelectReg\\Crosses\\CrossParentReader\:\:of\(\) expects SarrSelectReg\\Crosses\\DirectionalCross, SarrSelectReg\\Crosses\\DirectionalCross\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Crosses/GrowoutController.php
+
+		-
+			message: '#^Cannot access property \$approximate on SarrSelectReg\\Core\\PartialDate\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Crosses/GrowoutLossService.php
+
+		-
+			message: '#^Cannot call method toStored\(\) on SarrSelectReg\\Core\\PartialDate\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Crosses/GrowoutLossService.php
+
+		-
+			message: '#^Cannot call method code\(\) on SarrSelectReg\\Crosses\\DirectionalCross\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Crosses/SeedCrossController.php
+
+		-
+			message: '#^Cannot call method title\(\) on SarrSelectReg\\Crosses\\DirectionalCross\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: ../../src/Crosses/SeedCrossController.php
+
+		-
+			message: '#^Parameter \#1 \$directionalCross of method SarrSelectReg\\Crosses\\SeedCrossController\:\:formPage\(\) expects SarrSelectReg\\Crosses\\DirectionalCross, SarrSelectReg\\Crosses\\DirectionalCross\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../src/Crosses/SeedCrossController.php
+
+		-
+			message: '#^Parameter \#2 \$cross of method SarrSelectReg\\Crosses\\CrossParentReader\:\:of\(\) expects SarrSelectReg\\Crosses\\DirectionalCross, SarrSelectReg\\Crosses\\DirectionalCross\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Crosses/SeedCrossController.php
+
+		-
+			message: '#^Anonymous function should return SarrSelectReg\\Fields\\FieldDefinition but returns SarrSelectReg\\Fields\\FieldDefinition\|null\.$#'
+			identifier: return.type
+			count: 2
+			path: ../../src/Fields/FieldDefinitionService.php
+
+		-
+			message: '#^Cannot access property \$value on SarrSelectReg\\Fields\\InputType\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Fields/FieldDefinitionService.php
+
+		-
+			message: '#^Parameter \#1 \$ids of method SarrSelectReg\\Fields\\OptionListRepository\:\:itemsByIds\(\) expects list\<int\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Fields/FieldValueService.php
+
+		-
+			message: '#^Anonymous function should return SarrSelectReg\\Fields\\OptionList but returns SarrSelectReg\\Fields\\OptionList\|null\.$#'
+			identifier: return.type
+			count: 2
+			path: ../../src/Fields/OptionListService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: ../../src/Growers/GrowerRepository.php
+
+		-
+			message: '#^Method SarrSelectReg\\Import\\RehearsalRecords\:\:find\(\) should return array\{fingerprint\: string, file_name\: string, sheet_name\: string, rows\: int, plants\: int, report_file\: string, made_at\: string\}\|null but returns array\<mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Import/RehearsalRecords.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$arg1 of function min expects non\-empty\-array, list\<int\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../src/Import/RowJoiner.php
+
+		-
+			message: '#^Cannot access offset ''comment'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Cannot access offset ''compressed'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Cannot access offset ''extra'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Cannot access offset ''flags'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Cannot access offset ''method'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Cannot access offset ''name'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Cannot access offset ''offset'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Cannot access offset ''size'' on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../src/Import/ZipFile.php
+
+		-
+			message: '#^Method SarrSelectReg\\Integrity\\IntegrityCheck\:\:rows\(\) should return list\<array\<string, mixed\>\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Integrity/IntegrityCheck.php
+
+		-
+			message: '#^Cannot access offset 0 on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Cannot access offset 1 on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Cannot access offset 2 on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Method SarrSelectReg\\Photos\\ImageResizer\:\:upright\(\) should return GdImage but returns GdImage\|false\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Parameter \#1 \$image of function imageflip expects GdImage, GdImage\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Parameter \#1 \$width of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Parameter \#2 \$height of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Parameter \#4 \$color of function imagefill expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Parameter \#6 \$color of function imagestring expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Parameter \#6 \$color of function imagettftext expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../src/Photos/ImageResizer.php
+
+		-
+			message: '#^Parameter \#1 \$num of function round expects float\|int, float\|null given\.$#'
+			identifier: argument.type
+			count: 6
+			path: ../../src/Photos/PhotoService.php
+
+		-
+			message: '#^Parameter \#2 \$x of method SarrSelectReg\\Photos\\ImageResizer\:\:squareThumb\(\) expects float, float\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Photos/PhotoService.php
+
+		-
+			message: '#^Parameter \#3 \$y of method SarrSelectReg\\Photos\\ImageResizer\:\:squareThumb\(\) expects float, float\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Photos/PhotoService.php
+
+		-
+			message: '#^Parameter \#4 \$zoom of method SarrSelectReg\\Photos\\ImageResizer\:\:squareThumb\(\) expects float, float\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Photos/PhotoService.php
+
+		-
+			message: '#^Cannot access offset 1 on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 3
+			path: ../../src/Photos/PictureEnd.php
+
+		-
+			message: '#^Method SarrSelectReg\\Photos\\PictureEnd\:\:webpEnd\(\) should return int\|null but returns float\|int\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Photos/PictureEnd.php
+
+		-
+			message: '#^Cannot access offset int\|string on array\<int\|string, int\>\|int\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: ../../src/Plants/ClassificationReader.php
+
+		-
+			message: '#^Cannot assign offset int\|string to array\<int\|string, int\>\|int\.$#'
+			identifier: offsetAssign.dimType
+			count: 1
+			path: ../../src/Plants/ClassificationReader.php
+
+		-
+			message: '#^Parameter \#3 \$counts of static method SarrSelectReg\\Plants\\ClassificationReader\:\:traitBranches\(\) expects array\<int, int\>, array\<int\|string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Plants/ClassificationReader.php
+
+		-
+			message: '#^Cannot access property \$id on SarrSelectReg\\Plants\\Plant\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Plants/ParentLinkService.php
+
+		-
+			message: '#^Cannot call method code\(\) on SarrSelectReg\\Plants\\Plant\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Plants/ParentLinkService.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: ../../src/Plants/PlantListRepository.php
+
+		-
+			message: '#^Cannot call method code\(\) on SarrSelectReg\\Crosses\\Growout\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Reports/ReportController.php
+
+		-
+			message: '#^Cannot call method path\(\) on SarrSelectReg\\Crosses\\Growout\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Reports/ReportController.php
+
+		-
+			message: '#^Cannot access property \$approximate on SarrSelectReg\\Core\\PartialDate\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Reports/ReportDetails.php
+
+		-
+			message: '#^Cannot call method toStored\(\) on SarrSelectReg\\Core\\PartialDate\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Reports/ReportDetails.php
+
+		-
+			message: '#^Cannot access property \$id on SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Stages/PlantVoteService.php
+
+		-
+			message: '#^Cannot access property \$value on SarrSelectReg\\Plants\\Stage\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Stages/StageRequestService.php
+
+		-
+			message: '#^Cannot access property \$value on SarrSelectReg\\Stages\\RequestStatus\:\:Approved\|SarrSelectReg\\Stages\\RequestStatus\:\:Declined\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../src/Stages/StageRequestService.php
+
+		-
+			message: '#^Cannot call method label\(\) on SarrSelectReg\\Plants\\Stage\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../src/Stages/StageRequestService.php
+
+		-
+			message: '#^Parameter \#2 \$status of method SarrSelectReg\\Stages\\StageRequestRepository\:\:decide\(\) expects SarrSelectReg\\Stages\\RequestStatus, SarrSelectReg\\Stages\\RequestStatus\:\:Approved\|SarrSelectReg\\Stages\\RequestStatus\:\:Declined\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Stages/StageRequestService.php
+
+		-
+			message: '#^Parameter \#2 \$to of method SarrSelectReg\\Stages\\StageRequestRepository\:\:lastDeclined\(\) expects SarrSelectReg\\Plants\\Stage, SarrSelectReg\\Plants\\Stage\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Stages/StageRequestService.php
+
+		-
+			message: '#^Parameter \#3 \$status of method SarrSelectReg\\Stages\\StageRequestService\:\:plantToDecideFor\(\) expects SarrSelectReg\\Stages\\RequestStatus, SarrSelectReg\\Stages\\RequestStatus\:\:Approved\|SarrSelectReg\\Stages\\RequestStatus\:\:Declined\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Stages/StageRequestService.php
+
+		-
+			message: '#^Parameter \#3 \$to of method SarrSelectReg\\Stages\\StageRequestRepository\:\:add\(\) expects SarrSelectReg\\Plants\\Stage, SarrSelectReg\\Plants\\Stage\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../src/Stages/StageRequestService.php
+
+		-
+			message: '#^Anonymous function should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/AccountService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\AccountService\:\:createAccount\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/AccountService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\AccountService\:\:register\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/AccountService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\AccountService\:\:updateProfile\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/AccountService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\UserAdminService\:\:block\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/UserAdminService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\UserAdminService\:\:changeRole\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/UserAdminService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\UserAdminService\:\:close\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/UserAdminService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\UserAdminService\:\:setApproval\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/UserAdminService.php
+
+		-
+			message: '#^Method SarrSelectReg\\Users\\UserAdminService\:\:unblock\(\) should return SarrSelectReg\\Users\\User but returns SarrSelectReg\\Users\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../src/Users/UserAdminService.php
+
+		-
+			message: '#^Property SarrSelectReg\\Fields\\OptionList\:\:\$name \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: ../../templates/admin/lists/index.php
+
+		-
+			message: '#^Property SarrSelectReg\\Fields\\OptionItem\:\:\$label \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: ../../templates/admin/lists/show.php
+
+		-
+			message: '#^Cannot call method format\(\) on SarrSelectReg\\Core\\PartialDate\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/collections/mine.php
+
+		-
+			message: '#^Cannot call method format\(\) on SarrSelectReg\\Core\\PartialDate\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: ../../templates/collections/show.php
+
+		-
+			message: '#^Cannot access property \$value on SarrSelectReg\\Core\\SortDirection\|null\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: ../../templates/partials/sort-heading.php
+
+		-
+			message: '#^Cannot call method code\(\) on SarrSelectReg\\Plants\\Plant\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/photos/show.php
+
+		-
+			message: '#^Cannot call method code\(\) on SarrSelectReg\\Crosses\\DirectionalCross\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/plants/form.php
+
+		-
+			message: '#^Cannot call method code\(\) on SarrSelectReg\\Crosses\\SeedCross\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/plants/form.php
+
+		-
+			message: '#^Cannot call method path\(\) on SarrSelectReg\\Crosses\\DirectionalCross\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/plants/form.php
+
+		-
+			message: '#^Cannot call method path\(\) on SarrSelectReg\\Crosses\\SeedCross\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/plants/form.php
+
+		-
+			message: '#^Cannot call method title\(\) on SarrSelectReg\\Crosses\\DirectionalCross\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/plants/form.php
+
+		-
+			message: '#^Cannot call method label\(\) on SarrSelectReg\\Plants\\Stage\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: ../../templates/stages/request-form.php
+
+		-
+			message: '#^Cannot call method meaning\(\) on SarrSelectReg\\Plants\\Stage\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/stages/request-form.php
+
+		-
+			message: '#^Cannot call method rank\(\) on SarrSelectReg\\Plants\\Stage\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../templates/stages/request-form.php
+
+		-
+			message: '#^Cannot cast list\<mixed\>\|string\|false to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: ../../tools/create-user.php
+
+		-
+			message: '#^Offset ''made_at'' might not exist on array\{fingerprint\: string, file_name\: string, sheet_name\: string, rows\: int, plants\: int, report_file\: string, made_at\: string\}\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../tools/import-sheet.php
+
+		-
+			message: '#^Offset ''plants'' might not exist on array\{fingerprint\: string, file_name\: string, sheet_name\: string, rows\: int, plants\: int, report_file\: string, made_at\: string\}\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../tools/import-sheet.php
+
+		-
+			message: '#^Offset ''report_file'' might not exist on array\{fingerprint\: string, file_name\: string, sheet_name\: string, rows\: int, plants\: int, report_file\: string, made_at\: string\}\|null\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../../tools/import-sheet.php
+
+		-
+			message: '#^Cannot call method toFormArray\(\) on SarrSelectReg\\Core\\PartialDate\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../../tools/seed-test-data.php
+
+		-
+			message: '#^Function formDate\(\) should return array\{year\: string, month\: string, day\: string, approx\: string\} but returns array\<string, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: ../../tools/seed-test-data.php
+
+		-
+			message: '#^Parameter \#4 \$color of function imagefill expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../tools/seed-test-data.php
+
+		-
+			message: '#^Parameter \#6 \$color of function imagestring expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../tools/seed-test-data.php
+
+		-
+			message: '#^Parameter \#1 \$stream of function fputcsv expects resource, resource\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: ../../tools/suggest-varieties.php
+
+		-
+			message: '#^Parameter \#2 \$makeup of function fullTraits expects array\{rows\: list\<array\{species\: string\}\>\}, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Browser/site/make-records.php
+
+		-
+			message: '#^Parameter \#2 \$red of function imagecolorallocate expects int\<0, 255\>, int\<\-139, 219\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Browser/site/make-records.php
+
+		-
+			message: '#^Parameter \#3 \$green of function imagecolorallocate expects int\<0, 255\>, int\<\-59, 199\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Browser/site/make-records.php
+
+		-
+			message: '#^Parameter \#4 \$blue of function imagecolorallocate expects int\<0, 255\>, int\<\-99, 199\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Browser/site/make-records.php
+
+		-
+			message: '#^Method SarrSelectReg\\Tests\\Core\\DevelopmentToolsTest\:\:appliedIn\(\) should return list\<string\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: ../Core/DevelopmentToolsTest.php
+
+		-
+			message: '#^Cannot call method getFilename\(\) on SplFileInfo\|string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: ../Core/LineEndingsTest.php
+
+		-
+			message: '#^Cannot call method getPathname\(\) on SplFileInfo\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../Core/LineEndingsTest.php
+
+		-
+			message: '#^Cannot call method isFile\(\) on SplFileInfo\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: ../Core/LineEndingsTest.php
+
+		-
+			message: '#^Parameter \#2 \$handler of method SarrSelectReg\\Core\\Router\:\:get\(\) expects array\{class\-string, string\}, array\{''GrowoutController'', ''show''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Core/RouterTest.php
+
+		-
+			message: '#^Parameter \#2 \$handler of method SarrSelectReg\\Core\\Router\:\:get\(\) expects array\{class\-string, string\}, array\{''HomeController'', ''index''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Core/RouterTest.php
+
+		-
+			message: '#^Parameter \#2 \$handler of method SarrSelectReg\\Core\\Router\:\:get\(\) expects array\{class\-string, string\}, array\{''PlantController'', ''index''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Core/RouterTest.php
+
+		-
+			message: '#^Parameter \#2 \$handler of method SarrSelectReg\\Core\\Router\:\:post\(\) expects array\{class\-string, string\}, array\{''GrowoutController'', ''update''\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Core/RouterTest.php
+
+		-
+			message: '#^Parameter \#2 \$handler of method SarrSelectReg\\Core\\Router\:\:post\(\) expects array\{class\-string, string\}, array\{''X'', ''y''\} given\.$#'
+			identifier: argument.type
+			count: 3
+			path: ../Core/RouterTest.php
+
+		-
+			message: '#^Static property SarrSelectReg\\Tests\\TestCase@anonymous/tests/Core/TestRunnerTest\.php\:76\:\:\$broken \(list\<string\>\) does not accept array\<int\<0, max\>\|string, string\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: ../Core/TestRunnerTest.php
+
+		-
+			message: '#^Offset 1 might not exist on array\{\}\|array\{non\-falsy\-string, string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../Pages/AboutPageTest.php
+
+		-
+			message: '#^Parameter \#5 \$query of method SarrSelectReg\\Tests\\Crosses\\ControllerTestCase\:\:send\(\) expects array\<string, mixed\>, array\<int\|string, array\<mixed\>\|string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Pages/AccessibilityTest.php
+
+		-
+			message: '#^Generator expects value type string, string\|null given\.$#'
+			identifier: generator.valueType
+			count: 1
+			path: ../Pages/FormErrorTest.php
+
+		-
+			message: '#^Offset 1 might not exist on array\{\}\|array\{non\-falsy\-string, string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: ../Pages/ThemeContrastTest.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: ../Photos/ImageResizerTest.php
+
+		-
+			message: '#^Parameter \#1 \$width of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Photos/ImageResizerTest.php
+
+		-
+			message: '#^Parameter \#2 \$height of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Photos/ImageResizerTest.php
+
+		-
+			message: '#^Parameter \#1 \$width of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Photos/PhotoControllerTest.php
+
+		-
+			message: '#^Parameter \#2 \$height of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../Photos/PhotoControllerTest.php
+
+		-
+			message: '#^Parameter \#1 \$separator of function explode expects non\-empty\-string, string given\.$#'
+			identifier: argument.type
+			count: 6
+			path: ../Plants/PlantListTest.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''purpurea_montana''\|''purpurea_purpurea''\|''purpurea_rosea''\|''purpurea_venosa''\|''rubra_alabamensis''\|''rubra_jonesii'', array\{''alata'', ''flava'', ''leucophylla'', ''minor'', ''psittacina'', ''purpurea'', ''purpurea_purpurea'', ''purpurea_venosa'', \.\.\.\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: ../Plants/PlantMakeupTest.php
+
+		-
+			message: '#^Offset 1 might not exist on array\{\}\|array\{non\-falsy\-string, non\-empty\-string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: ../Users/TemporaryPasswordTest.php
+
+		-
+			message: '#^Parameter \#1 \$class of static method SarrSelectReg\\Tests\\TestRunner\:\:run\(\) expects class\-string\<SarrSelectReg\\Tests\\TestCase\>, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../run.php
