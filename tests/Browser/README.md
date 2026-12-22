@@ -80,15 +80,15 @@ baseline and the comparison makes the two sites differ; take a new baseline then
 | `support/pages.js` | **The list of pages and roles. A new page needs a line here.** |
 | `support/states.js` | Menus, messages and other states the comparison looks at |
 | `support/widths.js` | The widths. When a breakpoint of `site.css` moves, change it here too |
-| `support/known-problems.js` | Problems the site had when the tests were written |
+| `support/known-problems.js` | Problems of the site that are known and not mended yet; none now |
 | `support/layout-checks.js` | How a broken layout is recognised |
 | `photo-selection.html`, `search-suggestions.html` | Two older pages that test one script each. `npm test` leaves them out: open them by hand from a web server that serves the whole project folder |
 | `site/` | Builds and serves the test sites; `make-records.php` makes the records the tests open by name |
 
 ## Known problems
 
-The tests pass today although the site has a few known layout problems, because
-`support/known-problems.js` lists them. When you mend one, its tests fail with "no longer
+A layout problem that is known and waits to be mended can be listed in
+`support/known-problems.js`, so that the tests still pass. There is none now. When you mend one, its tests fail with "no longer
 there, delete it from support/known-problems.js". Delete the line, and the tests keep it
 mended from then on. Never add a line to get past something your own change broke.
 

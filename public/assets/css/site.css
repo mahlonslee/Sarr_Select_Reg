@@ -681,6 +681,7 @@ textarea {
 
 .facts dd {
     margin: 0;
+    overflow-wrap: break-word; /* a name may be one very long word */
 }
 
 .facts--compact {
@@ -968,6 +969,11 @@ select.input--short {
     padding-right: 0;
 }
 
+/* When no row of the list has a photo, the column is left out. */
+.table:not(:has(.table__thumb .list-thumb)) .table__thumb {
+    display: none;
+}
+
 .list-thumb {
     display: block;
     width: 48px;
@@ -995,8 +1001,14 @@ select.input--short {
     white-space: normal;
 }
 
-/* Retired fields and choices: still listed, but faded. */
+/* What is out of use, such as a retired choice or an ended clone: still listed,
+   in the muted colour, which reads at 4.5 to 1. Its links and buttons keep their
+   own colours, because they still work; only its picture is faded. */
 .is-retired td {
+    color: var(--color-muted);
+}
+
+.is-retired .list-thumb {
     opacity: 0.6;
 }
 
@@ -1534,9 +1546,11 @@ select.input--short {
 }
 
 /* A plant's name in the Plants list: room for a short name on one line, so
-   the parents column does not squeeze it to a word a line (D180). */
+   the parents column does not squeeze it to a word a line (D180). A name that
+   is one very long word breaks, so it cannot make the list wider for everyone. */
 .plant-list__name {
     min-width: 8em;
+    overflow-wrap: anywhere;
 }
 
 /* The Plants list's cells are a little closer side by side than other
@@ -1745,7 +1759,6 @@ select.input--short {
 .makeup-bar {
     display: block;
     width: 100%;
-    max-width: 560px;
     height: 12px;
     border-radius: var(--radius);
     background: var(--color-background);
@@ -2081,6 +2094,31 @@ select.input--short {
     .plant-list .plant-list__stage {
         min-width: 7.5em;
     }
+
+    /* My collection and the suggested corrections: their cells stand closer
+       together, a stage pill may take two lines, and the corrections leave out
+       "Made" where they have a note (.suggestion-list__made), to give the note
+       room; a suggestion's own page has the date. */
+    .collection-list th,
+    .collection-list td,
+    .suggestion-list th,
+    .suggestion-list td {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
+    .collection-list .stage-pill {
+        white-space: normal;
+        border-radius: 0.8em;
+    }
+
+    .suggestion-list .suggestion-list__made {
+        display: none;
+    }
+
+    .suggestion-list .suggestion-list__note {
+        min-width: 10em;
+    }
 }
 
 /* Phones, and small windows. */
@@ -2096,6 +2134,13 @@ select.input--short {
 
     .site-header__brand {
         font-size: 1.1rem;
+    }
+
+    /* The name takes the room beside "Menu", and a second line when it needs
+       one, so "Menu" never falls to a row of its own. */
+    .js .site-header__brand {
+        flex: 1;
+        min-width: 0;
     }
 
     .js .site-header__inner .site-header__menu-button {
@@ -2144,7 +2189,7 @@ select.input--short {
     }
 
     .facts {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr); /* no wider than the card, whatever is in it */
         gap: 2px;
     }
 
@@ -2336,6 +2381,11 @@ select.input--short {
         width: auto;
     }
 
+    /* No plant of the page has a photo: the text takes the whole width. */
+    .plant-list:not(:has(.table__thumb .list-thumb)) tr {
+        display: block;
+    }
+
     /* The ID names the block. */
     .plant-list td:nth-child(2) {
         font-weight: 600;
@@ -2408,6 +2458,7 @@ select.input--short {
 
     .list-blocks td {
         flex: 1 0 100%;
+        overflow-wrap: anywhere;
         padding: 0;
         border-bottom: 0;
     }
@@ -2451,15 +2502,20 @@ select.input--short {
         color: var(--color-muted);
     }
 
+    /* A block has room for the date a tablet's table leaves out. */
+    .suggestion-list .suggestion-list__made {
+        display: block;
+    }
+
     .list-blocks .list-blocks__empty,
     .list-blocks .list-blocks__lesser {
         display: none;
     }
 
-    /* With a photo: a grid, the photo in the first column, every other cell
+    /* With a photo in any of its rows: a grid, the photo in the first column, every other cell
        across the rest, and the numbers side by side in the two middle
        columns, which take only the room the numbers need. */
-    .list-blocks--thumb tbody tr {
+    .list-blocks--thumb:has(.table__thumb .list-thumb) tbody tr {
         display: grid;
         grid-template-columns: 48px auto auto minmax(0, 1fr);
         gap: 2px 12px;
@@ -2541,6 +2597,18 @@ select.input--short {
 
     .card {
         padding: 16px;
+    }
+
+    /* The header keeps in line with the page's edge, and the site's name fits
+       one line beside "Menu" on a 360 px phone. */
+    .site-header__inner,
+    .main-nav {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .site-header__brand {
+        font-size: 1rem;
     }
 
     /* A plant's header card: the photo above the text, the Edit button last. */

@@ -80,7 +80,7 @@ final class CrossListBlocksTest extends ControllerTestCase
             '.list-blocks tbody tr {',
             '.list-blocks td[data-label]::before {',
             '.list-blocks .list-blocks__empty,',
-            '.list-blocks--thumb tbody tr {',
+            '.list-blocks--thumb:has(.table__thumb .list-thumb) tbody tr {',
             '.list-blocks--thumb td.table__thumb {',
         ] as $rule) {
             $this->assertTrue(str_contains($phone, $rule), $rule);

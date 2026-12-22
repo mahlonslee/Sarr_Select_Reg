@@ -27,7 +27,7 @@ use SarrSelectReg\Core\Text;
             // .list-blocks: on a phone each plant is a block (R2-8, D188). "My record", what a member
             // opens this page for, is the block's main link, on its first line beside the plant's ID.
             ?>
-            <table class="table list-blocks list-blocks--thumb">
+            <table class="table list-blocks list-blocks--thumb collection-list">
                 <thead>
                     <tr><th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th><th scope="col">Plant</th><th scope="col">Name</th><th scope="col">Stage</th><th scope="col">Status</th><th scope="col">Acquired</th><th scope="col">Clones listed</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
                 </thead>

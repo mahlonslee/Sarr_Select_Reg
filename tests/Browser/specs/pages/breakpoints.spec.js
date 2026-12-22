@@ -24,7 +24,7 @@ test.describe('the header', () => {
 
     test('is one row with a Menu button up to 700px', async ({ page }) => {
         const found = [];
-        for (const width of [375, 390, 412, 500, 700]) { // at 320px the site's name itself takes two lines
+        for (const width of [320, 360, 375, 390, 412, 500, 700]) {
             await at(page, width);
             await open(page, '/');
             await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
@@ -34,6 +34,9 @@ test.describe('the header', () => {
             const button = await page.getByRole('button', { name: 'Menu' }).boundingBox();
             if (button.y >= name.y + name.height) {
                 found.push(`${width}px: the Menu button is on a row of its own`);
+            }
+            if (width >= 360 && name.height > 40) { // at 320px the site's name takes two lines, beside the button
+                found.push(`${width}px: the site's name beside the Menu button takes two lines`);
             }
         }
         expect(sortFindings('/', found, /Menu button/)).toEqual({ fresh: [], mended: [] });
@@ -94,12 +97,30 @@ test.describe('the header', () => {
     });
 });
 
+test.describe('the Admin pages\' menu', () => {
+    test.use({ storageState: signInOf('admin') });
+
+    test('shows the page the Admin is on, on a phone too', async ({ page }) => {
+        await at(page, 375);
+        for (const path of ['/admin', '/admin/variety-matches', '/admin/settings']) {
+            await open(page, path);
+            const bar = await page.locator('.sub-nav').boundingBox();
+            const link = await page.locator('.sub-nav__link.is-current').boundingBox();
+            expect(link.x, path).toBeGreaterThanOrEqual(bar.x - 1);
+            expect(link.x + link.width, path).toBeLessThanOrEqual(bar.x + bar.width + 1);
+            expect(await page.evaluate(() => window.scrollY), path).toBe(0);
+        }
+    });
+});
+
 /** Lists that become one block a row up to 767px, and are tables from 768px. */
 const LISTS = [
     { path: '/plants', role: 'visitor', table: '.plant-list', sortBox: true },
     { path: '/crosses', role: 'visitor', table: '.cross-list', sortBox: true },
     { path: '/growers', role: 'visitor', table: '.list-blocks', sortBox: true },
     { path: '/my/collection', role: 'growerA', table: '.list-blocks', sortBox: false },
+    { path: '/my/suggestions', role: 'growerA', table: '.suggestion-list', sortBox: false },
+    { path: '/reviews', role: 'moderator', table: '.list-blocks', sortBox: false },
     { path: '/crosses/{cross}', role: 'visitor', table: '.list-blocks', sortBox: false },
     { path: '/seed-crosses/{seedCross}', role: 'visitor', table: '.list-blocks', sortBox: false },
     { path: '/growouts/{growout}', role: 'visitor', table: '.list-blocks', sortBox: false },
@@ -134,6 +155,8 @@ for (const { path, role, table, sortBox } of LISTS) {
 /** Pages whose tables fit their box at every width, so nobody has to scroll sideways to read them. */
 const TABLES_THAT_FIT = [
     ...LISTS,
+    { path: '/my/collection', role: 'growerB' },
+    { path: '/my/suggestions', role: 'growerB' },
     { path: '/', role: 'visitor' },
     { path: '/plants/{plant}', role: 'admin' },
     { path: '/plants?q=Donaudampf', role: 'visitor' },
@@ -141,7 +164,7 @@ const TABLES_THAT_FIT = [
 ];
 
 for (const { path, role } of TABLES_THAT_FIT) {
-    test.describe(`the tables on ${path}`, () => {
+    test.describe(`the tables on ${path} as ${role}`, () => {
         test.use({ storageState: signInOf(role) });
 
         test('never scroll sideways', async ({ page }) => {
@@ -171,6 +194,35 @@ test('the Plants and Crosses lists leave out their lesser columns from 701 to 98
                 await expect(column, `"${heading}" on ${path} at ${width}px`).toBeVisible({ visible: isShown });
             }
         }
+    }
+});
+
+test('a list leaves out its photo column when no row has a photo', async ({ page }) => {
+    for (const [path, table] of [['/plants', '.plant-list'], ['/crosses', '.cross-list']]) {
+        await open(page, path);
+        const list = page.locator(table);
+        const photoCell = list.locator('td.table__thumb').first();
+        const title = list.locator('tbody a').first();
+        await at(page, 1280);
+        await expect(photoCell).toBeVisible();
+        await list.evaluate((element) => element.querySelectorAll('.table__thumb .list-thumb').forEach((photo) => photo.remove()));
+        await expect(photoCell).toBeHidden();
+        await expect(list.locator('th.table__thumb')).toBeHidden();
+        await at(page, 375);
+        const left = (await list.boundingBox()).x;
+        expect(Math.round((await title.boundingBox()).x - left), `the title's distance from the edge on ${path}`).toBe(0);
+    }
+});
+
+test('the makeup bar is as wide as its card', async ({ page }) => {
+    await open(page, '/plants/{plant}');
+    // Alone in its row, as on a plant with no traits recorded.
+    await page.locator('.card-pair > .card:not(:has(.makeup-bar))').evaluateAll((cards) => cards.forEach((card) => card.remove()));
+    for (const width of [375, 1280]) {
+        await at(page, width);
+        const bar = await page.locator('.makeup-bar').boundingBox();
+        const line = await page.locator('.makeup-line').boundingBox();
+        expect(Math.round(bar.width), `at ${width}px`).toBe(Math.round(line.width));
     }
 });
 

@@ -24,6 +24,19 @@ The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's 
   Cross and Growout pages. "Grower copy" reads "Collection record" in the change log and Admin >
   Custom fields. Texts on the upload, Settings, Admin and change log pages.
 - The documents and comments that no longer matched the code are corrected.
+## 2026-12-22 — Layout problems on phones and tablets
+
+What the browser tests had listed as known problems is mended (D226), and their list is empty.
+
+- A plant's name that is one very long word breaks instead of making its page and the Plants list too wide.
+- Ended clones, retired choices and plants no longer held are in the muted colour, not faded, so they can be read.
+- My collection fits a tablet held upright. Suggestions and Reviews are blocks on a phone, and on a
+  tablet a suggestion's note has room.
+- On a phone "Menu" stays beside the site's name, and the Admin menu shows the page you are on.
+- The makeup bar is as wide as its card, and a list with no photos has no empty photo column.
+
+Tests in `tests/Browser/specs/pages/breakpoints.spec.js`. No migration.
+
 ## 2026-12-22 — The style sheet put in order
 
 `site.css` looks the same and is easier to work in (D225): what several pages use, one page's own

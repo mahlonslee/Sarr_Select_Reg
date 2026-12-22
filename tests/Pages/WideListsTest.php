@@ -31,7 +31,7 @@ final class WideListsTest extends TestCase
     {
         $this->assertTrue((bool) preg_match(
             '/@media \(min-width: 701px\) and \(max-width: 980px\) \{\s*\.plant-list \.table__lesser,\s*\.cross-list \.list-blocks__lesser \{\s*display: none;\s*\}\s*'
-            . '\.plant-list \.plant-list__stage \{\s*min-width: 7\.5em;\s*\}\s*\}/',
+            . '\.plant-list \.plant-list__stage \{\s*min-width: 7\.5em;\s*\}/',
             self::css()
         ));
     }

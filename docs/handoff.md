@@ -43,7 +43,7 @@ number or a date instead of reading them whole.
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206, D208 and D210.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D225 and D226.
 - **Whether a merge should move holders' collection records** to the kept plant. D64 says no, and the
   merge form now says so; a finished change that moves them is `plans/holiday/fixes/optional-merge-moves.patch`
   in the project's shared folder.
