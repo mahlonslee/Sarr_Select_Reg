@@ -44,9 +44,9 @@ $hasError = array_intersect_key($errors, $labels + ['name' => true]) !== [];
                 clone name. Each part is printed exactly as you type it. Everything can be added or changed later.
             </p>
             <p>
-                Do not type quotation marks: the site puts the clone name in single marks at Cultivar and double marks
-                at Registered Cultivar, and leaves them off below. From Cultivar upward a plant needs its clone name,
-                and a full name typed below must hold it.
+                Do not type quotation marks: the site puts the clone name in single marks from Cultivar upward, and
+                leaves them off below. From Cultivar upward a plant needs its clone name, and a full name typed below
+                must hold it.
             </p>
             <p>
                 For the species or hybrid and the variety, other spellings already on record are suggested as you

@@ -59,6 +59,12 @@ $count = static fn (int $number, string $one, string $many): string => $number .
             exemplary, popular, in demand and present in many collections, with strong documentation.
             ICPS Registered Cultivars are labelled as such and are included here.</li>
     </ol>
+    <p>
+        From Cultivar upward the clone name is written in single quotation marks, as in 'Royal Ruby'. A plant
+        registered on this site has the label <span class="registration-label">Registered here</span>, and one
+        registered with the International Carnivorous Plant Society also has the label
+        <span class="registration-label">ICPS</span>.
+    </p>
 </section>
 
 <section class="card">

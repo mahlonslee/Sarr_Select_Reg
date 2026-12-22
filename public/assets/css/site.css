@@ -898,8 +898,8 @@ p:last-child { margin-bottom: 0; }
     color: var(--color-error);
 }
 
-/* The ICPS designation, shown directly after the stage pill (not a stage, so not a pill colour). */
-.icps-label {
+/* Where a cultivar is registered, directly after the stage pill: "Registered here", "ICPS" (not stages, so not pill colours). */
+.registration-label {
     display: inline-block;
     padding: 1px 8px;
     border: 1px solid currentColor;

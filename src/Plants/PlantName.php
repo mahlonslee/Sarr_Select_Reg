@@ -22,11 +22,11 @@ use SarrSelectReg\Crosses\ParentName;
  * - no name at all when nothing is typed and none of those three is filled.
  *
  * The name stored and shown is the plain name with quotation marks around the
- * clone name by the plant's stage (D166, forStage()): none below Cultivar,
- * single marks at Cultivar, double marks at Registered Cultivar. Typed marks
- * are never kept (Core\NameMarks), so the plain name is always the stored one
- * with its marks taken out (plain()), and name_key is worked out from it
- * (key()), the same at every stage.
+ * clone name by the plant's stage (D166, D207, forStage()): none below
+ * Cultivar, single marks from Cultivar upward. Typed marks are never kept
+ * (Core\NameMarks), so the plain name is always the stored one with its marks
+ * taken out (plain()), and name_key is worked out from it (key()), the same at
+ * every stage.
  *
  * The breeder code is never part of the name. It is shown beside it and the
  * search finds it.
@@ -90,7 +90,7 @@ final class PlantName
 
     /**
      * The compared form of a name (name_key): the plain name's
-     * ParentName::key(), so 'Flava "Pastel"' and 'Flava Pastel' are one name
+     * ParentName::key(), so "Flava 'Pastel'" and 'Flava Pastel' are one name
      * at every stage. Null for no name.
      */
     public static function key(?string $name): ?string
@@ -99,10 +99,10 @@ final class PlantName
     }
 
     /**
-     * The name to store and show at this stage (D166): the plain name, with
-     * the clone name in single quotation marks at Cultivar and double ones at
-     * Registered Cultivar. Below Cultivar, and when the clone name cannot be
-     * placed (cloneRun()), it is the plain name as it is.
+     * The name to store and show at this stage (D166, D207): the plain name,
+     * with the clone name in single quotation marks from Cultivar upward.
+     * Below Cultivar, and when the clone name cannot be placed (cloneRun()),
+     * it is the plain name as it is.
      *
      * @param bool $madeFromParts true when the name was made from the parts, so the clone name is its end
      */
@@ -116,9 +116,8 @@ final class PlantName
             return $plain;
         }
         [$start, $length] = $run;
-        $mark = $stage === Stage::RegisteredCultivar ? '"' : "'";
 
-        return substr($plain, 0, $start) . $mark . substr($plain, $start, $length) . $mark . substr($plain, $start + $length);
+        return substr($plain, 0, $start) . "'" . substr($plain, $start, $length) . "'" . substr($plain, $start + $length);
     }
 
     /**

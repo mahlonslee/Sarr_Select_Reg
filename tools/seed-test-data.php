@@ -888,7 +888,7 @@ function largePlants(\SarrSelectReg\Core\Database $db, array $users, array $grow
             $roll = mt_rand(1, 100);
             $level = $i < POPULAR_PLANT_COUNT ? 3 : ($roll <= 70 ? 0 : ($roll <= 85 ? 1 : ($roll <= 93 ? 2 : ($roll <= 97 ? 3 : 4))));
             // From Cultivar upward a plant needs a clone name its name holds, shown in
-            // quotation marks by stage (D166): "Load 'Cultivar 7'", "Load \"Cultivar 7\"".
+            // single quotation marks (D166, D207): "Load 'Cultivar 7'".
             $cloneName = $level >= 3 ? "Cultivar $i" : null;
             $plain = $level >= 3 ? "Load Cultivar $i" : (chance(35) ? 'Seedling ' . pick(['red', 'green', 'tall', 'veined', 'dark']) . " $i" : null);
             $row = [

@@ -8,15 +8,16 @@ use SarrSelectReg\Core\Csrf;
 use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ValidationException;
+use SarrSelectReg\Integrity\PlantNameCheck;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantInput;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
 
 /**
- * Quotation marks in plant names follow the stage (D166; NAME_MARKS_PLAN.md
- * sections 1 to 3): none below Cultivar, single marks around the clone name at
- * Cultivar, double at Registered Cultivar, rewritten with every stage change;
+ * Quotation marks in plant names follow the stage (D166, D207; NAME_MARKS_PLAN.md
+ * sections 1 to 3): none below Cultivar, single marks around the clone name
+ * from Cultivar upward, rewritten with every stage change;
  * from Cultivar upward a plant needs a clone name its name holds; typed marks
  * are taken out on saving; names are compared and searched without marks.
  */
@@ -33,7 +34,7 @@ final class NameMarksStageTest extends ControllerTestCase
 
         $this->assertSame('Sarracenia flava Kimber Red Ruffles', $this->place($plant, Stage::Select)->name);
         $this->assertSame("Sarracenia flava 'Kimber Red Ruffles'", $this->place($plant, Stage::Cultivar)->name);
-        $this->assertSame('Sarracenia flava "Kimber Red Ruffles"', $this->place($plant, Stage::RegisteredCultivar)->name);
+        $this->assertSame("Sarracenia flava 'Kimber Red Ruffles'", $this->place($plant, Stage::RegisteredCultivar)->name, 'Single marks there too (D207).');
         $moved = $this->place($plant, Stage::Select);
         $this->assertSame('Sarracenia flava Kimber Red Ruffles', $moved->name);
         $this->assertSame('sarracenia flava kimber red ruffles', $this->db->fetchValue('SELECT name_key FROM plants WHERE id = ?', [$plant->id]), 'The key never holds marks.');
@@ -58,13 +59,13 @@ final class NameMarksStageTest extends ControllerTestCase
         $this->assertSame("Sarracenia flava 'Kimber Red Ruffles'", $this->reread($plant)->name);
     }
 
-    public function testTheIcpsDesignationGivesDoubleMarksAndClearingItTakesThemOff(): void
+    public function testTheIcpsDesignationMarksTheNameAndClearingItTakesTheMarksOff(): void
     {
         $plant = $this->place($this->pick(self::MADE), Stage::Select);
         $icps = $this->app()->icpsService();
 
         $set = $icps->set($this->admin, $plant->id, "  'Kimber Red Ruffles'  ", 'Registered 2026.');
-        $this->assertSame('Sarracenia flava "Kimber Red Ruffles"', $set->name);
+        $this->assertSame("Sarracenia flava 'Kimber Red Ruffles'", $set->name);
         $this->assertSame('Kimber Red Ruffles', $set->icpsName, 'Typed marks are taken out of the registered name.');
 
         $cleared = $icps->clear($this->admin, $plant->id, Stage::Select->value, 'Entered by mistake.');
@@ -87,6 +88,21 @@ final class NameMarksStageTest extends ControllerTestCase
         $this->assertSame("Flava var. ornata 'Big Red'", $this->reread($plant)->name);
         // The edit form shows the typed name without the site's marks, so saving it unchanged changes nothing.
         $this->assertSame('Flava var. ornata Big Red', PlantInput::toFormInput($this->reread($plant))['name']);
+    }
+
+    public function testANameStoredWithDoubleMarksIsListedAndPutRightByAnUnchangedSave(): void
+    {
+        // As a Registered Cultivar was stored before D207.
+        $plant = $this->place($this->pick(self::MADE), Stage::RegisteredCultivar);
+        $this->db->run('UPDATE plants SET name = ? WHERE id = ?', ['Sarracenia flava "Kimber Red Ruffles"', $plant->id]);
+        $listed = fn (): array => PlantNameCheck::finding($this->db->fetchAll('SELECT ' . PlantNameCheck::COLUMNS . ' FROM plants'))->problems;
+        $this->assertSame(1, count($listed()));
+
+        $old = $this->reread($plant);
+        $this->app()->plantService()->update($this->admin, $plant->id, PlantInput::toFormInput($old) + ['reason' => 'Single marks (D207).'], []);
+
+        $this->assertSame("Sarracenia flava 'Kimber Red Ruffles'", $this->reread($plant)->name);
+        $this->assertSame([], $listed());
     }
 
     // ---- The clone name from Cultivar upward
@@ -175,7 +191,7 @@ final class NameMarksStageTest extends ControllerTestCase
     {
         $page = $this->send('GET', '/plants/new', $this->grower)->body();
 
-        $this->assertTrue(str_contains($page, 'Do not type quotation marks: the site puts the clone name in single marks at Cultivar'));
+        $this->assertTrue(str_contains($page, 'Do not type quotation marks: the site puts the clone name in single marks from Cultivar upward'));
     }
 
     // ---- Helpers

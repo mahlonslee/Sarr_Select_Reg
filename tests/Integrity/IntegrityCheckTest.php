@@ -186,7 +186,7 @@ final class IntegrityCheckTest extends ControllerTestCase
             'SARR-000001 (Individual Plant Record): the name is stored as “Big "Red"”; for its stage it should be “Big Red”',
             'SARR-000002: name_key is “little "red"”; it should be “little red”',
             'SARR-000002 (Cultivar) is shown without quotation marks: its clone name is empty; fill "Clone name" with the words of the name that are the clone\'s own',
-        ], $this->check()['Plant names and name keys by stage (Plants\PlantName, D166)']);
+        ], $this->check()['Plant names and name keys by stage (Plants\PlantName, D166, D207)']);
     }
 
     public function testAPhotoOfAMissingRecordOrAnUnknownKindIsFound(): void

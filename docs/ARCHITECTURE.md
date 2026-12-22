@@ -248,8 +248,8 @@ to the trait of its area, rather than creating services inside controllers.
 - **A plant's name in parts** (D159). `plants.name` is the full name, the one text every
   page, list and search reads; `Plants\PlantName` (no database) is the only place it is
   worked out: the typed name, or `Sarracenia` and the filled parts, both plain; then
-  `PlantName::forStage()` puts the clone name in single quotation marks at Cultivar and double
-  at Registered Cultivar (D166): in a made name the clone name is the end, in a typed one it
+  `PlantName::forStage()` puts the clone name in single quotation marks from Cultivar upward
+  (D166, D207): in a made name the clone name is the end, in a typed one it
   must be there once as whole words (`cloneRun()`), else the name is shown as typed. Marks
   typed anywhere are taken out by `Core\NameMarks::strip()` (one rule for the forms, the
   search and the import: `SheetRowMapper` strips the sheet's names, the import ledger keeps
@@ -447,8 +447,9 @@ to the trait of its area, rather than creating services inside controllers.
   `canSuggestIcps()` (a Moderator); that an ICPS plant stays a Registered Cultivar is in
   `StageRules::allows()` and in a CHECK on `plants`. A Moderator's suggestion is a request of
   kind `icps` (`Stages\RequestKind`), made by `Stages\IcpsSuggestionService` and withdrawn,
-  decided and closed like any request. The stage pill with the "ICPS" label after it is one
-  partial, `templates/partials/stage-pill.php`.
+  decided and closed like any request. The stage pill with the "Registered here" badge
+  (at Registered Cultivar, D207) and the "ICPS" label after it is one partial,
+  `templates/partials/stage-pill.php`.
 - **The name rule from Cultivar upward** (a name, used once, D105) is `Plants\CultivarNameRule`,
   and nowhere else. It is asked when a request is made and approved, when a plant is placed
   by hand, and when one is renamed (D117). A suggestion to give a plant the ICPS designation asks it too

@@ -157,8 +157,8 @@ final class PlantStageService
 
     /**
      * Give the plant its new stage, and the name that stage gives it
-     * (PlantName::forStage(), D166): the clone name in single quotation marks
-     * at Cultivar, double at Registered Cultivar, none below. Runs inside the
+     * (PlantName::forStage(), D166, D207): the clone name in single quotation
+     * marks from Cultivar upward, none below. Runs inside the
      * caller's transaction, so stage and name never disagree. The name is not
      * logged as a change of its own: nobody changed it, the stage line says why.
      */

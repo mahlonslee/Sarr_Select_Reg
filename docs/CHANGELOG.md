@@ -44,6 +44,15 @@ older, good backups were then deleted. Verifying now also asks for the two files
 photo in the database (`BackupVerifier`, `SnapshotDatabase::photoFileNames()`). Photos are
 copied before and after the database, so one added or taken down meanwhile does no harm.
 Tests: `BackupServiceTest`. No migration.
+## 2026-12-22 — Single quotation marks for every cultivar, and "Registered here" (D207)
+
+- A clone name is in single quotation marks at Cultivar and at Registered Cultivar.
+- A Registered Cultivar has the badge "Registered here" after its stage; "ICPS" stays its own.
+- About explains the marks and the two labels.
+
+No migration. The names of plants already at Registered Cultivar keep their double marks until
+each is saved once on its Edit page; `tools/check-integrity.php` lists them.
+
 ## 2026-12-22 — Classification filters and warnings (D205)
 
 - A hybrid class that contradicts the species shares is saved with a warning, never changed.
