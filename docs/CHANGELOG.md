@@ -23,6 +23,14 @@ stored has changed and there is no migration.
 New tests in `tests/Permissions/`: every route in `config/routes.php` is tried as every kind of
 person against a table of who may use it, and every page is searched for text its viewer may not
 read. A new route must be given a line in the table. No change to the site and no migration.
+## 2026-12-22 — The remaining sign-in security items (D204)
+
+Wrong current passwords on My account count with the failed sign-ins for that email (five in 15
+minutes). Per-visitor limits count an IPv6 visitor by the first 64 bits of the address
+(`Request::visitorKey()`). `config/config.local.example.php` holds a public host's values, and
+a copy does not start until its secret is filled in. Tests: `AccountServiceTest`,
+`CurrentPasswordLimitTest`, `ClientConnectionTest`, `VisitorLimitTest`, `DevelopmentToolsTest`.
+No migration.
 
 ## 2026-12-14 — Security choices before launch (D202)
 

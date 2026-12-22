@@ -70,10 +70,11 @@ docker run --rm -v "$PWD":/app -w /app php:8.4-cli php tools/test-env.php beside
 docker run --rm -it --network host -v "$PWD":/app -w /app php:8.4-cli php tools/test-env.php serve
 ```
 
-A fresh clone needs `config/config.local.php` first (copy `config.local.example.php` and give it
-a `security.secret`), and `tools/seed-test-data.php` fills the test copy when run with
-`-e SARRREG_TEST_SITE=1` after `docker run`. If Docker is installed but not running, start it
-first with `sudo dockerd &`. `--network host`
+A fresh clone needs `config/config.local.php` first (copy `config.local.example.php`, give it
+a `security.secret`, and set `app.environment` to `'development'` and `app.debug` to `true`: the
+example is written for a public host, D204), and `tools/seed-test-data.php` fills the test copy
+when run with `-e SARRREG_TEST_SITE=1` after `docker run`. If Docker is installed but not
+running, start it first with `sudo dockerd &`. `--network host`
 lets a browser in the workspace open http://localhost:8081/, which "serve" listens on. That
 image has no `gd`, so the photo tests (about 36) fail there and photos cannot be uploaded; the
 GitHub run has `gd`. Nothing here is needed on the PC.

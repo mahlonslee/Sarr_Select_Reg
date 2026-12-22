@@ -182,6 +182,12 @@ final class Request
         return $this->clientIp;
     }
 
+    /** What the visitor is counted under in per-visitor limits (Core\RateLimiter); see ClientConnection::visitorKey(). */
+    public function visitorKey(): string
+    {
+        return ClientConnection::visitorKey($this->clientIp);
+    }
+
     /**
      * A "come back here afterwards" path from the address (?next=/account),
      * accepted only if it is a path inside this site. Anything else, such as

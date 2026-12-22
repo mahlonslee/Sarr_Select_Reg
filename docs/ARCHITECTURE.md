@@ -958,6 +958,9 @@ headers are ignored, so a visitor cannot fake an address or a secure connection.
 
 - The address goes into the `Request` (`clientIp()`); the rate limiter (sign-in,
   registration) and the photo-view counter read it there and only ever keep a keyed hash.
+- A per-visitor limit counts under `Request::visitorKey()`, not `clientIp()`: an IPv4 address
+  as it is, an IPv6 address by its first 64 bits (D204). The photo-view counter keeps the
+  whole address (D138).
 - `isSecure()` sets the session cookie's Secure flag (`App::session()`) and adds
   `Strict-Transport-Security` (`Response::send()`).
 - `App::run()` refuses to serve any page while `App::requestSettingProblems()` finds a problem

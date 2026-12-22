@@ -62,7 +62,7 @@ final class AccountController extends Controller
             $user = $this->app->accountService()->signIn(
                 $request->post('email'),
                 $request->post('password'),
-                $request->clientIp()
+                $request->visitorKey()
             );
         } catch (ValidationException $error) {
             return $this->showSignIn($request, $error->errors(), $request->post('email'));
@@ -114,7 +114,7 @@ final class AccountController extends Controller
                 $old['email'],
                 $request->post('password'),
                 $request->post('password_confirm'),
-                $request->clientIp()
+                $request->visitorKey()
             );
         } catch (ValidationException $error) {
             return $this->showRegister($error->errors(), $old);
