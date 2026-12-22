@@ -6,6 +6,7 @@ namespace SarrSelectReg\Core\Wiring;
 
 use SarrSelectReg\Collections\GrowerCopyCloneService;
 use SarrSelectReg\Collections\GrowerCopyDetails;
+use SarrSelectReg\Collections\GrowerCopyMerger;
 use SarrSelectReg\Collections\GrowerCopyReader;
 use SarrSelectReg\Collections\GrowerCopyRepository;
 use SarrSelectReg\Collections\GrowerCopyService;
@@ -57,6 +58,19 @@ trait CollectionWiring
     public function growerCopyReader(): GrowerCopyReader
     {
         return new GrowerCopyReader($this->growerCopyRepository(), $this->laterReceiptRepository(), $this->users());
+    }
+
+    /** What a merge of two plants does with their collection records (D211). */
+    public function growerCopyMerger(): GrowerCopyMerger
+    {
+        return new GrowerCopyMerger(
+            $this->growerCopyRepository(),
+            $this->laterReceiptRepository(),
+            $this->reportRepository(),
+            $this->photoRepository(),
+            $this->fieldValueService(),
+            $this->changeLog()
+        );
     }
 
     /** The checks of a copy's form values, shared by the copy and its later receipts. */

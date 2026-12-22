@@ -79,6 +79,12 @@ final class LaterReceiptRepository
         $this->db->updateById('copy_receipts', $id, $changes + ['updated_at' => Clock::now()]);
     }
 
+    /** Move every later receipt of one collection record to another (GrowerCopyMerger). */
+    public function moveToCopy(int $fromCopyId, int $toCopyId): void
+    {
+        $this->db->run('UPDATE copy_receipts SET grower_copy_id = ? WHERE grower_copy_id = ?', [$toCopyId, $fromCopyId]);
+    }
+
     public function delete(int $id): void
     {
         $this->db->run('DELETE FROM copy_receipts WHERE id = ?', [$id]);

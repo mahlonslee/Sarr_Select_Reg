@@ -3,6 +3,12 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — A merge keeps the holders' records (D211)
+
+Merging two plants moves the collection records, with their notes, grow reports, photos and clones,
+and the votes of interest to the plant that is kept (`Collections\GrowerCopyMerger`). A member who
+held both has one record with everything from both. Tests: `GrowerCopyMergerTest`. No migration.
+
 ## 2026-12-22 — Other names (D227 to D229)
 
 Design 1 of D209. **Migrations `0054` and `0055`.** No record changes.
@@ -53,8 +59,7 @@ The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's 
   password limit is told in characters.
 - **Requests.** The site's own notes no longer store a name (`0053` cleans the old ones). The page
   that asks for a stage says when another Cultivar has the plant's name.
-- **Collections.** A holding cannot end before a later receipt arrived. The merge form says that
-  holders' collection records do not move to the kept plant.
+- **Collections.** A holding cannot end before a later receipt arrived.
 - **What may be known.** A private note's addresses answer "not found" to whoever may not read it.
   A removed plant is not named on the pages that ask about it.
 - **Photos.** More than ten photos sent without JavaScript are refused with a message

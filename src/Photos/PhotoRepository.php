@@ -167,6 +167,15 @@ final class PhotoRepository
         $this->db->updateById('photos', $id, $changes + ['updated_at' => Clock::now()]);
     }
 
+    /** Move every photo of one grower copy to another, those taken down too (Collections\GrowerCopyMerger). */
+    public function moveToCopy(int $fromCopyId, int $toCopyId): void
+    {
+        $this->db->run(
+            'UPDATE photos SET entity_id = ? WHERE entity_type = ? AND entity_id = ?',
+            [$toCopyId, PhotoSubject::GrowerCopy->value, $fromCopyId]
+        );
+    }
+
     /** Mark a photo as taken down. The row stays (D50); PhotoStorage deletes the files. */
     public function markRemoved(int $id, int $userId): void
     {

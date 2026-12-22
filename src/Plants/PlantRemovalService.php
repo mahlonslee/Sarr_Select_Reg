@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Plants;
 
 use SarrSelectReg\Audit\ChangeLog;
+use SarrSelectReg\Collections\GrowerCopyMerger;
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\HttpException;
 use SarrSelectReg\Core\RecordCode;
@@ -13,6 +14,7 @@ use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Crosses\DirectionalCrossRepository;
 use SarrSelectReg\Crosses\GrowoutRepository;
 use SarrSelectReg\Crosses\ParentName;
+use SarrSelectReg\Stages\PlantVoteRepository;
 use SarrSelectReg\Stages\RequestCloser;
 use SarrSelectReg\Users\User;
 
@@ -28,11 +30,14 @@ use SarrSelectReg\Users\User;
  *   from Cultivar upward each name is used once (CultivarNameRule, D105).
  * - Merging is for two records of the same plant. The record merged away is
  *   removed and its address forwards to the record that is kept. Parent links
- *   that pointed at it are moved to the kept record, which also takes over its
- *   name and other names as earlier names, so a search for them still finds the
- *   plant (D229). Its other details (the parts of its name, stage history,
- *   custom fields) stay with it and are not copied, so check the kept record first. A merge cannot be undone with Restore, because
- *   the links have moved.
+ *   that pointed at it are moved to the kept record, and so are its
+ *   collection records with their notes, reports and photos, and its votes of
+ *   interest (D211; Collections\GrowerCopyMerger). The kept record also takes
+ *   over its name and other names as earlier names, so a search for them still
+ *   finds the plant (D229). Its other details (the parts of its name, stage
+ *   history, custom fields) stay with it and are not copied, so check the kept
+ *   record first (D30). A merge cannot be undone with Restore, because all of
+ *   these have moved.
  * - Two plants cannot be merged when one is recorded as an ancestor of the
  *   other.
  * - Removing or merging a record closes its open request for a higher stage,
@@ -56,6 +61,8 @@ final class PlantRemovalService
         private readonly PlantOtherNameService $otherNames,
         private readonly RequestCloser $requestCloser,
         private readonly CultivarNameRule $nameRule,
+        private readonly GrowerCopyMerger $copyMerger,
+        private readonly PlantVoteRepository $votes,
         private readonly ChangeLog $changeLog
     ) {
     }
@@ -136,6 +143,9 @@ final class PlantRemovalService
 
             $this->moveParentLinks($actor, $plant, $kept);
             $this->otherNames->takeOver($actor, $plant, $kept);
+            $this->copyMerger->moveAll($actor, $plant, $kept, $reason);
+            $this->votes->moveToPlant($plant->id, $kept->id, $kept->createdBy);
+            $this->unpinMainPhoto($actor, $plant);
             $this->plants->markRemoved($plant->id, $actor->id, $reason, $kept->id);
             $this->changeLog->record($actor->id, 'merge', self::ENTITY, $plant->id, 'merged_into', null, $kept->code(), $reason);
             $this->changeLog->record($actor->id, 'merge', self::ENTITY, $kept->id, 'merged_from', null, $plant->code(), $reason);
@@ -243,6 +253,15 @@ final class PlantRemovalService
             ]);
             $this->plants->update($child->id, $changes, $actor->id);
             $this->logMoves($actor, self::ENTITY, $child->id, $changes, $from, $to);
+        }
+    }
+
+    /** Its photos are the kept plant's now, so the merged record cannot keep one pinned. The kept plant's own pin stays. */
+    private function unpinMainPhoto(User $actor, Plant $plant): void
+    {
+        if ($plant->mainPhotoId !== null) {
+            $this->plants->update($plant->id, ['main_photo_id' => null], $actor->id);
+            $this->changeLog->record($actor->id, 'edit', self::ENTITY, $plant->id, 'main_photo_id', (string) $plant->mainPhotoId, null, 'records merged');
         }
     }
 

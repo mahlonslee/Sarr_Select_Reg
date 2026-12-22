@@ -322,18 +322,6 @@ final class GrowerCopyServiceTest extends ControllerTestCase
         $this->assertSame(1, $this->reader->holdersOf($this->plant)['count']);
     }
 
-    public function testAMergeLeavesTheCopiesWithTheMergedRecord(): void
-    {
-        $kept = $this->app()->plantService()->createDirect($this->grower, ['no_cross' => true, 'name' => 'Old clone again'], []);
-        $copy = $this->copies->add($this->otherGrower, $this->plant->id);
-
-        $this->app()->plantRemovalService()->merge($this->moderator, $this->plant->id, $kept->code(), 'Same plant, entered twice');
-
-        $this->assertSame($this->plant->id, $this->find($copy)->plantId, 'Not moved to the kept record.');
-        $this->assertSame(0, $this->reader->holdersOf($kept)['count']);
-        $this->assertSame([], $this->app()->growerCopyRepository()->forUser($this->otherGrower->id, 50, 0));
-    }
-
     public function testCustomFieldsAreSavedWithTheCopy(): void
     {
         $this->makeField(RecordType::GrowerCopy, 'Setup', 'short_text');

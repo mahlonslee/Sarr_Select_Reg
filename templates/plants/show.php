@@ -200,14 +200,10 @@ if ($mainPhoto !== null) {
     <h3>Merge into another record</h3>
     <p class="muted">
         For two records of the same plant. This record is hidden and its address forwards to the record you name.
-        Parent links that point here move to that record, and it takes over this record's name and other names as earlier names.
+        Parent links that point here move to that record, and so do the collection records of the members who hold it, with
+        their notes, grow reports and photos, and its votes. A member who holds both ends up with one collection record.
+        That record takes over this one's name and other names as earlier names.
         The parts of the name, makeup (hybrid class and species shares), traits, stage history and custom fields are not copied, so check the other record first. A merge cannot be undone with Restore.
-    </p>
-    <?php // D64: PHASE6_PLAN.md, "Step 1 as built", choice 3. ?>
-    <p>
-        <strong>Collection records are not moved either.</strong> A member who holds this plant no longer finds it under My collection,
-        and their notes, grow reports and photos of it are hidden with this record. If members hold both plants or only this one,
-        copy what matters to the other record first, or merge that record into this one instead.
     </p>
     <form method="post" action="<?= $this->e($this->url($plant->path() . '/merge')) ?>" class="form-stack">
         <?= $this->csrfField() ?>

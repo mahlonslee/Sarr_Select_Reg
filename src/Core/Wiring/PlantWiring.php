@@ -201,6 +201,8 @@ trait PlantWiring
             $this->plantOtherNameService(),
             $this->requestCloser(),
             new CultivarNameRule($this->plantRepository()),
+            $this->growerCopyMerger(),
+            $this->plantVoteRepository(),
             $this->changeLog()
         );
     }

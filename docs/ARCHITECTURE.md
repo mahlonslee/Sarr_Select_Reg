@@ -83,6 +83,7 @@ Split 4c did the same in `Collections`, `Crosses` and `Plants`:
 |---|---|
 | `GrowerCopyService` | The actions on a grower copy: add, change, end, re-open, `endWithLastClone()`, `reasonFrom()`, `guardManageable()`. Its class comment lists every copy rule. |
 | `GrowerCopyReader` | What the pages ask: `canManage()` (who may change a copy), `sourceShownTo()` (the one rule for who reads a source, D159), `holdersOf()`, `collectionOf()`, `possibleSources()`; `SOURCE_NOT_SHOWN`, `PER_PAGE`, `HOLDERS_SHOWN`. |
+| `GrowerCopyMerger` | What a merge of two plants does with their collection records (D211): move each to the kept plant, or make two of one member into one. |
 | `GrowerCopyDetails` | The checks of a copy's form values (`validated()`, `sourceColumns()`, also for later receipts), the "no longer held" boxes of a copy or clone (`endedColumns()`), `toFormInput()`, `tidy()`; `FROM_NAME_MAX`, `ENDED_NOTE_MAX`. |
 | `GrowoutService` | Adding and editing a Growout, with its date and count checks; `canEdit()` / `requireCanEdit()`. |
 | `GrowoutLossService` | Recording a loss and striking one out (`addLoss()`, `strikeLoss()`); `LOSS_NOTE_MAX`. |

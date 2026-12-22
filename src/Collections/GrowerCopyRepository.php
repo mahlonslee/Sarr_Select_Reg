@@ -60,6 +60,18 @@ final class GrowerCopyRepository
         return $row === null ? null : GrowerCopy::fromRow($row);
     }
 
+    /**
+     * Every copy of one plant, growing or ended, for a merge (GrowerCopyMerger).
+     *
+     * @return list<GrowerCopy>
+     */
+    public function allForPlant(int $plantId): array
+    {
+        $rows = $this->db->fetchAll(self::SELECT . ' WHERE c.plant_id = ? ORDER BY c.id', [$plantId]);
+
+        return array_map([GrowerCopy::class, 'fromRow'], $rows);
+    }
+
     /** How many copies of one plant are still growing: the N of "Held in N collections". */
     public function countGrowingForPlant(int $plantId): int
     {
@@ -217,5 +229,11 @@ final class GrowerCopyRepository
     public function updateClone(int $cloneId, array $changes): void
     {
         $this->db->updateById('grower_copy_clones', $cloneId, $changes + ['updated_at' => Clock::now()]);
+    }
+
+    /** Move every clone listed in one copy to another (GrowerCopyMerger). */
+    public function moveClones(int $fromCopyId, int $toCopyId): void
+    {
+        $this->db->run('UPDATE grower_copy_clones SET grower_copy_id = ? WHERE grower_copy_id = ?', [$toCopyId, $fromCopyId]);
     }
 }
