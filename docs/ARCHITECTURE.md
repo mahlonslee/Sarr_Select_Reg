@@ -125,8 +125,10 @@ to the trait of its area, rather than creating services inside controllers.
   epoch a session signed in under and treats a session with an older one as signed out.
   `App::handle()` sends a member whose `mustChangePassword` is true to
   `/account/new-password` whatever they ask for (only that page and `/sign-out` are open);
-  `AccountService::chooseNewPassword()` ends it. Anything else that should end a member's
-  sign-ins can add one to `session_epoch`.
+  `AccountService::chooseNewPassword()` ends it.
+- **What ends a member's sign-ins** adds one to `users.session_epoch`: a temporary password, the
+  member's own change of password, which leaves the browser making it signed in (D203), and closing
+  the account (D186). Anything else that should end them can do the same.
 - **Approval of new accounts (D147, D148, D202).** `users.approval` is a `Users\Approval`: approved,
   waiting or declined. `AccountService::register()` makes the account waiting while the
   setting `Setting::ApproveNewAccounts` is on, as it is by default (`App` hands the setting to the service);
@@ -190,8 +192,9 @@ to the trait of its area, rather than creating services inside controllers.
   (`PlantMakeup::classContradiction()`) and by the integrity check.
   `PlantMakeup::line()` is the makeup in words and `barParts()` the parts of the bar, which
   `templates/plants/show/makeup.php` draws as an SVG: the Content-Security-Policy allows no
-  inline style, so a width cannot be written in a `style` attribute. A species' colour is
-  its place in the list, modulo `PlantMakeup::BAR_COLOURS` (`--species-1` … in `site.css`).
+  inline style, so a width cannot be written in a `style` attribute. A share's colour goes by
+  the fixed key of its species or variety (`SpeciesShare::colour()`, `PlantMakeup::SPECIES_COLOURS`),
+  so it stays the same whatever the list's order.
   **A share is a species and an optional variety** (D193): `Plants\Variety`, the choices of
   the system list `OptionList::VARIETIES`, which depends on the species list (each variety
   under one species). The form sends `makeup[rows][n][species|variety|percent]`;
@@ -597,8 +600,8 @@ with built-in field names. Rules worth knowing:
   - a choice that records have chosen keeps its parent choice;
   - a list's parent list changes only while the list is empty and no field uses it.
 
-- **A list the site itself uses** has a `system_key` (`OptionList::isSystem()`; so far only
-  `OptionList::SPECIES`). The code finds it by that key, whatever an Admin names it.
+- **A list the site itself uses** has a `system_key` (`OptionList::isSystem()`).
+  There are four: `SPECIES`, `VARIETIES`, `TRAITS` and `RECEIVED_AS`. The code finds it by that key, whatever an Admin names it.
   `OptionListService` refuses to delete or retire it, and `OptionItemService` to delete any of its choices;
   the Admin pages do not draw those buttons. A new one is made by a migration.
 

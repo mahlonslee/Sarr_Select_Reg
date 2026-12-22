@@ -20,7 +20,7 @@ use SarrSelectReg\Plants\TraitState;
  *   decimals the site keeps (Excel stores 0.8749 as 0.87490000000000001).
  *   A "?" leaves that share out; SheetRowMapper keeps the "?" in the note.
  * - The four trait columns: 2, 1, 0.66, 0.5, 0.25 and "?" are the site's
- *   six trait states; 0 is "Not present (0%)" (see NOT_PRESENT).
+ *   trait states; 0 is the seventh, "Not present (0%)" (see NOT_PRESENT).
  *
  * Any other value is refused (RowRefused), naming the row and the cell.
  */

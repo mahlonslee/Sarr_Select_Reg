@@ -30,7 +30,7 @@ final class User
         public readonly bool $watermarkPhotos = false,
         /** True while the password is a temporary one an Admin issued: the member must choose a new one first (D146). */
         public readonly bool $mustChangePassword = false,
-        /** Goes up when an Admin issues a temporary password; a sign-in made under an older number has ended (see Auth). */
+        /** Goes up when the password changes, a temporary one is issued or the account is closed; a sign-in made under an older number has ended (see Auth). */
         public readonly int $sessionEpoch = 0,
         /** Whether an Admin has let the account in; only an approved account can sign in (D147, D148). */
         public readonly Approval $approval = Approval::Approved,

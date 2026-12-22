@@ -24,7 +24,7 @@ final class DirectionalCrossRepository
     /**
      * The pollen side of a cross as it is searched: the pollen parent's key, or
      * "self" for a self, so "flava x self" finds what the page shows as "S. flava × Self".
-     * Also used by Plants\PlantRepository for the plants of a cross.
+     * Also used by Plants\PlantListRepository for the plants of a cross.
      */
     public const POLLEN_SEARCH_KEY = "(CASE WHEN dc.is_self = 1 THEN 'self' ELSE dc.pollen_parent_key END)";
 

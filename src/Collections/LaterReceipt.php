@@ -21,7 +21,7 @@ final class LaterReceipt
         public readonly int $id,
         public readonly int $growerCopyId,
         public readonly ?PartialDate $receivedDate,
-        /** A key of CopyReceipt::RECEIVED_AS, or null when not recorded. */
+        /** The key of a choice of the list "Received as" (ReceivedAs), or null when not recorded. */
         public readonly ?string $receivedAs,
         public readonly ?int $numberReceived,
         public readonly ?int $fromUserId,

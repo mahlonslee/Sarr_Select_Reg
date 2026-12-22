@@ -97,10 +97,11 @@ GitHub holds the code (see above). `.gitignore` leaves out the live data in `sto
 this computer's `config/config.local.php`, so GitHub does **not** hold the plant records or
 photos: back those up as the next section says.
 
-A dated copy of the whole project folder, **outside** `htdocs`, also keeps those left-out files:
+A dated copy of the whole project folder on the other disk, **`D:\Sarr_Select_Reg\`** and not C:,
+also keeps those left-out files:
 
 ```powershell
-robocopy C:\xampp\htdocs\Sarr_Select_Reg "C:\xampp\Sarr_Select_Reg_backups\2026-12-05_phase1-done" /E
+robocopy C:\xampp\htdocs\Sarr_Select_Reg "D:\Sarr_Select_Reg\Archive\2026-12-05_phase1-done" /E
 ```
 
 Name the folder `<date>_<reason>`. To restore, copy the folder back.

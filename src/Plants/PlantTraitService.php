@@ -12,7 +12,7 @@ use SarrSelectReg\Users\User;
 /**
  * Rules for a plant's traits (D159, answer d).
  *
- * - Everything is optional: each trait of the list is one of the six choices
+ * - Everything is optional: each trait of the list is one of the seven choices
  *   of TraitState, or not recorded.
  * - The traits are the choices of a list an Admin keeps. A retired trait
  *   stays on the plants that have it, and can be changed or taken off there,

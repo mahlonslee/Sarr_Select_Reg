@@ -339,7 +339,7 @@ approved; each needs the owner's decision and an estimate.
 | **A database integrity check** (2.2, question 2.1) | **Built 2026-12-10** (D161 point 13): `tools/check-integrity.php` opens the database read-only and reports broken links between records, orphaned photos and other faults (15 checks). It repairs nothing. | Nothing runs it by itself. Run it by hand before and after moving the data; it must end "nothing found". |
 | **Bringing over the old site's records** (DECISIONS D7) | "Decide at Phase 10; start empty." | Step 2.2. |
 | **The full hosting guide** | `docs/README.md` promised it for Phase 11. | This checklist is the first draft of it. |
-| **Owner confirmations still open** | D140 (proxy) and the others listed in `handoff.md`, "Waiting for the owner". | D140's nine "as built" points matter most here, if the host uses a proxy. |
+| **Owner confirmations still open** | Those listed in `handoff.md`, "Waiting for the owner". D140 (proxy) is confirmed (D161). | None of them stops the move to a host. |
 
 Also undecided and worth a thought before launch, though no plan lists them: who else holds
 an Admin account in case the owner cannot sign in, and how members report a problem. How to

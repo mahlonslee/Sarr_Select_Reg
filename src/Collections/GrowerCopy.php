@@ -34,7 +34,7 @@ final class GrowerCopy
         public readonly ?int $fromUserId,
         private readonly ?string $fromUserName,
         public readonly ?string $fromName,
-        /** What arrived: a key of CopyReceipt::RECEIVED_AS, or null when not recorded. */
+        /** What arrived: the key of a choice of the list "Received as" (ReceivedAs), or null when not recorded. */
         public readonly ?string $receivedAs,
         /** How many were received, or null when not recorded. Not how many are alive now. */
         public readonly ?int $numberReceived,
