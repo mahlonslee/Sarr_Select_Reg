@@ -41,7 +41,7 @@ $showBy ??= true;
                         by <?= $this->e($item->decidedByName) ?>
                     <?php endif; ?>
                 </td>
-                <td><?= $this->e((string) $item->decisionNote) ?></td>
+                <td><?= $this->e((string) $item->decisionNoteShown()) ?></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

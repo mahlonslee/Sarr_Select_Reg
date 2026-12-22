@@ -101,7 +101,7 @@ $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow,
 
     <?php if ($stageRequest->decisionNote !== null): ?>
         <h2><?= $stageRequest->status === RequestStatus::Closed ? 'Why it was closed' : 'The decision' ?></h2>
-        <p class="preserve-lines"><?= $this->e($stageRequest->decisionNote) ?></p>
+        <p class="preserve-lines"><?= $this->e((string) $stageRequest->decisionNoteShown()) ?></p>
     <?php endif; ?>
 
     <?php if ($canWithdraw): ?>

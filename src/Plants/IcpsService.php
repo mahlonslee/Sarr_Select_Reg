@@ -189,7 +189,7 @@ final class IcpsService
             'icps_note'       => $note,
         ], $admin->id);
         $this->changeLog->record($admin->id, 'icps_set', self::ENTITY, $plant->id, 'icps_name', $plant->icpsName, $name, $note);
-        $this->requestCloser->forPlant($plant->id, $admin->id, 'The ICPS designation was set by ' . $admin->displayName);
+        $this->requestCloser->forPlant($plant->id, $admin->id, RequestCloser::ICPS_SET);
     }
 
     /** Inside a transaction: take the designation away and move the plant to the stage chosen. */
@@ -210,7 +210,7 @@ final class IcpsService
         if ($to !== $plant->stage) {
             $this->stages->moveForIcps($admin, $plant, $to, 'ICPS designation cleared: ' . $reason);
         }
-        $this->requestCloser->forPlant($plant->id, $admin->id, 'The ICPS designation was cleared by ' . $admin->displayName);
+        $this->requestCloser->forPlant($plant->id, $admin->id, RequestCloser::ICPS_CLEARED);
     }
 
     private function guardAdmin(User $actor): void

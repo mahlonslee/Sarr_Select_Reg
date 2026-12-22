@@ -39,6 +39,13 @@ final class RequestCloser
 {
     private const ENTITY = 'stage_request';
 
+    // Notes that are shown with who did it ("Placed directly by <name>", D106).
+    // The name is added when the note is shown (StageRequest::decisionNoteShown()),
+    // so it follows the account and is gone when the account is closed (D186).
+    public const PLACED_DIRECTLY = 'Placed directly';
+    public const ICPS_SET = 'The ICPS designation was set';
+    public const ICPS_CLEARED = 'The ICPS designation was cleared';
+
     public function __construct(
         private readonly StageRequestRepository $requests,
         private readonly ChangeLog $changeLog,
