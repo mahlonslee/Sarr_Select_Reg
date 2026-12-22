@@ -15,6 +15,7 @@ use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Corrections\CorrectionToApply;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Crosses\GrowoutRepository;
+use SarrSelectReg\Cultivars\CultivarLinkService;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Users\User;
@@ -48,7 +49,8 @@ use SarrSelectReg\Users\User;
  * - Another plant may have the same name; the person saving is told (D20).
  *   From Cultivar upward that ends: such a plant cannot be renamed to a name
  *   another plant at Cultivar or above has, or lose its name or the clone
- *   name it holds (CultivarNameRule, D117, D166).
+ *   name it holds (CultivarNameRule, D117, D166). Its cultivar's record
+ *   takes the new clone name with it (D247).
  * - Its other names (D227) are changed on the edit form, by the rules of
  *   PlantOtherNameService; a new plant has none.
  * - Every new plant starts as an Individual Plant Record.
@@ -78,6 +80,7 @@ final class PlantService
         private readonly PlantTraitService $traits,
         private readonly PlantOtherNameService $otherNames,
         private readonly CultivarNameRule $nameRule,
+        private readonly CultivarLinkService $cultivarLinks,
         private readonly ChangeLog $changeLog
     ) {
     }
@@ -183,6 +186,7 @@ final class PlantService
             if ($changes !== []) {
                 $this->plants->update($plant->id, $changes + $this->linksToDrop($actor, $plant, $changes), $actor->id);
                 $this->logChanges($actor, $plant->id, $before, $changes);
+                $this->cultivarLinks->rename($actor, $this->existing($plant->id));
             }
             $customChanged = $this->fieldValues->save(RecordType::Plant, $plant->id, $custom, $actor->id);
             $makeupChanged = $this->makeups->save($actor, $plant->id, $makeup);

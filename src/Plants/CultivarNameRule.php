@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Plants;
 
+use SarrSelectReg\Cultivars\CultivarRepository;
+
 /**
  * The name rule from Cultivar upward (DECISIONS D105, D117, D166): a plant at
  * Cultivar or above
@@ -12,11 +14,19 @@ namespace SarrSelectReg\Plants;
  * - has a clone name that its name holds, so the site can put it in
  *   quotation marks (PlantName::forStage()): a made name ends with it, a
  *   typed name holds it exactly once, as whole words (D166);
- * - and no other plant at Cultivar or above has the same name.
+ * - and no other plant at Cultivar or above has the same name, or the same
+ *   clone name whatever the rest of the name: one clone name, one cultivar
+ *   (D247), since the ICPS allows no repeat within the pitcher plant family.
  *
  * Names are compared without their quotation marks, like parent names, so
  * marks, capitals and spacing do not matter (PlantName::key()). Below
  * Cultivar names stay free (D20).
+ *
+ * A cultivar whose plant was removed or moved below Cultivar keeps its record
+ * but does not hold the name: another plant can be proposed for it, and the
+ * request's page names the earlier plant (Cultivars\CultivarReader). Editing
+ * a plant is no such proposal, so an edit cannot take the name of another
+ * cultivar's record (changeErrors()).
  *
  * The one place for this rule. It is asked when a request is made and again
  * when it is approved (Stages\StageRequestService), when a plant is placed by
@@ -29,7 +39,7 @@ final class CultivarNameRule
     /** The lowest stage the rule applies to. */
     public const FROM = Stage::Cultivar;
 
-    public function __construct(private readonly PlantRepository $plants)
+    public function __construct(private readonly PlantRepository $plants, private readonly CultivarRepository $cultivars)
     {
     }
 
@@ -75,7 +85,30 @@ final class CultivarNameRule
             && $cloneName === $plant->cloneName
             && $nameFromParts === $plant->nameIsFromParts;
 
-        return $same ? [] : $this->errors($plant, $plant->stage, $name, $cloneName, $nameFromParts);
+        if ($same) {
+            return [];
+        }
+        $errors = $this->errors($plant, $plant->stage, $name, $cloneName, $nameFromParts);
+
+        return $errors !== [] || $plant->stage->rank() < self::FROM->rank() ? $errors : $this->recordErrors($plant, (string) $cloneName);
+    }
+
+    /**
+     * The problem with giving this plant, by an edit, a clone name that
+     * another cultivar's record has.
+     *
+     * @return array<string, string>
+     */
+    private function recordErrors(Plant $plant, string $cloneName): array
+    {
+        $cultivar = $this->cultivars->named((string) PlantName::key($cloneName));
+        if ($cultivar === null || ($plant->isConfirmed() && $plant->cultivarId === $cultivar->id)) {
+            return [];
+        }
+
+        return ['clone_name' => "There is already a cultivar {$cultivar->quotedName()} ({$cultivar->code()}). If {$plant->code()} is that clone, "
+            . 'a Moderator or Admin sets it back below ' . self::FROM->label() . ' first; then change the name and ask for '
+            . self::FROM->label() . ' again, so a reviewer can say so.'];
     }
 
     /**
@@ -96,17 +129,39 @@ final class CultivarNameRule
         if ($cloneProblem !== null) {
             return ['clone_name' => $cloneProblem];
         }
-        $taken = $this->takenProblem($plant, $plain);
+        $taken = $this->fullNameTaken($plant, $plain);
+        if ($taken !== null) {
+            return ['name' => $taken];
+        }
+        $taken = $this->cloneNameTaken($plant, (string) $cloneName);
 
-        return $taken === null ? [] : ['name' => $taken];
+        return $taken === null ? [] : ['clone_name' => $taken];
     }
 
     /**
-     * Why this name cannot be that of a plant at Cultivar or above: another
-     * plant there has it already. Null when it is free. Asked alone when a
-     * removed record is restored, which takes nobody's name but changes nothing else.
+     * Why the name this plant has now cannot be that of a plant at Cultivar or
+     * above: another plant there has it, or its clone name, already. Null when
+     * it is free. Asked alone when a removed record is restored, which changes
+     * nothing else.
      */
-    public function takenProblem(Plant $plant, string $name): ?string
+    public function takenProblem(Plant $plant): ?string
+    {
+        return $this->fullNameTaken($plant, (string) $plant->name) ?? $this->cloneNameTaken($plant, (string) $plant->cloneName);
+    }
+
+    private function cloneNameTaken(Plant $plant, string $cloneName): ?string
+    {
+        $cultivar = $cloneName === '' ? null : $this->cultivars->named((string) PlantName::key($cloneName));
+        $holderId = $cultivar === null ? null : $this->cultivars->confirmedPlantId($cultivar->id);
+        $holder = $holderId === null || $holderId === $plant->id ? null : $this->plants->find($holderId);
+
+        return $cultivar === null || $holder === null
+            ? null
+            : "The clone name \"{$cultivar->name}\" is already that of {$holder->code()}, the plant of the cultivar {$cultivar->code()}. "
+                . 'From ' . self::FROM->label() . ' upward each clone name is used once, whatever the rest of the name.';
+    }
+
+    private function fullNameTaken(Plant $plant, string $name): ?string
     {
         $plain = (string) PlantName::plain($name);
         foreach ($this->plants->named((string) PlantName::key($plain), $plant->id) as $other) {

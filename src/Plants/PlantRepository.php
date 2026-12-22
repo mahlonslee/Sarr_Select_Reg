@@ -21,22 +21,30 @@ final class PlantRepository
 {
     /**
      * The plant, joined up its chain (Growout > Seed Cross > Directional Cross)
-     * when it has one. A plant from a Growout takes its parents from the cross.
+     * when it has one, and to its cultivar. A plant from a Growout takes its
+     * parents from the cross.
      */
     public const FROM = ' FROM plants p
         LEFT JOIN growouts g ON g.id = p.growout_id
         LEFT JOIN seed_crosses sc ON sc.id = g.seed_cross_id
-        LEFT JOIN directional_crosses dc ON dc.id = sc.directional_cross_id';
+        LEFT JOIN directional_crosses dc ON dc.id = sc.directional_cross_id
+        LEFT JOIN cultivars cv ON cv.id = p.cultivar_id';
+
+    /** True in SQL for the plant that is its cultivar. Only that one has the cultivar's ICPS designation (D246). */
+    public const IS_CONFIRMED = "p.cultivar_link = 'confirmed'";
 
     /**
      * Adds the ids up the chain, the cross's parents, their links to plant
-     * records and its generation, and who added, last changed and removed the plant.
+     * records and its generation, its cultivar's name and ICPS designation, and who added, last changed and removed the plant.
      */
     public const SELECT = 'SELECT p.*, sc.id AS seed_cross_id, dc.id AS directional_cross_id,
             dc.pod_parent AS cross_pod_parent, dc.pollen_parent AS cross_pollen_parent,
             dc.pod_parent_plant_id AS cross_pod_parent_plant_id,
             dc.pollen_parent_plant_id AS cross_pollen_parent_plant_id, dc.is_self AS cross_is_self,
-            dc.generation AS cross_generation, dc.backcross_to AS cross_backcross_to,
+            dc.generation AS cross_generation, dc.backcross_to AS cross_backcross_to, cv.name AS cultivar_name,
+            CASE WHEN ' . self::IS_CONFIRMED . ' THEN cv.icps_registered ELSE 0 END AS icps_registered,
+            CASE WHEN ' . self::IS_CONFIRMED . ' THEN cv.icps_name END AS icps_name,
+            CASE WHEN ' . self::IS_CONFIRMED . ' THEN cv.icps_note END AS icps_note,
             cu.display_name AS created_by_name, uu.display_name AS updated_by_name,
             du.display_name AS deleted_by_name'
         . self::FROM . '

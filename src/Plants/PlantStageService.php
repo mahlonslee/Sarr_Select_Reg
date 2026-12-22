@@ -9,6 +9,7 @@ use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\HttpException;
 use SarrSelectReg\Core\Text;
 use SarrSelectReg\Core\ValidationException;
+use SarrSelectReg\Cultivars\CultivarLinkService;
 use SarrSelectReg\Stages\RequestCloser;
 use SarrSelectReg\Stages\StageRequest;
 use SarrSelectReg\Stages\StageRules;
@@ -25,6 +26,10 @@ use SarrSelectReg\Users\User;
  *   or above has, holding its clone name (CultivarNameRule, D105, D117, D166).
  * - The name follows the stage: every stage written here rewrites it, with
  *   the clone name in quotation marks from Cultivar upward (writeStage()).
+ * - The cultivar follows the stage too (D247): from Cultivar upward the plant
+ *   is the confirmed plant of the cultivar with its clone name, below it only
+ *   labelled as that cultivar. A plant confirmed for a cultivar that has the
+ *   ICPS designation goes on to Registered Cultivar at once (D102).
  * - A move by hand closes the plant's open request, which could no longer be
  *   decided: "Placed directly by <name>" (D106).
  * - Every change is kept in the stage history and in the change log. A change
@@ -43,6 +48,7 @@ final class PlantStageService
         private readonly PlantService $plantService,
         private readonly CultivarNameRule $nameRule,
         private readonly RequestCloser $requestCloser,
+        private readonly CultivarLinkService $cultivarLinks,
         private readonly ChangeLog $changeLog
     ) {
     }
@@ -77,8 +83,7 @@ final class PlantStageService
             $plant = $this->existing($plantId);
             // Again, on the row as it is now: it may have been removed a moment ago.
             $this->plantService->guardEditable($actor, $plant);
-            $from = $plant->stage;
-            if ($from === $to) {
+            if ($plant->stage === $to) {
                 throw new ValidationException(['stage' => "{$plant->code()} is already {$to->label()}."]);
             }
             if (!StageRules::allows($actor, $plant, $to)) {
@@ -89,9 +94,7 @@ final class PlantStageService
                 throw new ValidationException(['stage' => $nameProblem]);
             }
 
-            $this->writeStage($actor, $plant, $to);
-            $this->history->add($plant->id, $from, $to, $note, $actor->id);
-            $this->changeLog->record($actor->id, 'stage', self::ENTITY, $plant->id, 'stage', $from->value, $to->value, $note);
+            $this->move($actor, $plant, $to, $note);
             // A request starts from one stage (D104), so an open one cannot be decided any more.
             $this->requestCloser->stageRequestOf($plant->id, $actor->id, RequestCloser::PLACED_DIRECTLY);
         });
@@ -108,23 +111,60 @@ final class PlantStageService
      */
     public function moveByRequest(User $reviewer, Plant $plant, StageRequest $request): void
     {
-        $note = "Request {$request->id} approved";
-        $this->writeStage($reviewer, $plant, $request->to);
-        $this->history->add($plant->id, $plant->stage, $request->to, $note, $reviewer->id, $request->id);
-        $this->changeLog->record($reviewer->id, 'stage', self::ENTITY, $plant->id, 'stage', $plant->stage->value, $request->to->value, $note);
+        $this->move($reviewer, $plant, $request->to, "Request {$request->id} approved", $request->id);
     }
 
     /**
      * Move a plant because its ICPS designation was set or cleared by hand
-     * (D102, D115). Only IcpsService calls this, inside its transaction,
-     * after checking who may and the name rule. StageRules is not asked:
+     * (D102, D115), or because it was confirmed as the plant of a cultivar
+     * that has it (D247). Only IcpsService and Cultivars\CultivarService call
+     * this, inside their transaction, after checking who may and the name rule. StageRules is not asked:
      * the designation decides the stage here, not the ladder.
      */
     public function moveForIcps(User $admin, Plant $plant, Stage $to, string $note): void
     {
-        $this->writeStage($admin, $plant, $to);
-        $this->history->add($plant->id, $plant->stage, $to, $note, $admin->id);
-        $this->changeLog->record($admin->id, 'stage', self::ENTITY, $plant->id, 'stage', $plant->stage->value, $to->value, $note);
+        $this->move($admin, $plant, $to, $note);
+    }
+
+    /**
+     * Put a plant at Cultivar or above together with the cultivar of its clone
+     * name (CultivarLinkService): the last part of every move, and of
+     * restoring a removed record. Runs inside the caller's transaction, after
+     * the name rule. A plant without a clone name, which only a record older
+     * than that rule can be, has no cultivar.
+     */
+    public function settleCultivar(User $actor, int $plantId): void
+    {
+        $plant = $this->existing($plantId);
+        if ($plant->stage->rank() < CultivarNameRule::FROM->rank()) {
+            $this->cultivarLinks->release($actor, $plant);
+
+            return;
+        }
+        $cultivar = $this->cultivarLinks->cultivarFor($actor, $plant);
+        if ($cultivar === null) {
+            return;
+        }
+        if ($cultivar->icpsRegistered && $plant->stage !== Stage::RegisteredCultivar) {
+            // The stage first: the database refuses the plant of an ICPS cultivar below Registered Cultivar.
+            $this->writeMove($actor, $plant, Stage::RegisteredCultivar, "{$cultivar->quotedName()} is registered with the ICPS ({$cultivar->code()})");
+        }
+        $this->cultivarLinks->confirm($actor, $plant, $cultivar);
+    }
+
+    /** Move the plant, then bring its cultivar in line. Runs inside the caller's transaction. */
+    private function move(User $actor, Plant $plant, Stage $to, string $note, ?int $requestId = null): void
+    {
+        $this->writeMove($actor, $plant, $to, $note, $requestId);
+        $this->settleCultivar($actor, $plant->id);
+    }
+
+    /** One stage change, with its lines in the stage history and the change log. */
+    private function writeMove(User $actor, Plant $plant, Stage $to, string $note, ?int $requestId = null): void
+    {
+        $this->writeStage($actor, $plant, $to);
+        $this->history->add($plant->id, $plant->stage, $to, $note, $actor->id, $requestId);
+        $this->changeLog->record($actor->id, 'stage', self::ENTITY, $plant->id, 'stage', $plant->stage->value, $to->value, $note);
     }
 
     /**

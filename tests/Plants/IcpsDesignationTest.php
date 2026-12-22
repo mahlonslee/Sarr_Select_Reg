@@ -117,7 +117,7 @@ final class IcpsDesignationTest extends ControllerTestCase
         // The database holds the same rule, whatever the code does.
         $this->assertThrows(PDOException::class, fn () => $this->db->run("UPDATE plants SET stage = 'cultivar' WHERE id = ?", [$set->id]));
         $individual = $this->app()->plantService()->pickOut($this->grower, $this->growout->id, ['name' => 'Pale One', 'clone_name' => 'Pale One'], []);
-        $this->assertThrows(PDOException::class, fn () => $this->db->run('UPDATE plants SET icps_registered = 1, icps_name = ? WHERE id = ?', ['X', $individual->id]));
+        $this->assertThrows(PDOException::class, fn () => $this->db->run("UPDATE plants SET cultivar_id = ?, cultivar_link = 'confirmed' WHERE id = ?", [$set->cultivarId, $individual->id]));
     }
 
     // ---- Clearing (D115)

@@ -168,7 +168,7 @@ final class StageRequestReader
     {
         $problem = $this->nameProblem($plant);
 
-        return $problem !== null && $problem === $this->nameRule->takenProblem($plant, (string) $plant->name);
+        return $problem !== null && $problem === $this->nameRule->takenProblem($plant);
     }
 
     /** The blockers checked before the name: removed, no stage to ask for, a request already open. */

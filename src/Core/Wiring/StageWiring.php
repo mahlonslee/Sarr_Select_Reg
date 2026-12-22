@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Core\Wiring;
 
-use SarrSelectReg\Plants\CultivarNameRule;
 use SarrSelectReg\Settings\Setting;
 use SarrSelectReg\Stages\ApprovalRule;
 use SarrSelectReg\Stages\EvidenceService;
@@ -67,7 +66,7 @@ trait StageWiring
             $this->plantRepository(),
             new StageRequestRepository($this->db()),
             $this->evidenceService(),
-            new CultivarNameRule($this->plantRepository()),
+            $this->cultivarNameRule(),
             $this->plantStageService(),
             $this->changeLog(),
             $this->stageRequestReader(),
@@ -82,7 +81,7 @@ trait StageWiring
 
         return new StageRequestReader(
             new StageRequestRepository($this->db()),
-            new CultivarNameRule($this->plantRepository()),
+            $this->cultivarNameRule(),
             // Who approves Registered Cultivar is a setting (D99).
             ApprovalRule::fromSettings([
                 'moderator_approvals' => $settings->int(Setting::ModeratorApprovals),
@@ -99,7 +98,7 @@ trait StageWiring
             $this->plantRepository(),
             new StageRequestRepository($this->db()),
             $this->evidenceService(),
-            new CultivarNameRule($this->plantRepository()),
+            $this->cultivarNameRule(),
             $this->changeLog()
         );
     }

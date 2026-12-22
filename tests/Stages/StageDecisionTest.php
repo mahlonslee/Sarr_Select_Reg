@@ -61,7 +61,7 @@ final class StageDecisionTest extends ControllerTestCase
         $this->assertSame(null, $history[1]->requestId, 'Changes made by hand name no request.');
         $this->assertSame(
             [['entity_type' => 'stage_request', 'action' => 'approve', 'new_value' => 'approved'], ['entity_type' => 'plant', 'action' => 'stage', 'new_value' => 'cultivar']],
-            array_reverse($this->db->fetchAll('SELECT entity_type, action, new_value FROM change_log ORDER BY id DESC LIMIT 2'))
+            array_reverse($this->db->fetchAll("SELECT entity_type, action, new_value FROM change_log WHERE entity_type <> 'cultivar' ORDER BY id DESC LIMIT 2"))
         );
 
         // Sent twice (a double click): nothing more happens.

@@ -11,6 +11,7 @@ use SarrSelectReg\Core\NameMarks;
 use SarrSelectReg\Core\Text;
 use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Crosses\ParentName;
+use SarrSelectReg\Cultivars\CultivarRepository;
 use SarrSelectReg\Stages\RequestCloser;
 use SarrSelectReg\Stages\StageRequest;
 use SarrSelectReg\Stages\StageRules;
@@ -21,6 +22,9 @@ use SarrSelectReg\Users\User;
  * International Carnivorous Plant Society.
  *
  * - It is a designation beside the stage, not a stage (DECISIONS D101).
+ * - It is kept on the plant's cultivar (D246), which every plant at Cultivar
+ *   or above has. The designation of a cultivar that has no plant here is set
+ *   on the cultivar's own page (Cultivars\CultivarService).
  * - Only an Admin sets, changes or clears it (StageRules::canSetIcps(),
  *   D100). A Moderator's suggestion is a request an Admin decides
  *   (Stages\IcpsSuggestionService); approving it ends in applySuggestion().
@@ -37,6 +41,7 @@ use SarrSelectReg\Users\User;
 final class IcpsService
 {
     private const ENTITY = 'plant';
+    private const CULTIVAR = 'cultivar';
 
     /** What a suggestion asks for, as the form sends it and stage_requests.icps_action keeps it. */
     public const SET = 'set';
@@ -51,6 +56,7 @@ final class IcpsService
         private readonly PlantStageService $stages,
         private readonly CultivarNameRule $nameRule,
         private readonly RequestCloser $requestCloser,
+        private readonly CultivarRepository $cultivars,
         private readonly ChangeLog $changeLog
     ) {
     }
@@ -169,26 +175,25 @@ final class IcpsService
     private function designate(User $admin, Plant $plant, string $name, ?string $note, ?StageRequest $suggestion): void
     {
         $to = Stage::RegisteredCultivar;
-        if ($plant->stage !== $to) {
+        // One already a Registered Cultivar but without a cultivar is a record older than the name rule.
+        if ($plant->stage !== $to || !$plant->isConfirmed()) {
             $nameProblem = $this->nameRule->problemFor($plant, $to);
             if ($nameProblem !== null) {
                 throw new ValidationException(['form' => $nameProblem . ' The ICPS designation makes it a ' . $to->label() . '.']);
             }
             // The stage first: the database refuses the designation on a plant below Registered Cultivar.
-            if ($suggestion !== null) {
+            // Moving it also confirms it as the plant of its cultivar.
+            if ($plant->stage === $to) {
+                $this->stages->settleCultivar($admin, $plant->id);
+            } elseif ($suggestion !== null) {
                 $this->stages->moveByRequest($admin, $plant, $suggestion);
             } else {
                 $this->stages->moveForIcps($admin, $plant, $to, 'ICPS designation set');
             }
         }
 
-        $this->plants->update($plant->id, [
-            'icps_registered' => 1,
-            'icps_name'       => $name,
-            'icps_name_key'   => ParentName::key($name),
-            'icps_note'       => $note,
-        ], $admin->id);
-        $this->changeLog->record($admin->id, 'icps_set', self::ENTITY, $plant->id, 'icps_name', $plant->icpsName, $name, $note);
+        $before = $this->write($admin, $plant, self::columns($name, $note));
+        $this->changeLog->record($admin->id, 'icps_set', self::ENTITY, $plant->id, 'icps_name', $before, $name, $note);
         $this->requestCloser->forPlant($plant->id, $admin->id, RequestCloser::ICPS_SET);
     }
 
@@ -200,17 +205,55 @@ final class IcpsService
         }
 
         // The designation first: while it is set the database keeps the plant a Registered Cultivar.
-        $this->plants->update($plant->id, [
-            'icps_registered' => 0,
-            'icps_name'       => null,
-            'icps_name_key'   => null,
-            'icps_note'       => null,
-        ], $admin->id);
-        $this->changeLog->record($admin->id, 'icps_clear', self::ENTITY, $plant->id, 'icps_name', $plant->icpsName, null, $reason);
+        $before = $this->write($admin, $plant, self::columns(null, null));
+        $this->changeLog->record($admin->id, 'icps_clear', self::ENTITY, $plant->id, 'icps_name', $before, null, $reason);
         if ($to !== $plant->stage) {
             $this->stages->moveForIcps($admin, $plant, $to, 'ICPS designation cleared: ' . $reason);
         }
         $this->requestCloser->forPlant($plant->id, $admin->id, RequestCloser::ICPS_CLEARED);
+    }
+
+    /**
+     * The columns of the cultivars table for a designation with this name, or
+     * for none (a null name).
+     *
+     * @return array<string, int|string|null>
+     */
+    public static function columns(?string $name, ?string $note): array
+    {
+        return [
+            'icps_registered' => $name === null ? 0 : 1,
+            'icps_name'       => $name,
+            'icps_name_key'   => $name === null ? null : ParentName::key($name),
+            'icps_note'       => $note,
+        ];
+    }
+
+    /**
+     * Inside a transaction: write the designation on the cultivar of this
+     * plant, and log it there too.
+     *
+     * @param array<string, int|string|null> $columns
+     * @return string|null the registered name it had before
+     */
+    private function write(User $admin, Plant $plant, array $columns): ?string
+    {
+        $cultivarId = $this->existing($plant->id)->cultivarId ?? throw new \LogicException("{$plant->code()} has no cultivar.");
+        $before = $this->cultivars->find($cultivarId)?->icpsName;
+        $this->cultivars->update($cultivarId, $columns, $admin->id);
+        $this->plants->update($plant->id, [], $admin->id); // the page's "last changed"
+        $this->changeLog->record(
+            $admin->id,
+            $columns['icps_name'] === null ? 'icps_clear' : 'icps_set',
+            self::CULTIVAR,
+            $cultivarId,
+            'icps_name',
+            $before,
+            $columns['icps_name'] === null ? null : (string) $columns['icps_name'],
+            'with ' . $plant->code()
+        );
+
+        return $before;
     }
 
     private function guardAdmin(User $actor): void

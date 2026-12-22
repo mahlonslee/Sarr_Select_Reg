@@ -9,6 +9,9 @@ use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Crosses\DirectionalCross;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Crosses\SeedCross;
+use SarrSelectReg\Cultivars\Cultivar;
+use SarrSelectReg\Cultivars\CultivarLink;
+use SarrSelectReg\Cultivars\CultivarLinkService;
 
 /**
  * One Individual Plant Record, as read from the database: a unique plant with
@@ -25,6 +28,10 @@ use SarrSelectReg\Crosses\SeedCross;
  * the Growout's Directional Cross (DECISIONS D23). A plant entered directly
  * has the names typed for it, or none when it is not from a recorded cross (D21).
  * $generation follows the same rule: the cross's, or the plant's own (D230).
+ *
+ * A plant can belong to a cultivar (D246): $cultivarLink says whether it is
+ * that cultivar or was only received under its name. $icpsRegistered,
+ * $icpsName and $icpsNote are its cultivar's, for the confirmed plant only.
  *
  * A removed record stays in the database (D27): isRemoved() is true, and
  * isMerged() too when it was removed as a second record of the same plant.
@@ -61,7 +68,7 @@ final class Plant
         public readonly ?int $mergedIntoId,
         /** The photo pinned as the main photo (D48), or null for "the most voted". */
         public readonly ?int $mainPhotoId = null,
-        /** True while the plant has the ICPS designation (D101); it is then a Registered Cultivar (D102). */
+        /** True while its cultivar has the ICPS designation (D101) and this is its plant, then a Registered Cultivar (D102). */
         public readonly bool $icpsRegistered = false,
         /** The name it is registered under with the ICPS, and where that is published. */
         public readonly ?string $icpsName = null,
@@ -77,7 +84,11 @@ final class Plant
         /** True when $name was put together from the parts, false when it was typed (or there is none). */
         public readonly bool $nameIsFromParts = false,
         /** F1, a backcross...: the cross's for a plant from a Growout, else its own; null when not recorded. */
-        public readonly ?RecordedGeneration $generation = null
+        public readonly ?RecordedGeneration $generation = null,
+        /** The cultivar it is or is labelled as (D246), with that cultivar's name; null for none. */
+        public readonly ?int $cultivarId = null,
+        public readonly ?string $cultivarName = null,
+        public readonly ?CultivarLink $cultivarLink = null
     ) {
     }
 
@@ -126,7 +137,10 @@ final class Plant
             !empty($row['name_from_parts']),
             $row['growout_id'] !== null
                 ? RecordedGeneration::fromColumns($text('cross_generation'), $text('cross_backcross_to'))
-                : RecordedGeneration::fromColumns($text('generation'), $text('backcross_to'))
+                : RecordedGeneration::fromColumns($text('generation'), $text('backcross_to')),
+            $number('cultivar_id'),
+            $text('cultivar_name'),
+            $row['cultivar_link'] === null ? null : CultivarLink::from((string) $row['cultivar_link'])
         );
     }
 
@@ -249,6 +263,26 @@ final class Plant
     public function pollenParentPlantCode(): ?string
     {
         return self::codeOrNull($this->pollenParentPlantId());
+    }
+
+    /** Is this the plant of its cultivar, and not only labelled as it (D246)? */
+    public function isConfirmed(): bool
+    {
+        return $this->cultivarLink === CultivarLink::Confirmed;
+    }
+
+    /** The ID of its cultivar, e.g. CV-000004, or null. */
+    public function cultivarCode(): ?string
+    {
+        return $this->cultivarId === null ? null : RecordCode::format(Cultivar::CODE_PREFIX, $this->cultivarId);
+    }
+
+    /** Its cultivar in words, "Confirmed as 'Bris' (CV-000004)", or null. */
+    public function cultivarLine(): ?string
+    {
+        return $this->cultivarId === null || $this->cultivarLink === null
+            ? null
+            : CultivarLinkService::inWords($this->cultivarLink, (string) $this->cultivarName, (string) $this->cultivarCode());
     }
 
     /** True when the record was removed, for any reason (including a merge). */

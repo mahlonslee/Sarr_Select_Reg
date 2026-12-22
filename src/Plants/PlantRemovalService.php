@@ -14,6 +14,7 @@ use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Crosses\DirectionalCrossRepository;
 use SarrSelectReg\Crosses\GrowoutRepository;
 use SarrSelectReg\Crosses\ParentName;
+use SarrSelectReg\Cultivars\CultivarLinkService;
 use SarrSelectReg\Stages\PlantVoteRepository;
 use SarrSelectReg\Stages\RequestCloser;
 use SarrSelectReg\Users\User;
@@ -28,6 +29,7 @@ use SarrSelectReg\Users\User;
  * - A removed record does not hold its name, so another plant may have become
  *   a Cultivar under it since. Such a record is not restored while that is so:
  *   from Cultivar upward each name is used once (CultivarNameRule, D105).
+ *   Restored, it is the confirmed plant of its cultivar again (D247).
  * - Merging is for two records of the same plant. The record merged away is
  *   removed and its address forwards to the record that is kept. Parent links
  *   that pointed at it are moved to the kept record, and so are its
@@ -38,6 +40,9 @@ use SarrSelectReg\Users\User;
  *   history, custom fields) stay with it and are not copied, so check the kept
  *   record first (D30). A merge cannot be undone with Restore, because all of
  *   these have moved.
+ * - The confirmed plant of a cultivar is not merged away: it is the one to
+ *   keep (D248). A record that is only labelled as a cultivar gives the label
+ *   to the kept record when that has no cultivar; otherwise the label goes.
  * - Two plants cannot be merged when one is recorded as an ancestor of the
  *   other.
  * - Removing or merging a record closes its open request for a higher stage,
@@ -59,6 +64,8 @@ final class PlantRemovalService
         private readonly PlantService $plantService,
         private readonly ParentLinkService $parentLinks,
         private readonly PlantOtherNameService $otherNames,
+        private readonly PlantStageService $stages,
+        private readonly CultivarLinkService $cultivarLinks,
         private readonly RequestCloser $requestCloser,
         private readonly CultivarNameRule $nameRule,
         private readonly GrowerCopyMerger $copyMerger,
@@ -119,6 +126,9 @@ final class PlantRemovalService
                 throw new ValidationException(['form' => $error]);
             }
 
+            if ($plant->stage->rank() >= CultivarNameRule::FROM->rank()) {
+                $this->stages->settleCultivar($actor, $plant->id);
+            }
             $this->plants->restore($plant->id);
             $this->changeLog->record($actor->id, 'restore', self::ENTITY, $plant->id);
         });
@@ -141,8 +151,10 @@ final class PlantRemovalService
             $plant = $this->live($plantId);
             $kept = $this->keptFrom($intoCode, $plant);
 
+            self::guardConfirmed($plant, $kept);
             $this->moveParentLinks($actor, $plant, $kept);
             $this->otherNames->takeOver($actor, $plant, $kept);
+            $this->moveLabel($actor, $plant, $kept);
             $this->copyMerger->moveAll($actor, $plant, $kept, $reason);
             $this->votes->moveToPlant($plant->id, $kept->id, $kept->createdBy);
             $this->unpinMainPhoto($actor, $plant);
@@ -214,7 +226,7 @@ final class PlantRemovalService
         if ($plant->name === null || trim($plant->name) === '') {
             return null;
         }
-        $problem = $plant->stage->rank() < CultivarNameRule::FROM->rank() ? null : $this->nameRule->takenProblem($plant, $plant->name);
+        $problem = $plant->stage->rank() < CultivarNameRule::FROM->rank() ? null : $this->nameRule->takenProblem($plant);
 
         return $problem === null
             ? null
@@ -253,6 +265,36 @@ final class PlantRemovalService
             ]);
             $this->plants->update($child->id, $changes, $actor->id);
             $this->logMoves($actor, self::ENTITY, $child->id, $changes, $from, $to);
+        }
+    }
+
+    /**
+     * Stop a merge that would take a cultivar's plant away (D248).
+     *
+     * @throws ValidationException
+     */
+    private static function guardConfirmed(Plant $plant, Plant $kept): void
+    {
+        if (!$plant->isConfirmed()) {
+            return;
+        }
+        $name = "{$plant->code()} is the confirmed plant of the cultivar '{$plant->cultivarName}' ({$plant->cultivarCode()})";
+        throw new ValidationException(['into_code' => $kept->isConfirmed()
+            ? "$name, and {$kept->code()} is that of '{$kept->cultivarName}' ({$kept->cultivarCode()}). Set back the one whose name is given up "
+                . 'below ' . CultivarNameRule::FROM->label() . ' first, then merge that one into the other.'
+            : "$name, so keep that record: open {$kept->code()} and merge it into {$plant->code()}."]);
+    }
+
+    /** The label "received as this cultivar" goes to the kept record when that has no cultivar, and off the merged one. */
+    private function moveLabel(User $actor, Plant $plant, Plant $kept): void
+    {
+        $label = $this->cultivarLinks->labelOf($plant);
+        if ($label === null) {
+            return;
+        }
+        $this->cultivarLinks->label($actor, $plant, null, 'records merged');
+        if ($kept->cultivarId === null) {
+            $this->cultivarLinks->label($actor, $kept, $label, 'records merged');
         }
     }
 
