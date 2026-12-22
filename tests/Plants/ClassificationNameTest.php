@@ -148,7 +148,7 @@ final class ClassificationNameTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, '<p class="classification__names muted small">Sarracenia × moorei (Kew; Barry Rice)</p>'));
 
         $about = $this->send('GET', '/about')->body();
-        $this->assertTrue(str_contains($about, 'Others call Rubra var. Jonesii Sarracenia jonesii (Kew), Sarracenia rubra subsp. jonesii (McPherson &amp; Schnell).'));
+        $this->assertTrue(str_contains($about, 'Rubra var. Jonesii is also called Sarracenia jonesii (Kew), Sarracenia rubra subsp. jonesii (McPherson &amp; Schnell).'));
         $this->assertTrue(str_contains($about, '<h3>Named hybrids</h3>'));
 
         $this->assertTrue(str_contains($this->send('GET', $plant->path())->body(), 'Flava × Leucophylla is also called Sarracenia × moorei (Kew; Barry Rice).'));

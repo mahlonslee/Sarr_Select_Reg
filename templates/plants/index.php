@@ -163,7 +163,7 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
                 <?php // The second species of a hybrid (D228), only while the list is narrowed to one. ?>
                 <?php if ($filter->crossedWith !== null): ?>
                     <label class="visually-hidden" for="plants-with">Crossed with, and no other species</label>
-                    <select name="with" id="plants-with">
+                    <select name="with" id="plants-with" class="plant-filters__with">
                         <option value="">Any other species</option>
                         <?php if ($filter->crossedWith->variety !== null): ?>
                             <option value="<?= $filter->crossedWith->id() ?>" selected>× <?= $this->e($filter->crossedWith->name()) ?></option>

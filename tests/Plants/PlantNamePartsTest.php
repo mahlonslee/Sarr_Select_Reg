@@ -351,7 +351,7 @@ final class PlantNamePartsTest extends ControllerTestCase
     {
         $page = self::oneLine($this->send('GET', $this->typed->path(), $this->moderator)->body());
 
-        $this->assertTrue(str_contains($page, "This record's name and its parts, makeup"));
+        $this->assertTrue(str_contains($page, 'The parts of the name, makeup'));
     }
 
     // ---- Everything else reads the full name ----------------------------------

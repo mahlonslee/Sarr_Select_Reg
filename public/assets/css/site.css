@@ -2262,6 +2262,15 @@ select.input--short {
         justify-self: start;
     }
 
+    /* The second species of a hybrid (D228) goes under the first and its variety. */
+    .plant-filters__species {
+        flex-wrap: wrap;
+    }
+
+    .plant-filters__species > .plant-filters__with {
+        flex-basis: 100%;
+    }
+
     .plant-filters__more > summary {
         display: list-item;
         cursor: pointer;

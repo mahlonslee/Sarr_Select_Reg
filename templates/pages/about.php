@@ -197,7 +197,7 @@ $count = static fn (int $number, string $one, string $many): string => $number .
                     Varieties: <?= $this->e(implode(', ', array_map(static fn (Variety $variety): string => $variety->name, $entry['varieties']))) ?>.
                 <?php endif; ?>
                 <?php foreach ($otherNames->ofSpecies($entry['species']->id) as $meaning => $names): ?>
-                    <br>Others call <?= $this->e($meaning) ?> <?= $this->e(ClassificationNames::inWords($names)) ?>.
+                    <br><?= $this->e($meaning) ?> is also called <?= $this->e(ClassificationNames::inWords($names)) ?>.
                 <?php endforeach; ?>
                 <br>
                 <?php if ($entry['traits'] === []): ?>

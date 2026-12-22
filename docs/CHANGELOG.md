@@ -3,6 +3,20 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — Other names (D227 to D229)
+
+Design 1 of D209. **Migrations `0054` and `0055`.** No record changes.
+
+- **A plant** can have other names: earlier names, label names and different spellings. They stand
+  under its name as "Also known as", are edited on the Edit form, and the search finds the plant by them.
+  A rename offers to keep the old name.
+- **Species, varieties and hybrids** show what Kew and others call them, on Classification, About and the
+  Makeup card. A search for "S. × moorei" or "Burkii" leads to the plants it means. An Admin keeps
+  the list under Admin > Dropdown lists.
+- **The Plants list** can be narrowed to two species and no other, so the pairs on Classification are links.
+- **A merge** gives the kept record the other record's names.
+- `tools/check-integrity.php` has two more checks.
+
 ## 2026-12-22 — What the holiday reviews found, mended (D210)
 
 The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's shared folder.

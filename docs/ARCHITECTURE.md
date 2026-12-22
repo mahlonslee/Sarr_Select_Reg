@@ -290,6 +290,16 @@ to the trait of its area, rather than creating services inside controllers.
   (`ClassificationGuide::$traits`; `PlantTrait::spelledOut()` is what a short name stands
   for); a trait count's `ClassificationBranch` carries its `PlantTrait`; on `/classification`
   each species' varieties and traits fold into a `<details>` whose summary holds no link (D197).
+- **Other names of a plant** (D227): `Plants\PlantOtherNameService` (`App::plantOtherNameService()`)
+  holds the rules; `PlantService` calls `read()` and `save()` with the plant's edit form
+  (`templates/plants/form-other-names.php`), and `PlantRemovalService` calls `takeOver()` in a merge
+  (D229). The search finds them in `PlantListRepository::filter()`; `foundBy()` gives the words "found
+  by its other name"; `clashesOf()` the other plants that go by one of the names (`PlantNameClash`).
+- **Other names of species, varieties and hybrids** (D228): `Plants\ClassificationNameService`
+  reads them all as `ClassificationNames`, which answers what the pages ask without the database:
+  the names of an item or a pair, of a plant's makeup (`ofMakeup()`), and what a search text means
+  (`named()`). `ClassificationItem` is a species with a variety or none. The Admin's page is
+  `ClassificationNameAdminController` (`/admin/classification-names`).
 - **Varieties from names** (`/admin/variety-matches`, D195): `Plants\VarietyMatcher` reads a
   name (no database); `Plants\CrossedName` reads the cross a name writes and says how much of
   the plant a word in it speaks for, so a variety named for one parent only is not proposed for
@@ -328,7 +338,9 @@ to the trait of its area, rather than creating services inside controllers.
   `PlantListRepository::page()` / `count()` share one WHERE (`filter()`), the species and trait
   parts as `p.id IN (SELECT plant_id …)` on the tables' species and trait indexes. The
   "Find by ancestry" under the filters leads to the species the search text names
-  (`PlantSearch::speciesNamedIn()`), or to `/classification` (D205). The
+  (`PlantSearch::speciesNamedIn()`), to the plants another name in it means
+  (`PlantSearch::otherNamesIn()`, D228), or to `/classification` (D205). `with=` adds a second
+  species or variety: only plants of those two species and no other are listed. The
   page's makeups and traits come from `PlantMakeupService::ofPlants()` and
   `PlantTraitService::ofPlants()`: a few queries for the whole page, never one per row. The
   Makeup column is `PlantMakeup::shortLine()` ("Flava 50, Leuco. 50"); the class and trait
@@ -845,7 +857,7 @@ nothing found; 1: something found; 2: it could not run.
   unknown kind; a photo naming another collection record's clone; a plant's pinned main photo
   that is not its own or was taken down; `photos.vote_count` against `photo_votes`; custom-field
   values of a missing record; hybrid classes that contradict the species shares, and shares over
-  100 in all (D205); photo rows without their two files, files no row names, and
+  100 in all (D205); other names of plants, species and hybrids with a wrong key (D227, D228); photo rows without their two files, files no row names, and
   files of a photo taken down (D50 deletes them). A new check is one more method, added to
   `run()`. The tables of the kinds of record are listed in `IntegrityCheck::TABLES`.
 - **Nothing is repaired.** A problem is looked into and fixed by hand on a copy, or by a
