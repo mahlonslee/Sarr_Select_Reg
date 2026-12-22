@@ -49,11 +49,6 @@ final class LocalTime
         return $groups;
     }
 
-    public function zoneName(): string
-    {
-        return $this->zone->getName();
-    }
-
     /**
      * A stored UTC time as a local date for people to read, e.g. 'Dec 5, 2026': the style of
      * every date the site shows (D185), and of the dates typed with a record (PartialDate).

@@ -215,12 +215,6 @@ final class Request
         return $isLocalPath ? $next : $default;
     }
 
-    /** @return array<string, mixed> */
-    public function files(): array
-    {
-        return $this->files;
-    }
-
     /**
      * The files sent in one file box, whether it takes one file or several
      * (name="photos[]" multiple). A box left empty gives an empty list.

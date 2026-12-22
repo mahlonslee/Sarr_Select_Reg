@@ -69,16 +69,6 @@ final class DirectionalCrossRepository
     }
 
     /**
-     * Every cross, newest first.
-     *
-     * @return list<DirectionalCross>
-     */
-    public function all(): array
-    {
-        return array_map([DirectionalCross::class, 'fromRow'], $this->db->fetchAll(self::SELECT . ' ORDER BY dc.id DESC'));
-    }
-
-    /**
      * The crosses with these ids, keyed by id; an id with no cross is left out.
      * One query for a whole list (the Seed Crosses and Growouts a search finds).
      *
