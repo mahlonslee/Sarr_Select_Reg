@@ -66,6 +66,17 @@ final class StageRequestBlockerLinksTest extends ControllerTestCase
         }
     }
 
+    public function testARemovedPlantIsNotNamedOnThePagesAboutIt(): void
+    {
+        $this->app()->plantRemovalService()->remove($this->moderator, $this->plant->id, 'Made by mistake');
+
+        foreach ([[$this->plant->path() . '/requests/new', []], ['/corrections/new', ['kind' => 'plant', 'id' => '1']]] as [$address, $query]) {
+            $page = $this->send('GET', $address, $this->otherGrower, [], $query)->body();
+            $this->assertTrue(str_contains($page, 'SARR-000001') && str_contains($page, 'removed'), $address);
+            $this->assertFalse(str_contains($page, 'Big Red'), "$address does not name it.");
+        }
+    }
+
     public function testAPlantWithAnOpenRequestLinksToThatRequest(): void
     {
         $this->app()->plantService()->update($this->grower, $this->plant->id, ['name' => 'Big Red', 'clone_name' => 'Big Red'], []);

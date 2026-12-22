@@ -19,7 +19,8 @@
 use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Stages\StageRequestService;
 
-$plantLabel = $plant->code() . ($plant->name !== null ? ' · ' . $plant->name : '');
+// A removed plant is called by its ID alone, as on its own page (D161 point 9).
+$plantLabel = $plant->code() . ($plant->name !== null && !$plant->isRemoved() ? ' · ' . $plant->name : '');
 ?>
 <?= $this->partial('partials/breadcrumb', ['crumbs' => [
     ['label' => 'Plants', 'path' => '/plants'],

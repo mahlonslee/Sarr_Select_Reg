@@ -30,7 +30,7 @@ $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow,
 ]]) ?>
 <h1>
     Request <?= $this->e((string) $stageRequest->id) ?>:
-    <?= $this->e($plant->code()) ?><?= $plant->name !== null ? ' · ' . $this->e($plant->name) : '' ?>
+    <?= $this->e($plant->code()) ?><?= $plant->name !== null && !$plant->isRemoved() ? ' · ' . $this->e($plant->name) : '' ?>
 </h1>
 
 <section class="card">
