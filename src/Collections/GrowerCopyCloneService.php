@@ -135,6 +135,11 @@ final class GrowerCopyCloneService
                     return false;
                 }
             }
+            // The whole record ends with it, so its later receipts count too. Refusing here undoes the save above.
+            $problem = $this->copyService->endProblem($copy, $columns['ended_date']);
+            if ($problem !== null) {
+                throw new ValidationException(['ended_date' => 'This is the last clone still growing, so the whole record ends with it. ' . $problem]);
+            }
             $this->copyService->endWithLastClone($actor, $copy, $columns);
 
             return true;

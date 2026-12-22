@@ -176,6 +176,28 @@ final class LaterReceiptTest extends ControllerTestCase
         );
     }
 
+    public function testTheRecordCannotEndBeforeALaterReceiptArrived(): void
+    {
+        $this->receipts->add($this->grower, $this->copy->id, ['received_date' => ['year' => '2025', 'month' => '6']]);
+        $end = fn (array $date) => $this->copies->end($this->grower, $this->copy->id, ['ended_date' => $date]);
+
+        $error = $this->assertThrows(ValidationException::class, fn () => $end(['year' => '2025', 'month' => '1']));
+        $this->assertTrue(str_contains($error->errors()['ended_date'], 'later receipt of the plant (Jun 2025)'));
+
+        // The last clone ends the record with it (D59), so the same holds there; an earlier one may have gone any time.
+        $clones = $this->app()->growerCopyCloneService();
+        [$first, $last] = [$clones->add($this->grower, $this->copy->id, 'Bog bed'), $clones->add($this->grower, $this->copy->id, 'Pot')];
+        $early = ['ended_date' => ['year' => '2025', 'month' => '1']];
+        $clones->end($this->grower, $this->copy->id, $first->id, $early);
+        $error = $this->assertThrows(ValidationException::class, fn () => $clones->end($this->grower, $this->copy->id, $last->id, $early));
+        $this->assertTrue(str_contains($error->errors()['ended_date'], 'last clone still growing'));
+        $this->assertTrue($this->app()->growerCopyRepository()->findClone($last->id)->isGrowing(), 'Nothing was saved.');
+
+        // "2025" may be after June, so it is allowed.
+        $end(['year' => '2025']);
+        $this->assertFalse($this->app()->growerCopyRepository()->find($this->copy->id)->isGrowing());
+    }
+
     public function testTheHistoryNoteNamesAMemberSourceInPlainWords(): void
     {
         // Small fixes 1c: no column names or stored keys in the note, a member by their name.
