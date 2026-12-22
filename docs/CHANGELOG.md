@@ -3,6 +3,15 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — Rehearsal on Linux: large photos and the host documents
+
+The site ran on Linux (Apache, PHP-FPM 8.4 and 8.5) with made-up data. Where PHP counts picture
+memory and allows 128 MB, a 50 megapixel photo ended the whole upload with an empty page and left
+files behind. The site now asks for 512 MB; where a host keeps less, only the photo that does not
+fit is refused (`Photos\PictureMemory`); and an error that stops PHP at once shows the error page
+(`ErrorHandler::handleShutdown()`). `HOSTING_CHECKLIST.md` and `RESTORE_RUNBOOK.md` are corrected
+from the rehearsal. Tests: `PictureMemoryTest`, `ErrorHandlerTest`. No migration.
+
 ## 2026-12-14 — Security choices before launch (D202)
 
 The owner accepted the security review's recommendations. New accounts now wait for an

@@ -5,7 +5,9 @@
 goes public and in what order, and what is not built yet.
 
 Every statement here was checked against the code and settings of 2026-12-07, on this PC
-(XAMPP, Apache, PHP 8.5.13). **The site has never run on a real host.** Where something
+(XAMPP, Apache, PHP 8.5.13). **The site has never run on a real host.** On 2026-12-22 it ran on
+Linux in a cloud container laid out like shared hosting (Apache 2.4, PHP-FPM 8.4 and 8.5, made-up
+data); what that showed is marked "Rehearsed" below. Where something
 could not be checked on this PC, the text says "not checked" and why. Treat the first real
 host as the test of this document, and correct it there.
 
@@ -21,14 +23,16 @@ the same commands are `php tools/migrate.php run` and so on, run from the site's
 | 1.1 | **PHP 8.4 or newer** | `docs/README.md` states 8.4: the backups, the integrity check and the test copy use `Pdo\Sqlite`, which is new in 8.4 (D177). The site is built on 8.5. The tests have passed on 8.4 and 8.5 on Linux (`.github/workflows/tests.yml`; switched off for now, see `docs/README.md`). | `php -v` on the host. Then upload the site and run `php tests/run.php` there: it must end with every test passing. The tests use an empty database held in memory, never the real one. |
 | 1.2 | PHP extension **`pdo_sqlite`** | The database is one SQLite file. | `php -m` lists `pdo_sqlite`. |
 | 1.3 | PHP extension **`mbstring`** | Names and text lengths. | `php -m` lists `mbstring`. |
+| 1.3a | PHP extensions `dom` and `simplexml` (only for the tests and the spreadsheet import) | Not needed to run the site. Without them 13 tests stop with "not found" errors. Many Linux hosts have them in one package, `php-xml`. | `php -m` lists `dom` and `SimpleXML`. |
 | 1.4 | PHP extension **`gd`, with JPEG, PNG and WebP support** | Every uploaded photo is opened and saved again as a JPEG, and a thumbnail is made (`src/Photos/ImageResizer.php`). | `php -m` lists `gd`. Then `php -r "var_dump(function_exists('imagecreatefromwebp'), function_exists('imagecreatefromjpeg'), function_exists('imagecreatefrompng'));"` must print `true` three times. |
+| 1.4a | **A font for the watermark** | The name on a photo is drawn with DejaVu Sans Bold, Liberation Sans Bold or Arial Bold, whichever is there. Rehearsed: with none of them the name is tiny and "Zoë Müller" becomes "Zo?? M??ller", and it cannot be redone later, because the original photo is not kept. | `ls /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf /usr/share/fonts/dejavu/DejaVuSans-Bold.ttf /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf`: one must be found. If none is, do not let members upload until the site has a font of its own (`ImageResizer::FONT_FILES`). |
 | 1.5 | PHP extension `exif` (wanted, not required) | Reads what the camera wrote into a JPEG. The code uses it when it is there and carries on without it. | `php -m` lists `exif`. |
 | 1.6 | A **web root that points at `public/`**, or **Apache with `mod_rewrite` and `.htaccess` files allowed** | Only `public/` may be reachable from the web. See section 1a below. | Step 2.9 of the pre-launch list. |
 | 1.7 | **A command line (SSH) with the same PHP** | `tools\migrate.php` and `tools\create-user.php` run only from a command line; both refuse to run from a browser. | Sign in over SSH and run `php -v`. On some hosts the command-line PHP is an older version than the web one: compare with what a page reports. If the host has no command line at all, see section 1b. |
 | 1.8 | **A writable `storage/` folder on the host's own disk** | The database (`storage/database/`), the photos (`storage/photos/`) and the error log (`storage/logs/`) are written there. The database uses write-ahead logging, so SQLite also makes two helper files beside `registry.sqlite` (`-wal` and `-shm`): the *folder* must be writable, not only the file. | Step 2.5. Ask the host whether the disk is a local one; SQLite is not safe on a network share (general SQLite advice, not checked here). |
 | 1.9 | **HTTPS** with a valid certificate | Passwords and the sign-in cookie travel over it. When the visitor is on HTTPS the site marks the sign-in cookie Secure and sends `Strict-Transport-Security` by itself. | Open the site with `https://`. **The site does not redirect `http://` to `https://` itself** (no such code was found); switch on the host's "force HTTPS" option. |
 | 1.10 | **Upload limits: 20 MB a file, 10 files, 210 MB a form** | DECISIONS D46. The site asks for these in `public/.htaccess` (PHP inside Apache) and `public/.user.ini` (PHP-FPM, FastCGI). A host may cap them lower, and a proxy or nginx in front may have its own limit on the size of a request. | Step 2.11. |
-| 1.11 | **Enough memory and time for large photos** | The site opens pictures of up to 50 megapixels and allows itself 180 seconds for an upload. How much `memory_limit` that needs was **not measured**; as a rough guide GD needs 4–5 bytes a pixel, so about 250 MB for the largest picture, less for ordinary phone photos (12 megapixels: about 60 MB). | Upload the largest photo you expect members to send (step 2.11) and look at the error log afterwards. |
+| 1.11 | **Enough memory and time for large photos** | The site opens pictures of up to 50 megapixels and allows itself 180 seconds for an upload. Rehearsed, real memory of one PHP process: 12 megapixels about 90 MB; 24 about 130 MB; 50 as JPEG about 230 MB, as PNG 350 MB, as WebP 400 MB. The site asks for `memory_limit` 512M in the same two files as item 1.10. PHP with its own copy of GD counts pictures against that limit, PHP with the system's GD does not; either way a host may stop an account that uses too much in total. | `php -r "var_dump(GD_BUNDLED);"`: `1` means pictures are counted. Ask the host how much memory all of an account's processes may use together. Then step 2.11. |
 | 1.12 | **Scheduled backups of `storage/`** kept somewhere else | The site makes its own backups into `storage/backups/` (`tools/backup.php`, Admin > Backups), but on the same disk and only when asked (section 3). The host's backups are still the only ones kept somewhere else. | Ask the host: how often, kept how long, and can *you* restore a single folder yourself. Do one restore as a test before launch. |
 
 Listed in `docs/README.md` but not found in use: the `fileinfo` extension. A search of
@@ -98,7 +102,7 @@ This deletes the test copy and its files, so they cannot be uploaded by mistake.
 - `database/migrations/` (every file, unchanged: the migration tool refuses to run if an
   applied file was edited or is missing)
 - `tools/migrate.php`, `tools/create-user.php`, `tools/rebuild-thumbnails.php`,
-  `tools/check-integrity.php`
+  `tools/check-integrity.php`, `tools/backup.php` (the restore runbook needs it on the host)
 - `storage/.htaccess`, and the empty folders `storage/database/`, `storage/photos/`,
   `storage/logs/`, `storage/backups/` (the site makes the first three itself if it is
   allowed to)
@@ -158,8 +162,14 @@ Save it as UTF-8 **without** a byte-order mark.
 | `logs.max_bytes` | Leave it out | The error log is capped at 5 MB, with one older file kept beside it (D139). |
 | `app.display_timezone` | Leave it out, or a PHP time zone name | The zone times are shown in for visitors; the default is `America/Los_Angeles`. |
 
-**Folder permissions** (Linux hosts; not checked, this PC is Windows):
+**Folder permissions** (Linux hosts; rehearsed 2026-12-22 with PHP running as the account's own user,
+as most shared hosts do):
 
+- **Close `storage/` to the server's other customers: `chmod 700 storage`.** Files are made readable
+  by every account on the server. In the rehearsal another account could read `registry.sqlite`,
+  which holds every member's email address and password hash, until this was done. The site worked
+  afterwards in both set-ups of section 1a. If pages then fail, PHP runs as a different account from
+  yours: put it back to 755 and ask the host.
 - The account PHP runs as must be able to **write** in `storage/database/`,
   `storage/photos/`, `storage/logs/` and `storage/sessions/` (the site makes the last one
   itself when `storage/` is writable). Folders the site makes itself are made with
@@ -207,7 +217,10 @@ your Admin account.
 php tests/run.php
 ```
 
-It must end with every test passing. This is the check that the host's PHP version and
+It must end with every test passing when the whole project is there (a Git checkout, `docs/` and
+`tools/` included). With only the files of step 2.4, exactly 9 fail: seven in `DevelopmentToolsTest`
+and two in `LineEndingsTest`, which look for files that were left out on purpose. Any other failure
+is a real one. This is the check that the host's PHP version and
 extensions do what the code expects (items 1.1–1.5). The tests do not touch the real
 database. Delete `tests/` from the host afterwards if you wish.
 
@@ -232,7 +245,9 @@ https://example.org/public/index.php
 
 Tried on this PC on 2026-12-07 under `http://localhost/Sarr_Select_Reg/`: the three
 `storage/` addresses and `.user.ini` answered 403 (forbidden), all the others 404 (the
-site's own "not found" page, because the root `.htaccess` hands them to `public/`). If any address shows PHP code, settings or starts a download, **take
+site's own "not found" page, because the root `.htaccess` hands them to `public/`). Rehearsed on
+Linux 2026-12-22: the same with the root `.htaccess`; with the web root at `public/`, all are 404
+except `.user.ini` (403). If any address shows PHP code, settings or starts a download, **take
 the site offline** and fix the web root before anything else: `config.local.php` holds the
 secret and `registry.sqlite` holds every member's email address and password hash.
 
@@ -339,11 +354,12 @@ Gathered from the text above, so the first real host can be used to close each o
 1. ~~PHP 8.3 and 8.4 (item 1.1).~~ Answered by D177: PHP 8.4 or newer; the tests have passed on 8.4 and 8.5 on GitHub (switched off for now, see `docs/README.md`).
 2. Any web server other than Apache (section 1a).
 3. A host with no command line (section 1b).
-4. Linux file permissions and two different accounts for the command line and the web
-   server (step 2.5).
-5. The memory a 50-megapixel photo needs (item 1.11).
+4. ~~Linux file permissions~~ (rehearsed 2026-12-22, step 2.5). Still open: two different accounts for
+   the command line and the web server.
+5. ~~The memory a 50-megapixel photo needs~~ (measured 2026-12-22, item 1.11). Still open: what the
+   real host allows.
 6. The site behind a real proxy or load balancer (step 2.5, D140).
-7. The oldest SQLite version the site works with. This PC's PHP 8.5 carries its own recent
-   SQLite; the tests on the host (step 2.8) are the check.
-8. `.user.ini` on a PHP-FPM host: the file is in place, but this PC runs PHP inside Apache,
-   where the `.htaccess` lines are the ones used.
+7. The oldest SQLite version the site works with. The tests pass with 3.46.1 (2026-12-22, Linux); an
+   older one is not checked. The tests on the host (step 2.8) are the check.
+8. ~~`.user.ini` on a PHP-FPM host.~~ Rehearsed 2026-12-22: its limits are used, with the web root at
+   `public/` too. A change to the file takes up to five minutes to count.

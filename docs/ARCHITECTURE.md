@@ -921,7 +921,8 @@ can also be changed on Admin > Settings (`/admin/settings`):
   `::forbidden('…')`. `App` shows a friendly page with the right status.
 - Programming errors: PHP warnings become exceptions, so they are never ignored.
   `ErrorHandler` logs them to `storage/logs/php-errors.log` and shows details only
-  when `app.debug` is true on a development PC.
+  when `app.debug` is true on a development PC. An error that stops PHP at once
+  (out of memory or time) gets the same error page, from `handleShutdown()`.
 - The log has a size cap, `logs.max_bytes` (5 MB): past it `Core\LogFile` renames it
   `php-errors.log.1`, replacing the one before, and a new file starts.
 
