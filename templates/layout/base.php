@@ -64,7 +64,7 @@ use SarrSelectReg\Pages\Navigation;
     </div>
     <nav id="main-nav" class="main-nav" aria-label="Main menu">
         <?php foreach (Navigation::itemsOf($navigation, Navigation::MAIN) as $path => $item): ?>
-            <?php $isCurrent = $path === '/' ? $currentPath === '/' : str_starts_with($currentPath, $path); ?>
+            <?php $isCurrent = Navigation::isCurrent($item, $currentPath); ?>
             <a href="<?= $this->e($this->url($path)) ?>"
                class="main-nav__link<?= $isCurrent ? ' is-current' : '' ?>"
                <?= $isCurrent ? 'aria-current="page"' : '' ?>><?= $this->e($item['label']) ?></a>

@@ -25,11 +25,11 @@ final class Navigation
     public const ACCOUNT = 'account';
 
     /**
-     * @param list<array{path: string, label: string, show: string, menu?: string, count?: string|array<string, string>}> $items
+     * @param list<array{path: string, label: string, show: string, menu?: string, count?: string|array<string, string>, also?: list<string>}> $items
      * @param array<string, callable(): int> $counts how to count each thing an item's 'count' may name;
      *                                               called only for an item this visitor sees
-     * @return array<string, array{label: string, menu: string, waiting: int}> path => the item, for the
-     *         items this visitor may see; the label already ends with the number waiting, if any
+     * @return array<string, array{label: string, menu: string, waiting: int, areas: list<string>}> path => the item,
+     *         for the items this visitor may see; the label already ends with the number waiting, if any
      */
     public static function visibleItems(array $items, ?User $user, array $counts = []): array
     {
@@ -45,10 +45,29 @@ final class Navigation
                 'label'   => $item['label'] . ($shown === [] ? '' : ' (' . implode(', ', array_keys($shown)) . ')'),
                 'menu'    => self::menuOf($item),
                 'waiting' => array_sum($shown),
+                // The addresses of the pages it stands for, for isCurrent().
+                'areas'   => [$item['path'], ...($item['also'] ?? [])],
             ];
         }
 
         return $visible;
+    }
+
+    /**
+     * Is the page at $currentPath one of the item's? The pages in and below
+     * each of its areas are; Home is only itself.
+     *
+     * @param array{areas: list<string>} $item from visibleItems()
+     */
+    public static function isCurrent(array $item, string $currentPath): bool
+    {
+        foreach ($item['areas'] as $area) {
+            if ($currentPath === $area || ($area !== '/' && str_starts_with($currentPath, $area . '/'))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -82,8 +101,8 @@ final class Navigation
     /**
      * The visible items of one menu.
      *
-     * @param array<string, array{label: string, menu: string, waiting: int}> $visible from visibleItems()
-     * @return array<string, array{label: string, menu: string, waiting: int}>
+     * @param array<string, array{label: string, menu: string, waiting: int, areas: list<string>}> $visible from visibleItems()
+     * @return array<string, array{label: string, menu: string, waiting: int, areas: list<string>}>
      */
     public static function itemsOf(array $visible, string $menu): array
     {
@@ -94,7 +113,7 @@ final class Navigation
      * Everything waiting in one menu, added up: the number shown on the
      * member's name, so a count is still seen while their menu is closed.
      *
-     * @param array<string, array{label: string, menu: string, waiting: int}> $visible from visibleItems()
+     * @param array<string, array{label: string, menu: string, waiting: int, areas: list<string>}> $visible from visibleItems()
      */
     public static function waitingIn(array $visible, string $menu): int
     {

@@ -44,6 +44,15 @@ final class HeaderMenuTest extends ControllerTestCase
         ));
     }
 
+    public function testCrossesIsTheCurrentItemOnEveryCrossLevel(): void
+    {
+        foreach (['/crosses', '/crosses/DC-000001', '/seed-crosses/SC-000001', '/growouts/GO-000001'] as $path) {
+            $mainMenu = self::between($this->send('GET', $path)->body(), '<nav id="main-nav"', '</nav>');
+            $this->assertSame(1, substr_count($mainMenu, 'aria-current="page"'), $path);
+            $this->assertSame(1, preg_match('/aria-current="page"\s*>Crosses</', $mainMenu), $path);
+        }
+    }
+
     public function testTheMembersPagesAreUnderTheirNameNotInTheMainMenu(): void
     {
         $page = $this->send('GET', '/about', $this->moderator)->body();
