@@ -1,0 +1,2 @@
+# The tools the browser tests use; "npm install" fetches them. Everything the tests make goes in storage/, which Git ignores.
+/node_modules/

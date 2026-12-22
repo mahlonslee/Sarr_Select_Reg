@@ -46,6 +46,7 @@ Run these from the project folder (`C:\xampp\htdocs\Sarr_Select_Reg`):
 | Apply database migrations | `C:\xampp\php\php.exe tools\migrate.php run` |
 | See which migrations are applied | `C:\xampp\php\php.exe tools\migrate.php status` |
 | Run the automated tests | `C:\xampp\php\php.exe tests\run.php` |
+| Run the browser tests (needs Node.js; `../tests/Browser/README.md`) | `npm test` in `tests\Browser` |
 | Create an account (e.g. the first Admin) | `C:\xampp\php\php.exe tools\create-user.php --name="Name" --email=address --role=admin` |
 
 `create-user.php` prints a random temporary password once. Sign in with it,

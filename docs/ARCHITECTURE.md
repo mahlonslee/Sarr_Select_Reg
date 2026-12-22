@@ -17,6 +17,7 @@ follow when changing it. Read this before writing code for the site.
 | `storage/` | Database file, photos, logs, backups | No |
 | `tools/` | Command-line scripts (migrate, backup, …) | No |
 | `tests/` | Automated tests (`tests/run.php`) | No |
+| `tests/Browser/` | Tests in a real browser, for developers (its `README.md`); the site needs nothing in it | No |
 | `docs/` | This documentation | No |
 
 The root `.htaccess` sends every web request into `public/`, so nothing outside
