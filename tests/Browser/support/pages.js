@@ -75,6 +75,10 @@ export const PAGES = [
     // A member's own pages
     ['/account', MEMBERS, ['visitor']],
     ['/my/collection', ['growerA', 'growerB'], ['visitor']],
+    ['/my/collection/import', ['admin'], ['visitor', 'growerA', 'moderator']],
+    ['/my/collection/import/columns', ['admin'], ['visitor', 'growerA']],
+    ['/my/collection/import/check', ['admin'], ['visitor', 'growerA']],
+    ['/my/collection/import/confirm', ['admin'], ['visitor', 'growerA']],
     ['/my/requests', ['growerA', 'growerB'], ['visitor']],
     ['/my/suggestions', ['growerA', 'growerB'], ['visitor']],
     ['/requests/{request}', ['visitor', 'growerB', 'moderator']],

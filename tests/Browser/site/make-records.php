@@ -66,12 +66,40 @@ $records += makeSeedlings($app, $growerA, $growerB, (int) $records['growoutId'])
 $records += makeFullPlant($app, $records, $users, $seedGrowers);
 $records += makeOtherPlants($app, $records, $users);
 $records += makeSuggestions($app, $records, $users);
+startImport($app, $admin);
 
 // An account waiting for an Admin's approval, for Admin > Users.
 $app->accountService()->register('Waiting Member', 'waiting-member@example.test', 'browser-tests-1', 'browser-tests-1', 'browser-tests');
 
 file_put_contents($resultFile, json_encode($records, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n");
 echo count($records) . ' named records for the browser tests.' . PHP_EOL;
+
+/**
+ * An import an Admin has not confirmed, with a row of each kind: ready, a possible
+ * duplicate, a name twice, one without a name, and words the site cannot place.
+ */
+function startImport(App $app, User $admin): void
+{
+    $path = tempnam(sys_get_temp_dir(), 'sheet');
+    $file = fopen($path, 'wb');
+    foreach ([
+        ['Plant name', 'Source', 'Date received', 'Qty', 'Leucophylla', 'Flava', 'Comments', 'Bench'],
+        ['Made-up Bog Star', 'A made-up nursery', '4/5/2024', '2', '50%', '50%', 'Tall, and late to open. The oldest of the bench, divided twice and given away once.', 'A1'],
+        ['Browser Test Beauty', 'A friend', '2023', '1', '', '', '', 'A2'],
+        [UNBROKEN_NAME . '-2', '', 'last spring', 'a few', '', '', LONG_PARENT, 'B1'],
+        ['made-up bog star', '', '2025', '', '', '', '', 'B2'],
+        ['', 'A made-up nursery', '2025', '3', '', '', '', 'B3'],
+    ] as $row) {
+        fputcsv($file, $row, ',', '"', '');
+    }
+    fclose($file);
+
+    $imports = $app->sheetImportService();
+    $imports->upload($admin, [['name' => 'made-up bench list 2026.csv', 'path' => $path, 'error' => UPLOAD_ERR_OK, 'size' => (int) filesize($path)]]);
+    unlink($path);
+    $draft = $imports->draftOf($admin) ?? throw new RuntimeException('The import did not start.');
+    $imports->matchColumns($admin, $draft, $app->columnTargets()->proposedFor($draft->table()), false, 'private');
+}
 
 function member(App $app, string $email): User
 {

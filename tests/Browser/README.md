@@ -75,7 +75,7 @@ baseline and the comparison makes the two sites differ; take a new baseline then
 | `specs/pages/breakpoints.spec.js` | What each width is meant to look like |
 | `specs/pages/refused.spec.js` | Who is refused which page, and each role's menu |
 | `specs/pages/theme-and-keyboard.spec.js` | The themes, the Tab key, search suggestions, and the site without JavaScript |
-| `specs/flows/` | What members do: register, record a cross and take it to a Cultivar, add a note and a photo, suggest a correction |
+| `specs/flows/` | What members do: register, record a cross and take it to a Cultivar, add a note and a photo, suggest a correction, import a spreadsheet |
 | `specs/compare/` | The comparison before and after a change |
 | `support/pages.js` | **The list of pages and roles. A new page needs a line here.** |
 | `support/states.js` | Menus, messages and other states the comparison looks at |
