@@ -8,26 +8,21 @@ use SarrSelectReg\Core\HttpException;
 use SarrSelectReg\Users\User;
 
 /**
- * Who may import a spreadsheet (D235): Admins, and every member once an Admin
- * has switched it on (Settings\Setting::MembersMayImport). Whoever imports
+ * Who may import a spreadsheet: Moderators and Admins (D235). Whoever imports
  * does it for their own collection only.
  */
 final class ImportAccess
 {
-    public function __construct(private readonly bool $isOpenToMembers)
+    public static function allows(?User $user): bool
     {
-    }
-
-    public function allows(?User $user): bool
-    {
-        return $user !== null && ($user->isAdmin() || $this->isOpenToMembers);
+        return $user !== null && $user->canModerate();
     }
 
     /** @throws HttpException 403 */
-    public function require(User $user): void
+    public static function require(User $user): void
     {
-        if (!$this->allows($user)) {
-            throw HttpException::forbidden('Importing a spreadsheet is not open to members yet. You can add plants one at a time.')
+        if (!self::allows($user)) {
+            throw HttpException::forbidden('Only Moderators and Admins can import a spreadsheet. You can add plants one at a time.')
                 ->withBackLink('/plants/new', 'Add a plant');
         }
     }

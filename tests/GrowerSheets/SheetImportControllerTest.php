@@ -7,7 +7,7 @@ namespace SarrSelectReg\Tests\GrowerSheets;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\GrowerSheets\SheetImportController;
 
-/** The four pages, from the file to the collection, as an Admin (importing is not open to members by default). */
+/** The four pages, from the file to the collection, as an Admin. */
 final class SheetImportControllerTest extends SheetImportTestCase
 {
     public function testFromTheFileToTheCollection(): void
@@ -67,8 +67,8 @@ final class SheetImportControllerTest extends SheetImportTestCase
     {
         $this->assertFalse(str_contains($this->send('GET', '/my/collection', $this->grower)->body(), SheetImportController::START));
         $this->assertSame(403, $this->send('GET', SheetImportController::START, $this->grower)->status());
-        $this->db->insert('settings', ['setting_key' => 'import.open_to_members', 'value' => '1', 'updated_at' => '2026-01-01 00:00:00']);
-        $this->assertSame(200, $this->send('GET', SheetImportController::START, $this->grower)->status());
+        $this->assertTrue(str_contains($this->send('GET', '/my/collection', $this->moderator)->body(), SheetImportController::START));
+        $this->assertSame(200, $this->send('GET', SheetImportController::START, $this->moderator)->status());
     }
 
     private function startImport(): Response

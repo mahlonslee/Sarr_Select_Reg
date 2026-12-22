@@ -32,8 +32,6 @@ final class SettingTest extends TestCase
             'evidence.registered_cultivar.photos'             => 10,
             // D192: how to reach an Admin, on the Privacy page.
             'app.admin_contact'                               => 11,
-            // D235: who may import a spreadsheet.
-            'import.open_to_members'                          => 12,
         ], array_column(
             array_map(static fn (Setting $setting): array => [$setting->value, $setting->number()], Setting::cases()),
             1,

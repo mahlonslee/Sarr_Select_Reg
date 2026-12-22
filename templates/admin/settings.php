@@ -1,7 +1,7 @@
 <?php
 /**
  * Admin > Settings: the settings an Admin can change without touching a
- * file, in groups, with one "Save settings" button for all of them and
+ * file, in six groups, with one "Save settings" button for all of them and
  * a "Back to the default" button beside each one that has been changed.
  *
  * The "Back to the default" buttons belong to a second, empty form at the
@@ -51,12 +51,6 @@ $groups = [
             . 'new member is told to try signing in later. Switching this back to No lets later registrations straight '
             . 'in; accounts already waiting still wait until an Admin approves or declines them.',
         'settings' => [Setting::ApproveNewAccounts],
-    ],
-    [
-        'title'    => 'Importing a spreadsheet',
-        'intro'    => 'A member who imports adds plants to their own collection only, after checking every row. The plants are '
-            . 'public records like any other, and cannot be deleted in bulk afterwards.',
-        'settings' => [Setting::MembersMayImport],
     ],
     [
         'title'    => 'Reaching an Admin',

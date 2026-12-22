@@ -35,7 +35,7 @@ use SarrSelectReg\Users\UserRepository;
  * - SARR-6, entered directly, in nobody's collection.
  * - Suggested correction 1, by ASKER, to SARR-1.
  * - Reports and photos of each visibility: the constants below.
- * - An import of ADMIN's in progress, with its columns matched (importing is for Admins by default, D235).
+ * - An import in progress of MODERATOR's and one of ADMIN's, with the columns matched (D235).
  */
 abstract class PermissionsTestCase extends ControllerTestCase
 {
@@ -90,7 +90,8 @@ abstract class PermissionsTestCase extends ControllerTestCase
         $this->makeField(RecordType::Plant, 'Origin', 'dropdown', ['option_list_id' => $list->id]);
 
         $this->app()->plantRemovalService()->remove($this->admin, 5, 'Entered twice.');
-        $this->startImport();
+        $this->startImport($this->moderator);
+        $this->startImport($this->admin);
     }
 
     public function tearDown(): void
@@ -183,7 +184,7 @@ abstract class PermissionsTestCase extends ControllerTestCase
         return MadeUpSheet::formFile($this->sheet());
     }
 
-    /** The mark the confirm page of ADMIN's import sends. */
+    /** The mark the confirm page sends: the same for both imports, which hold the same rows. */
     protected function importMark(): string
     {
         $imports = $this->app()->sheetImportService();
@@ -281,12 +282,12 @@ abstract class PermissionsTestCase extends ControllerTestCase
         }
     }
 
-    private function startImport(): void
+    private function startImport(User $member): void
     {
         $imports = $this->app()->sheetImportService();
-        $imports->upload($this->admin, MadeUpSheet::upload($this->sheet()));
-        $draft = $imports->draftOf($this->admin) ?? $this->fail('The import did not start.');
-        $imports->matchColumns($this->admin, $draft, ['A' => 'name'], false, 'public');
+        $imports->upload($member, MadeUpSheet::upload($this->sheet()));
+        $draft = $imports->draftOf($member) ?? $this->fail('The import did not start.');
+        $imports->matchColumns($member, $draft, ['A' => 'name'], false, 'public');
     }
 
     private function addRequestsAndSuggestion(): void

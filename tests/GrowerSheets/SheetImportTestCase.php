@@ -27,10 +27,9 @@ abstract class SheetImportTestCase extends ControllerTestCase
         parent::tearDown();
     }
 
-    /** The service as it is once an Admin has opened importing to members. */
     protected function service(): SheetImportService
     {
-        return $this->app(settings: ['import' => ['open_to_members' => true]])->sheetImportService();
+        return $this->app()->sheetImportService();
     }
 
     /**

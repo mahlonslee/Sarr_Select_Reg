@@ -1115,7 +1115,7 @@ plant in `RowJoiner`; to the sheet's columns in `SarraceniaSheet` (any sheet nam
 
 ### Importing a member's spreadsheet: `src/GrowerSheets/` (D233 to D235)
 
-My collection > Import a spreadsheet: a member brings a sheet with any columns, matches them to
+My collection > Import a spreadsheet: a Moderator or Admin brings a sheet with any columns, matches them to
 the site's fields, checks every row, and confirms. Unlike the tool above it is part of the site,
 knows no particular sheet, and writes only in the member's own name. It shares with the tool what
 is not about one sheet: `XlsxReader`, `ZipFile`, `SheetSource` and `ImportLedger` of `src/Import/`.
@@ -1123,7 +1123,7 @@ is not about one sheet: `XlsxReader`, `ZipFile`, `SheetSource` and `ImportLedger
 | Class | Its one job |
 |---|---|
 | `SheetImportController` | The pages, one a step. A step whose earlier one is not done leads back to it. |
-| `ImportAccess` | Who may import (`Setting::MembersMayImport`). |
+| `ImportAccess` | Who may import: Moderators and Admins. |
 | `SheetImportService` | The steps and their promises: rehearse and undo, all or nothing, only what was confirmed. |
 | `SheetFileReader`, `CsvReader`, `SheetTable`, `UnreadableSheet` | An uploaded file, within limits, as headings and cells of text. |
 | `ColumnTargets`, `ColumnTarget`, `SheetAnswers` | What a column can be, what its heading proposes, and what the member answered. |

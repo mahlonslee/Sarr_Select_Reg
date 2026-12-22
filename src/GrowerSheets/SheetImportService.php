@@ -32,7 +32,6 @@ final class SheetImportService
 {
     public function __construct(
         private readonly Database $db,
-        private readonly ImportAccess $access,
         private readonly SheetDraftRepository $drafts,
         private readonly ColumnTargets $targets,
         private readonly PlantNameRepository $plantNames,
@@ -57,7 +56,7 @@ final class SheetImportService
      */
     public function upload(User $member, array $uploads): void
     {
-        $this->access->require($member);
+        ImportAccess::require($member);
         $file = $uploads[0] ?? throw new ValidationException(['sheet' => 'Choose a file.']);
         if ($file['error'] !== UPLOAD_ERR_OK) {
             throw new ValidationException(['sheet' => in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)
@@ -88,7 +87,7 @@ final class SheetImportService
     /** @throws ValidationException under 'sheet_name' */
     public function useSheet(User $member, SheetDraft $draft, string $sheetName): void
     {
-        $this->access->require($member);
+        ImportAccess::require($member);
         if (SheetDraft::named($draft->tables, $sheetName) === null) {
             throw new ValidationException(['sheet_name' => 'Choose one of the sheets in the file.']);
         }
@@ -103,7 +102,7 @@ final class SheetImportService
      */
     public function matchColumns(User $member, SheetDraft $draft, array $matches, bool $dayFirst, string $noteVisibility): void
     {
-        $this->access->require($member);
+        ImportAccess::require($member);
         $errors = [];
         $matched = $this->matchedColumns($draft->table(), $matches, $errors);
         $visibility = ReportVisibility::tryFrom($noteVisibility);
@@ -160,7 +159,7 @@ final class SheetImportService
      */
     public function choose(User $member, SheetPlan $plan, array $choices): void
     {
-        $this->access->require($member);
+        ImportAccess::require($member);
         $errors = [];
         $kept = [];
         $addedByRow = [];
@@ -197,7 +196,7 @@ final class SheetImportService
      */
     public function import(User $member, string $mark): SheetPlan
     {
-        $this->access->require($member);
+        ImportAccess::require($member);
 
         return $this->db->transaction(function () use ($member, $mark): SheetPlan {
             // Read again here: a second press of the button finds no draft, and nothing is made twice.
@@ -224,7 +223,7 @@ final class SheetImportService
 
     public function cancel(User $member): void
     {
-        $this->access->require($member);
+        ImportAccess::require($member);
         $this->drafts->delete($member->id);
     }
 

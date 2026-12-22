@@ -36,7 +36,7 @@ A cross can say which generation it is. **Migration `0057`**, which changes no r
 - Members can suggest a correction of it, the change log shows it in words, the integrity check
   reads it, and the test data has some.
 
-## 2026-12-22 — Import a spreadsheet, for growers (D233 to D235)
+## 2026-12-22 — Import a spreadsheet (D233 to D235)
 
 **Migration `0059`.** My collection > Import a spreadsheet takes a grower's own list, whatever its
 columns are called.
@@ -46,7 +46,7 @@ columns are called.
   the reason, and a plant that may be on the site already waits for a decision.
 - A plant on the site is found by its other names too (D227), and a generation column is read (D230).
 - Nothing is added before the last page, and then all the chosen rows or none.
-- For Admins only, until "Members may import a spreadsheet" is switched on in Admin > Settings.
+- For Moderators and Admins, each for their own collection.
 - `XlsxReader` can limit what a workbook unpacks to, and refuses one that defines its own entities.
 
 ## 2026-12-22 — What the holiday reviews found, mended (D210)

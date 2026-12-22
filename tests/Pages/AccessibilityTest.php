@@ -68,7 +68,7 @@ final class AccessibilityTest extends ControllerTestCase
     private const ADMIN_PAGES = [
         '/admin', '/admin/users', '/admin/change-log', '/admin/backups', '/admin/settings', '/admin/fields',
         '/admin/fields/plant', '/admin/fields/plant/new', '/admin/lists', '/admin/classification-names', '/admin/classification-names/1',
-        // An import in progress, from setUp(); importing is for Admins until one opens it (D235).
+        // An import in progress, from setUp() (D235).
         '/my/collection/import', '/my/collection/import/columns', '/my/collection/import/check', '/my/collection/import/confirm',
     ];
 

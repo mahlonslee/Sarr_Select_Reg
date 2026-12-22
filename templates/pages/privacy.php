@@ -96,8 +96,8 @@
     <ul>
         <li>Records of failed sign-in attempts, and photo view counting: one day.</li>
         <?php /* GrowerSheets\SheetDraftRepository, D235. */ ?>
-        <li>A spreadsheet you upload to import your plants: the file is not kept, only the text in it,
-            until you finish or cancel the import. One you leave unfinished is deleted
+        <li>A spreadsheet a Moderator or Admin uploads to import their plants: the file is not kept, only the text in it,
+            until they finish or cancel the import. One left unfinished is deleted
             after <?= $this->e((string) $sheetKept) ?> days.</li>
         <?php /* Users\AccountRetention, D186. */ ?>
         <li>An account an Admin declines: <?= $this->e($declinedKept) ?>. An account no Admin has

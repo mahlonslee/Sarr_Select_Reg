@@ -174,7 +174,7 @@ final class SheetImportController extends Controller
     private function importer(Request $request): User
     {
         $user = $this->requireUser($request);
-        $this->app->importAccess()->require($user);
+        ImportAccess::require($user);
 
         return $user;
     }

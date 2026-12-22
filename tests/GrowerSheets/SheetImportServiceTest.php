@@ -25,10 +25,10 @@ final class SheetImportServiceTest extends SheetImportTestCase
 
     public function testTheHeadingsProposeWhatTheyClearlySay(): void
     {
-        $this->service()->upload($this->grower, MadeUpSheet::upload(MadeUpSheet::csv([
+        $this->service()->upload($this->moderator, MadeUpSheet::upload(MadeUpSheet::csv([
             ['Clone name', 'Vendor', 'Location', 'S. flava', 'Leuco %', 'Notes', 'Comments', 'Cultivar'], ['Bog Star'],
         ])));
-        $table = $this->draft($this->grower)->table();
+        $table = $this->draft($this->moderator)->table();
         $proposed = $this->app()->columnTargets()->proposedFor($table);
         $this->assertSame(ColumnTargets::NAME, $proposed['A']);
         $this->assertSame(ColumnTargets::FROM_NAME, $proposed['B']);
@@ -41,7 +41,7 @@ final class SheetImportServiceTest extends SheetImportTestCase
     public function testCheckingTheRowsAddsNothing(): void
     {
         $before = array_map($this->countOf(...), self::TABLES);
-        $plan = $this->matched($this->grower);
+        $plan = $this->matched($this->moderator);
         $this->assertSame($before, array_map($this->countOf(...), self::TABLES));
         $this->assertSame([2, 3, 4], self::numbers($plan->ready()));
         $this->assertSame([], $plan->withProblems());
@@ -49,7 +49,7 @@ final class SheetImportServiceTest extends SheetImportTestCase
 
     public function testProblemsAreFoundByTheSitesOwnRules(): void
     {
-        $plan = $this->matched($this->grower, [
+        $plan = $this->matched($this->moderator, [
             ['Name', 'Source'],
             ['', 'A nursery'],
             [str_repeat('long ', 60), 'A nursery'],
@@ -63,10 +63,10 @@ final class SheetImportServiceTest extends SheetImportTestCase
 
     public function testTheColumnsMustMakeSense(): void
     {
-        $this->service()->upload($this->grower, MadeUpSheet::upload(MadeUpSheet::csv(self::SHEET)));
-        $draft = $this->draft($this->grower);
+        $this->service()->upload($this->moderator, MadeUpSheet::upload(MadeUpSheet::csv(self::SHEET)));
+        $draft = $this->draft($this->moderator);
         $refusedFor = function (array $matches, string $notes) use ($draft): array {
-            $error = $this->assertThrows(ValidationException::class, fn () => $this->service()->matchColumns($this->grower, $draft, $matches, false, $notes));
+            $error = $this->assertThrows(ValidationException::class, fn () => $this->service()->matchColumns($this->moderator, $draft, $matches, false, $notes));
 
             return array_keys($error instanceof ValidationException ? $error->errors() : []);
         };
@@ -81,34 +81,34 @@ final class SheetImportServiceTest extends SheetImportTestCase
 
     public function testAnImportMakesThePlantsInTheMembersOwnCollection(): void
     {
-        $plan = $this->matched($this->grower);
-        $this->service()->import($this->grower, $plan->mark());
+        $plan = $this->matched($this->moderator);
+        $this->service()->import($this->moderator, $plan->mark());
 
         $rows = $this->db->fetchAll(
             'SELECT p.name, p.created_by, gc.user_id, gc.from_name, gc.acquired_date, gc.number_received, r.body, r.is_public
                FROM plants p JOIN grower_copies gc ON gc.plant_id = p.id LEFT JOIN reports r ON r.grower_copy_id = gc.id ORDER BY p.id'
         );
         $this->assertSame(['Bog Star', 'Fen Light', 'Mire King'], array_column($rows, 'name'));
-        $this->assertSame([$this->grower->id], array_values(array_unique([...array_column($rows, 'created_by'), ...array_column($rows, 'user_id')])));
+        $this->assertSame([$this->moderator->id], array_values(array_unique([...array_column($rows, 'created_by'), ...array_column($rows, 'user_id')])));
         $this->assertSame(['A nursery', '2024-04-05', 2, 'Tall, late.'], [$rows[0]['from_name'], $rows[0]['acquired_date'], $rows[0]['number_received'], $rows[0]['body']]);
         // What could not be read is kept in the note, under the heading of its column.
         $this->assertSame('Date received in the sheet: "last spring"', $rows[1]['body']);
         $this->assertSame('Qty in the sheet: "a few"', $rows[2]['body']);
         $this->assertSame([0], array_values(array_unique(array_column($rows, 'is_public'))), 'the notes are private, as chosen');
         $this->assertFalse(str_contains((string) json_encode($rows), '25'), 'a column left out is not imported');
-        $this->assertSame(null, $this->service()->draftOf($this->grower), 'the uploaded text is deleted');
+        $this->assertSame(null, $this->service()->draftOf($this->moderator), 'the uploaded text is deleted');
     }
 
     public function testTheGenerationIsImported(): void
     {
-        $plan = $this->matched($this->grower, [
+        $plan = $this->matched($this->moderator, [
             ['Name', 'Pod parent', 'Pollen parent', 'Generation'],
             ['Bog Star', 'Fen', 'Mire', 'F1'],
             ['Fen Light', 'Fen', 'Mire', 'BC1 to Fen'],
             ['Mire King', '', '', 'bc2'],
         ]);
         $this->assertSame([], $plan->withProblems());
-        $this->service()->import($this->grower, $plan->mark());
+        $this->service()->import($this->moderator, $plan->mark());
 
         $rows = $this->db->fetchAll('SELECT p.generation, p.backcross_to, r.body FROM plants p
             JOIN grower_copies gc ON gc.plant_id = p.id LEFT JOIN reports r ON r.grower_copy_id = gc.id ORDER BY p.id');
@@ -121,17 +121,17 @@ final class SheetImportServiceTest extends SheetImportTestCase
     {
         $path = MadeUpSheet::csv(self::SHEET);
         $import = function () use ($path): string {
-            $this->service()->upload($this->grower, MadeUpSheet::upload($path));
-            $this->service()->matchColumns($this->grower, $this->draft($this->grower), ['A' => ColumnTargets::NAME], false, 'public');
+            $this->service()->upload($this->moderator, MadeUpSheet::upload($path));
+            $this->service()->matchColumns($this->moderator, $this->draft($this->moderator), ['A' => ColumnTargets::NAME], false, 'public');
 
-            return $this->plan($this->grower)->mark();
+            return $this->plan($this->moderator)->mark();
         };
         $mark = $import();
-        $this->service()->import($this->grower, $mark);
-        $this->assertThrows(RowNotImported::class, fn () => $this->service()->import($this->grower, $mark));
+        $this->service()->import($this->moderator, $mark);
+        $this->assertThrows(RowNotImported::class, fn () => $this->service()->import($this->moderator, $mark));
 
         $import();
-        $plan = $this->plan($this->grower);
+        $plan = $this->plan($this->moderator);
         $this->assertSame([2, 3, 4], self::numbers($plan->importedBefore()));
         $this->assertSame([], $plan->toImport());
         $this->assertSame(3, $this->countOf('plants'));
@@ -139,21 +139,21 @@ final class SheetImportServiceTest extends SheetImportTestCase
 
     public function testNothingIsMadeWhenOneRowIsRefused(): void
     {
-        $plan = $this->matched($this->grower);
+        $plan = $this->matched($this->moderator);
         // Something that goes wrong only now, at the last row.
         $this->db->run("CREATE TRIGGER refuse_king BEFORE INSERT ON plants WHEN NEW.name = 'Mire King' BEGIN SELECT RAISE(ABORT, 'refused'); END");
-        $this->assertThrows(\Throwable::class, fn () => $this->service()->import($this->grower, $plan->mark()));
+        $this->assertThrows(\Throwable::class, fn () => $this->service()->import($this->moderator, $plan->mark()));
         $this->assertSame([0, 0, 0], [$this->countOf('plants'), $this->countOf('grower_copies'), $this->countOf('import_ledger')]);
-        $this->assertTrue($this->service()->draftOf($this->grower) !== null, 'the import can be tried again');
+        $this->assertTrue($this->service()->draftOf($this->moderator) !== null, 'the import can be tried again');
     }
 
     public function testWhatChangedSinceTheConfirmPageIsNotImported(): void
     {
-        $plan = $this->matched($this->grower);
+        $plan = $this->matched($this->moderator);
         $this->addPlant($this->otherGrower, 'Bog Star');
-        $this->assertThrows(RowNotImported::class, fn () => $this->service()->import($this->grower, $plan->mark()));
+        $this->assertThrows(RowNotImported::class, fn () => $this->service()->import($this->moderator, $plan->mark()));
         $this->assertSame(1, $this->countOf('plants'));
-        $this->assertSame([2], self::numbers($this->plan($this->grower)->toDecide()), 'the new duplicate is shown');
+        $this->assertSame([2], self::numbers($this->plan($this->moderator)->toDecide()), 'the new duplicate is shown');
     }
 
     // ---- Possible duplicates (D234) -------------------------------------------
@@ -161,18 +161,18 @@ final class SheetImportServiceTest extends SheetImportTestCase
     public function testAPossibleDuplicateIsLeftOutUntilTheMemberDecides(): void
     {
         $plantId = $this->addPlant($this->otherGrower, "Leucophylla 'Bog Star'", 'Bog Star');
-        $plan = $this->matched($this->grower);
+        $plan = $this->matched($this->moderator);
         [$row] = $plan->toDecide();
         $this->assertSame([2, true], [$row->row->number, $row->choice->isLeftOut()]);
         $this->assertSame(['skip', "plant:$plantId", 'new'], array_keys($row->options()));
 
-        $this->service()->choose($this->grower, $plan, [2 => "plant:$plantId"]);
-        $plan = $this->plan($this->grower);
+        $this->service()->choose($this->moderator, $plan, [2 => "plant:$plantId"]);
+        $plan = $this->plan($this->moderator);
         $this->assertSame([1, 2], [$plan->addedPlants(), $plan->newPlants()]);
-        $this->service()->import($this->grower, $plan->mark());
+        $this->service()->import($this->moderator, $plan->mark());
 
         $this->assertSame(3, $this->countOf('plants'), 'no second record of Bog Star');
-        $copy = $this->db->fetchOne('SELECT * FROM grower_copies WHERE plant_id = ? AND user_id = ?', [$plantId, $this->grower->id]);
+        $copy = $this->db->fetchOne('SELECT * FROM grower_copies WHERE plant_id = ? AND user_id = ?', [$plantId, $this->moderator->id]);
         $this->assertSame('A nursery', $copy['from_name'] ?? null);
         $this->assertSame($this->otherGrower->id, $this->db->fetchValue('SELECT created_by FROM plants WHERE id = ?', [$plantId]));
     }
@@ -181,7 +181,7 @@ final class SheetImportServiceTest extends SheetImportTestCase
     {
         $plantId = $this->addPlant($this->otherGrower, 'Marsh Star');
         new PlantOtherNameRepository($this->db)->create($plantId, new PlantOtherName('Bog Star', OtherNameKind::Label), $this->otherGrower->id);
-        [$row] = $this->matched($this->grower)->toDecide();
+        [$row] = $this->matched($this->moderator)->toDecide();
         $this->assertSame(['skip', "plant:$plantId", 'new'], array_keys($row->options()));
         $this->assertTrue(str_contains(
             $this->app()->view()->partial('imports/rows', ['rows' => [$row], 'sent' => [], 'errors' => []]),
@@ -191,14 +191,14 @@ final class SheetImportServiceTest extends SheetImportTestCase
 
     public function testAPlantInTheMembersOwnCollectionIsNotOfferedAgain(): void
     {
-        $this->addPlant($this->grower, 'Bog Star');
-        [$row] = $this->matched($this->grower)->toDecide();
+        $this->addPlant($this->moderator, 'Bog Star');
+        [$row] = $this->matched($this->moderator)->toDecide();
         $this->assertSame(['skip', 'new'], array_keys($row->options()));
     }
 
     public function testTheSameNameTwiceInTheSheetIsAsked(): void
     {
-        $plan = $this->matched($this->grower, [['Name', 'Qty'], ['Bog Star', '1'], ['S. "bog star"', '2']]);
+        $plan = $this->matched($this->moderator, [['Name', 'Qty'], ['Bog Star', '1'], ['S. "bog star"', '2']]);
         $this->assertSame([2], self::numbers($plan->toImport()));
         $this->assertSame(2, $plan->toDecide()[0]->sameAsRow);
     }
@@ -206,7 +206,7 @@ final class SheetImportServiceTest extends SheetImportTestCase
     public function testSeedIsNeverTheSamePlant(): void
     {
         $this->addPlant($this->otherGrower, 'Bog Star');
-        $plan = $this->matched($this->grower, [['Name', 'Received as'], ['Bog Star', 'seed'], ['Bog Star', 'Seed']]);
+        $plan = $this->matched($this->moderator, [['Name', 'Received as'], ['Bog Star', 'seed'], ['Bog Star', 'Seed']]);
         $this->assertSame([[], 2], [$plan->toDecide(), $plan->newPlants()]);
     }
 
@@ -214,40 +214,37 @@ final class SheetImportServiceTest extends SheetImportTestCase
     {
         $plantId = $this->addPlant($this->otherGrower, 'Bog Star');
         $unrelated = $this->addPlant($this->otherGrower, 'Quite Different');
-        $plan = $this->matched($this->grower, [['Name', 'Qty'], ['Bog Star', '1'], ['Bog star', '1']]);
+        $plan = $this->matched($this->moderator, [['Name', 'Qty'], ['Bog Star', '1'], ['Bog star', '1']]);
         foreach ([[2 => "plant:$unrelated"], [2 => ['new']], [2 => "plant:$plantId", 3 => "plant:$plantId"]] as $choices) {
-            $this->assertThrows(ValidationException::class, fn () => $this->service()->choose($this->grower, $plan, $choices));
+            $this->assertThrows(ValidationException::class, fn () => $this->service()->choose($this->moderator, $plan, $choices));
         }
     }
 
     // ---- Who may, and what is kept (D235) -------------------------------------
 
-    public function testMembersMayImportOnlyWhenAnAdminHasOpenedIt(): void
+    public function testOnlyModeratorsAndAdminsMayImport(): void
     {
         $upload = MadeUpSheet::upload(MadeUpSheet::csv(self::SHEET));
-        $closed = $this->app()->sheetImportService();
-        foreach ([$this->grower, $this->moderator] as $member) {
-            $this->assertThrows(HttpException::class, fn () => $closed->upload($member, $upload));
-        }
-        $closed->upload($this->admin, $upload);
-        $this->service()->upload($this->grower, $upload);
+        $this->assertThrows(HttpException::class, fn () => $this->service()->upload($this->grower, $upload));
+        $this->service()->upload($this->moderator, $upload);
+        $this->service()->upload($this->admin, $upload);
         $this->assertSame(2, $this->countOf('sheet_drafts'));
     }
 
     public function testAnImportNobodyGoesOnWithIsDeleted(): void
     {
-        $this->matched($this->grower);
+        $this->matched($this->moderator);
         $this->matched($this->admin);
         $old = gmdate('Y-m-d H:i:s', time() - (SheetDraftRepository::KEPT_DAYS * 86400 + 60));
-        $this->db->run('UPDATE sheet_drafts SET updated_at = ? WHERE user_id = ?', [$old, $this->grower->id]);
-        $this->assertSame(null, $this->service()->draftOf($this->grower));
+        $this->db->run('UPDATE sheet_drafts SET updated_at = ? WHERE user_id = ?', [$old, $this->moderator->id]);
+        $this->assertSame(null, $this->service()->draftOf($this->moderator));
         $this->assertTrue($this->service()->draftOf($this->admin) !== null);
     }
 
     public function testClosingAnAccountDeletesItsImport(): void
     {
-        $this->matched($this->grower);
-        $this->app()->users()->erase($this->grower->id, 'Former member');
+        $this->matched($this->moderator);
+        $this->app()->users()->erase($this->moderator->id, 'Former member');
         $this->assertSame(0, $this->countOf('sheet_drafts'));
     }
 

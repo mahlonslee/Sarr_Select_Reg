@@ -217,17 +217,17 @@ final class RoutePermissionsTest extends PermissionsTestCase
             'POST /account/new-password' => [$member],
             'GET /my/collection'     => [$member],
 
-            // Importing a spreadsheet: Admins, until an Admin opens it to members (D235).
-            'GET /my/collection/import'          => [[self::ADMIN]],
-            'POST /my/collection/import'         => [[self::ADMIN], [], [], [], $this->uploadedSheet()],
-            'POST /my/collection/import/cancel'  => [[self::ADMIN]],
-            'POST /my/collection/import/sheet'   => [[self::ADMIN], [], ['sheet_name' => 'CSV']],
-            'GET /my/collection/import/columns'  => [[self::ADMIN]],
-            'POST /my/collection/import/columns' => [[self::ADMIN], [], ['match' => ['A' => 'name', 'B' => 'from_name'], 'notes' => 'private']],
-            'GET /my/collection/import/check'    => [[self::ADMIN]],
-            'POST /my/collection/import/check'   => [[self::ADMIN], [], ['choice' => ['2' => 'skip']]],
-            'GET /my/collection/import/confirm'  => [[self::ADMIN]],
-            'POST /my/collection/import/confirm' => [[self::ADMIN], [], ['mark' => $this->importMark()]],
+            // Importing a spreadsheet: Moderators and Admins (D235).
+            'GET /my/collection/import'          => [self::MODERATORS],
+            'POST /my/collection/import'         => [self::MODERATORS, [], [], [], $this->uploadedSheet()],
+            'POST /my/collection/import/cancel'  => [self::MODERATORS],
+            'POST /my/collection/import/sheet'   => [self::MODERATORS, [], ['sheet_name' => 'CSV']],
+            'GET /my/collection/import/columns'  => [self::MODERATORS],
+            'POST /my/collection/import/columns' => [self::MODERATORS, [], ['match' => ['A' => 'name', 'B' => 'from_name'], 'notes' => 'private']],
+            'GET /my/collection/import/check'    => [self::MODERATORS],
+            'POST /my/collection/import/check'   => [self::MODERATORS, [], ['choice' => ['2' => 'skip']]],
+            'GET /my/collection/import/confirm'  => [self::MODERATORS],
+            'POST /my/collection/import/confirm' => [self::MODERATORS, [], ['mark' => $this->importMark()]],
 
             'GET /my/requests'       => [$member],
             'GET /my/suggestions'    => [$member],
