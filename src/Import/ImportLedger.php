@@ -36,7 +36,7 @@ final class ImportLedger
      * Where this row was imported before, in words ("DB Sample.xlsx, sheet
      * "Sarracenia", row 7, as SARR-000004"), or null when it was not.
      */
-    public function importedBefore(SheetSource $source, SheetRow $row): ?string
+    public function importedBefore(SheetSource $source, LedgerRow $row): ?string
     {
         $line = $this->db->fetchOne(
             'SELECT * FROM import_ledger WHERE file_fingerprint = ? AND sheet_name = ? AND row_number = ?',
@@ -59,7 +59,7 @@ final class ImportLedger
      */
     public function add(
         SheetSource $source,
-        SheetRow $row,
+        LedgerRow $row,
         int $plantId,
         int $copyId,
         ?int $receiptId,

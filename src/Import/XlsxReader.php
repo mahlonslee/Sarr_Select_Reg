@@ -41,11 +41,12 @@ final class XlsxReader
     private ?array $dateStyles = null;
 
     /**
+     * @param int|null $maxUnpacked the largest part of the workbook that is read, in bytes (ZipFile); null for no limit
      * @throws \RuntimeException when the file is not a readable workbook
      */
-    public function __construct(string $path)
+    public function __construct(string $path, ?int $maxUnpacked = null)
     {
-        $this->zip = new ZipFile($path);
+        $this->zip = new ZipFile($path, $maxUnpacked);
         if (!$this->zip->has('xl/workbook.xml')) {
             throw new \RuntimeException('This file is not an Excel workbook (.xlsx): ' . $path);
         }
@@ -216,7 +217,12 @@ final class XlsxReader
     /** One XML file of the archive, parsed. */
     private function xml(string $name): \SimpleXMLElement
     {
-        $xml = simplexml_load_string($this->zip->read($name));
+        $text = $this->zip->read($name);
+        if (str_contains($text, '<!DOCTYPE')) {
+            // No spreadsheet program writes one; it can be used to make a small file fill the memory.
+            throw new \RuntimeException('The workbook is damaged: ' . $name . ' has a document type.');
+        }
+        $xml = simplexml_load_string($text, options: LIBXML_NONET);
         if ($xml === false) {
             throw new \RuntimeException('The workbook is damaged: ' . $name . ' is not valid XML.');
         }

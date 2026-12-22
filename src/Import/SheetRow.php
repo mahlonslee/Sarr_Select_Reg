@@ -39,4 +39,10 @@ final class SheetRow
         public readonly array $traits
     ) {
     }
+
+    /** What the import ledger keeps of this row. */
+    public function forLedger(): LedgerRow
+    {
+        return new LedgerRow($this->rowNumber, $this->listNumber, $this->name);
+    }
 }
