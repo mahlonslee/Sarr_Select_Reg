@@ -83,20 +83,25 @@ abstract class TestCase
      * Check that $code throws an exception of class $expectedClass.
      * Returns the exception so the test can check more about it.
      *
-     * @param class-string<\Throwable> $expectedClass
+     * @template T of \Throwable
+     * @param class-string<T> $expectedClass
+     * @param string          $message what was being checked, put in front of a failure
+     * @return T
      */
-    protected function assertThrows(string $expectedClass, callable $code): \Throwable
+    protected function assertThrows(string $expectedClass, callable $code, string $message = ''): \Throwable
     {
+        $about = $message === '' ? '' : $message . ': ';
+
         try {
             $code();
         } catch (\Throwable $error) {
             if ($error instanceof $expectedClass) {
                 return $error;
             }
-            $this->fail("Expected $expectedClass, but " . $error::class . ' was thrown: ' . $error->getMessage());
+            $this->fail("{$about}Expected $expectedClass, but " . $error::class . ' was thrown: ' . $error->getMessage());
         }
 
-        $this->fail("Expected $expectedClass to be thrown, but nothing was thrown.");
+        $this->fail("{$about}Expected $expectedClass to be thrown, but nothing was thrown.");
     }
 
     protected function fail(string $message): never

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Tests\Core;
 
+use SarrSelectReg\Tests\AssertionFailed;
 use SarrSelectReg\Tests\TestCase;
 use SarrSelectReg\Tests\TestRunner;
 
@@ -32,6 +33,15 @@ final class TestRunnerTest extends TestCase
         $this->assertTrue(str_starts_with($broken, "ERROR Sample::testIt\n      RuntimeException: test broke ("), $broken);
     }
 
+    public function testAFailedAssertThrowsSaysWhatWasBeingChecked(): void
+    {
+        $nothing = $this->failureOf(fn () => $this->assertThrows(\RuntimeException::class, static fn () => null, 'No second row.'));
+        $this->assertSame('No second row.: Expected RuntimeException to be thrown, but nothing was thrown.', $nothing);
+
+        $other = $this->failureOf(fn () => $this->assertThrows(\RuntimeException::class, static fn () => throw new \LogicException('oops')));
+        $this->assertSame('Expected RuntimeException, but LogicException was thrown: oops', $other);
+    }
+
     /** It used to end the whole run with no report: tearDown() threw after setUp() had failed. */
     public function testWhenSetUpAndTearDownBothFailTheFirstErrorIsReported(): void
     {
@@ -46,6 +56,18 @@ final class TestRunnerTest extends TestCase
         $report = (string) TestRunner::run($this->caseThatThrowsIn('tearDown')::class, 'testIt', 'Sample::testIt');
 
         $this->assertTrue(str_starts_with($report, 'ERROR Sample::testIt (in tearDown)'), $report);
+    }
+
+    /** The message a failing assertion fails with; '' when it passes. */
+    private function failureOf(callable $assertion): string
+    {
+        try {
+            $assertion();
+        } catch (AssertionFailed $failure) {
+            return $failure->getMessage();
+        }
+
+        return '';
     }
 
     /** A test case that throws "<part> broke" in the parts named: 'setUp', 'test', 'tearDown'. */

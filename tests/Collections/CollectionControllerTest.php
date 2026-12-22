@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SarrSelectReg\Tests\Collections;
 
 use SarrSelectReg\Collections\GrowerCopy;
-use SarrSelectReg\Collections\GrowerCopyClone;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
@@ -15,20 +14,19 @@ use SarrSelectReg\Tests\Crosses\ControllerTestCase;
  * SC-1 > GO-1, added by $grower) comes from ControllerTestCase.
  *
  * $plant is SARR-000001, picked out of GO-1 by $grower, which gave $grower
- * copy 1 of it (/copies/1). $clone is clone 1, listed in that copy.
+ * copy 1 of it (/copies/1). Clone 1, 'bog bed', is listed in that copy.
  */
 final class CollectionControllerTest extends ControllerTestCase
 {
     private Plant $plant;
     private GrowerCopy $copy;
-    private GrowerCopyClone $clone;
 
     public function setUp(): void
     {
         parent::setUp();
         $this->plant = $this->app()->plantService()->pickOut($this->grower, $this->growout->id, ['name' => 'Big Red'], []);
         $this->copy = $this->app()->growerCopyRepository()->findFor($this->plant->id, $this->grower->id);
-        $this->clone = $this->app()->growerCopyCloneService()->add($this->grower, $this->copy->id, 'bog bed');
+        $this->app()->growerCopyCloneService()->add($this->grower, $this->copy->id, 'bog bed');
     }
 
     public function testThePlantPageSaysHowManyCollectionsHoldItAndNamesTheHolders(): void
