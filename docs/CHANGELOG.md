@@ -14,6 +14,12 @@ The changes of 2026-12-21 and 22 below were made apart and joined here. With the
   after a change of the style sheet. A tool for developers: the site needs none of it.
 - The two test pages of `tests/browser/` moved to `tests/Browser/`. Windows takes those two names
   for one folder.
+## 2026-12-22 — The watermark's font comes with the site
+
+The name on a photo is drawn with DejaVu Sans Bold, kept in `src/Photos/fonts/` with its licence, and
+no longer with whichever font the computer has. On a host with none, names came out tiny and lost
+their accents. On the PC new watermarks change from Arial Bold; photos already stored keep theirs.
+Test in `ImageResizerTest`. No migration.
 
 ## 2026-12-22 — Rehearsal on Linux: large photos and the host documents
 

@@ -25,7 +25,6 @@ the same commands are `php tools/migrate.php run` and so on, run from the site's
 | 1.3 | PHP extension **`mbstring`** | Names and text lengths. | `php -m` lists `mbstring`. |
 | 1.3a | PHP extensions `dom` and `simplexml` (only for the tests and the spreadsheet import) | Not needed to run the site. Without them 13 tests stop with "not found" errors. Many Linux hosts have them in one package, `php-xml`. | `php -m` lists `dom` and `SimpleXML`. |
 | 1.4 | PHP extension **`gd`, with JPEG, PNG and WebP support** | Every uploaded photo is opened and saved again as a JPEG, and a thumbnail is made (`src/Photos/ImageResizer.php`). | `php -m` lists `gd`. Then `php -r "var_dump(function_exists('imagecreatefromwebp'), function_exists('imagecreatefromjpeg'), function_exists('imagecreatefrompng'));"` must print `true` three times. |
-| 1.4a | **A font for the watermark** | The name on a photo is drawn with DejaVu Sans Bold, Liberation Sans Bold or Arial Bold, whichever is there. Rehearsed: with none of them the name is tiny and "Zoë Müller" becomes "Zo?? M??ller", and it cannot be redone later, because the original photo is not kept. | `ls /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf /usr/share/fonts/dejavu/DejaVuSans-Bold.ttf /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf`: one must be found. If none is, do not let members upload until the site has a font of its own (`ImageResizer::FONT_FILES`). |
 | 1.5 | PHP extension `exif` (wanted, not required) | Reads what the camera wrote into a JPEG. The code uses it when it is there and carries on without it. | `php -m` lists `exif`. |
 | 1.6 | A **web root that points at `public/`**, or **Apache with `mod_rewrite` and `.htaccess` files allowed** | Only `public/` may be reachable from the web. See section 1a below. | Step 2.9 of the pre-launch list. |
 | 1.7 | **A command line (SSH) with the same PHP** | `tools\migrate.php` and `tools\create-user.php` run only from a command line; both refuse to run from a browser. | Sign in over SSH and run `php -v`. On some hosts the command-line PHP is an older version than the web one: compare with what a page reports. If the host has no command line at all, see section 1b. |
@@ -98,7 +97,8 @@ This deletes the test copy and its files, so they cannot be uploaded by mistake.
 - `bootstrap.php`
 - `public/` (with its `.htaccess` and `.user.ini`; some upload programs hide files whose
   names start with a dot, so look for them on the host afterwards)
-- `src/`, `templates/`, `config/config.php`, `config/routes.php`, `config/navigation.php`
+- `src/` (with `src/Photos/fonts/`, the watermark's font: without it names on photos come out tiny
+  and lose their accents, which cannot be mended later), `templates/`, `config/config.php`, `config/routes.php`, `config/navigation.php`
 - `database/migrations/` (every file, unchanged: the migration tool refuses to run if an
   applied file was edited or is missing)
 - `tools/migrate.php`, `tools/create-user.php`, `tools/rebuild-thumbnails.php`,

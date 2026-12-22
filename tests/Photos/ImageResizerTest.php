@@ -91,6 +91,19 @@ final class ImageResizerTest extends TestCase
         $this->assertTrue($left !== $resizer->squareThumb($display, 0.0, 0.5, 1.0, 'Gus Grower'), 'The name is drawn on it again (D72).');
     }
 
+    public function testTheWatermarkUsesTheFontThatComesWithTheSite(): void
+    {
+        $font = dirname(__DIR__, 2) . '/src/Photos/fonts/DejaVuSans-Bold.ttf';
+        $this->assertTrue(is_file($font), 'The font file is missing.');
+        $this->assertTrue(is_file(dirname($font) . '/LICENSE'), 'The font may only be passed on with its licence.');
+
+        $path = $this->image(800, 600, 'jpeg');
+        $this->assertSame(
+            sha1((new ImageResizer($font))->process($path, 'Zoë Müller')['display']),
+            sha1((new ImageResizer())->process($path, 'Zoë Müller')['display'])
+        );
+    }
+
     public function testTheWatermarkIsDrawnIntoTheDisplayCopyAndTheThumbnail(): void
     {
         $path = $this->image(800, 600, 'jpeg');

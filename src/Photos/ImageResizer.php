@@ -40,16 +40,13 @@ final class ImageResizer
     /** The same for the thumbnail: larger, because a thumbnail is shown small. */
     private const THUMB_WATERMARK_SHARE = 0.05;
 
-    /** Fonts to try for the watermark, in order; the first that exists is used. */
-    private const FONT_FILES = [
-        'C:/Windows/Fonts/arialbd.ttf',
-        '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-        '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
-        '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
-        '/Library/Fonts/Arial Bold.ttf',
-    ];
+    /**
+     * The watermark's font. It comes with the site, so a name is drawn the same
+     * on every computer and host. Its licence is beside it.
+     */
+    private const FONT_FILE = __DIR__ . '/fonts/DejaVuSans-Bold.ttf';
 
-    /** @param string|null $fontFile a TrueType font for the watermark, or null to look for a common one */
+    /** @param string|null $fontFile another TrueType font for the watermark, or null for the site's own */
     public function __construct(private readonly ?string $fontFile = null)
     {
     }
@@ -277,7 +274,7 @@ final class ImageResizer
             return;
         }
 
-        // No font file on this computer: GD's built-in letters, which are small and plain ASCII.
+        // The font file is missing: GD's built-in letters, which are small and plain ASCII.
         $text = '(c) ' . preg_replace('/[^\x20-\x7E]/', '?', $name);
         $x = max(0, $width - $margin - imagefontwidth(5) * strlen($text));
         $y = max(0, $height - $margin - imagefontheight(5));
@@ -287,13 +284,9 @@ final class ImageResizer
 
     private function font(): ?string
     {
-        foreach ($this->fontFile !== null ? [$this->fontFile] : self::FONT_FILES as $file) {
-            if (is_file($file)) {
-                return $file;
-            }
-        }
+        $file = $this->fontFile ?? self::FONT_FILE;
 
-        return null;
+        return is_file($file) ? $file : null;
     }
 
     private static function jpeg(\GdImage $image): string
