@@ -62,6 +62,14 @@ final class CellReaderTest extends TestCase
         $this->assertSame(HybridClass::ComplexHybrid, CellReader::hybridClass('Complex Hybrid'));
         $this->assertSame(null, CellReader::hybridClass('hybrid'));
 
+        foreach (['F1' => 'f1', 'f 2' => 'f2', 'F6' => 'f4_or_later', 'BC1' => 'bc1', 'Backcross 2' => 'bc2', 'BC4' => 'bc3_or_later',
+            'Backcross 1 (BC1)' => 'bc1', 'F4 or later' => 'f4_or_later'] as $text => $value) {
+            $this->assertSame($value, CellReader::generation($text)?->value, $text);
+        }
+        foreach (['F0', 'F12', 'backcross', 'BC1 to Bog Star', 'hybrid', '1'] as $text) {
+            $this->assertSame(null, CellReader::generation($text), $text);
+        }
+
         $this->assertSame(3, CellReader::number('3'));
         $this->assertSame(3, CellReader::number('3.0'));
         foreach (['0', '2.5', 'a few', (string) (CopyReceipt::NUMBER_MAX + 1)] as $text) {

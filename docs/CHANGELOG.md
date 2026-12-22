@@ -16,6 +16,7 @@ Design 1 of D209. **Migrations `0054` and `0055`.** No record changes.
 - **The Plants list** can be narrowed to two species and no other, so the pairs on Classification are links.
 - **A merge** gives the kept record the other record's names.
 - `tools/check-integrity.php` has two more checks.
+
 ## 2026-12-22 — F1, F2 and backcrosses (D230 to D232)
 
 A cross can say which generation it is. **Migration `0057`**, which changes no record.
@@ -28,6 +29,7 @@ A cross can say which generation it is. **Migration `0057`**, which changes no r
 - **On the Plants list** a Generation filter under "More filters".
 - Members can suggest a correction of it, the change log shows it in words, the integrity check
   reads it, and the test data has some.
+
 ## 2026-12-22 — Import a spreadsheet, for growers (D233 to D235)
 
 **Migration `0059`.** My collection > Import a spreadsheet takes a grower's own list, whatever its
@@ -36,6 +38,7 @@ columns are called.
 - The grower says what each column is; the site proposes what it recognises.
 - Every row is tried out and undone before anything is kept: what cannot be imported is shown with
   the reason, and a plant that may be on the site already waits for a decision.
+- A plant on the site is found by its other names too (D227), and a generation column is read (D230).
 - Nothing is added before the last page, and then all the chosen rows or none.
 - For Admins only, until "Members may import a spreadsheet" is switched on in Admin > Settings.
 - `XlsxReader` can limit what a workbook unpacks to, and refuses one that defines its own entities.

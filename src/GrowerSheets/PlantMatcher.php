@@ -12,7 +12,8 @@ use SarrSelectReg\Core\NameMarks;
  * Two names match when they are the same words in the same order, leaving
  * out what growers write differently: capitals, quotation marks and other
  * signs, "S." or "Sarracenia" in front, and "var.", "ssp." and the like. A
- * plant's full name, its ICPS name and its clone name alone are all compared.
+ * plant's full name, its ICPS name, its clone name alone and its other names
+ * (D227) are all compared.
  * It is only a hint: the member decides whether it is the same plant.
  */
 final class PlantMatcher
@@ -25,15 +26,21 @@ final class PlantMatcher
     /** @var array<string, list<KnownPlant>> compared name => the plants that have it */
     private array $byName = [];
 
-    /** @param list<array{id: int, names: list<string>, is_held: bool}> $plants PlantNameRepository::all() */
+    /** @param list<array{id: int, names: list<string>, other_names: list<string>, is_held: bool}> $plants PlantNameRepository::all() */
     public function __construct(array $plants)
     {
         foreach ($plants as $plant) {
-            $known = new KnownPlant($plant['id'], $plant['names'][0], $plant['is_held']);
-            foreach (array_unique(array_map(self::compared(...), $plant['names'])) as $name) {
-                if ($name !== '') {
-                    $this->byName[$name][] = $known;
-                }
+            $ownName = $plant['names'][0] ?? '';
+            $found = [];
+            foreach ($plant['names'] as $name) {
+                $found[self::compared($name)] = new KnownPlant($plant['id'], $ownName, $plant['is_held']);
+            }
+            foreach ($plant['other_names'] as $name) {
+                $found[self::compared($name)] ??= new KnownPlant($plant['id'], $ownName, $plant['is_held'], $name);
+            }
+            unset($found['']);
+            foreach ($found as $compared => $known) {
+                $this->byName[$compared][] = $known;
             }
         }
     }

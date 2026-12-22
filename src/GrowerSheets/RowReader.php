@@ -61,7 +61,7 @@ final class RowReader
 
         $name = $this->cell(ColumnTargets::NAME);
         $plant = ['name' => $name, 'breeder_code' => $this->said('Breeder code', $this->cell(ColumnTargets::BREEDER_CODE)), 'grows_it' => true]
-            + $this->parents() + $this->makeupAndTraits();
+            + $this->parents() + $this->generation() + $this->makeupAndTraits();
         $custom = $this->customFields();
         [$receipt, $received] = $this->receipt();
         $note = $this->note();
@@ -97,6 +97,25 @@ final class RowReader
         }
 
         return ['no_cross' => true];
+    }
+
+    /**
+     * The generation (D230). Which parent a backcross goes back to is not
+     * read: a sheet has no usual column for it.
+     *
+     * @return array{generation: string}
+     */
+    private function generation(): array
+    {
+        $text = $this->cell(ColumnTargets::GENERATION);
+        $generation = $text === '' ? null : CellReader::generation($text);
+        if ($generation !== null) {
+            $this->said('Generation', $generation->label());
+        } elseif ($text !== '') {
+            $this->keep(ColumnTargets::GENERATION, 'it is not one of the generations (F1, F2, BC1 and so on)');
+        }
+
+        return ['generation' => $generation->value ?? ''];
     }
 
     /** @return array{makeup: array{class: string, rows: list<array<string, string>>}, traits: array<int, string>} */

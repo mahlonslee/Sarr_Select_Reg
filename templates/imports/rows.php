@@ -38,6 +38,7 @@
                             <?= $plant->isInOwnCollection ? 'In your collection already' : 'On the site already' ?>:
                             <a href="<?= $this->e($this->url('/plants/' . $plant->code())) ?>"><?= $this->e($plant->code()) ?></a>
                             <?= $this->e($plant->name) ?>
+                            <?php if ($plant->alsoKnownAs !== null): ?><span class="muted">(also known as <?= $this->e($plant->alsoKnownAs) ?>)</span><?php endif; ?>
                         </div>
                     <?php endforeach; ?>
                     <?php if ($row->sameAsRow !== null): ?>

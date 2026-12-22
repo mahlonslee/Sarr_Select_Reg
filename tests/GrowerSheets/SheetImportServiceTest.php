@@ -10,6 +10,9 @@ use SarrSelectReg\GrowerSheets\CheckedRow;
 use SarrSelectReg\GrowerSheets\ColumnTargets;
 use SarrSelectReg\GrowerSheets\RowNotImported;
 use SarrSelectReg\GrowerSheets\SheetDraftRepository;
+use SarrSelectReg\Plants\OtherNameKind;
+use SarrSelectReg\Plants\PlantOtherName;
+use SarrSelectReg\Plants\PlantOtherNameRepository;
 use SarrSelectReg\Users\User;
 
 /** The steps of an import and its promises (D233 to D235). */
@@ -96,6 +99,24 @@ final class SheetImportServiceTest extends SheetImportTestCase
         $this->assertSame(null, $this->service()->draftOf($this->grower), 'the uploaded text is deleted');
     }
 
+    public function testTheGenerationIsImported(): void
+    {
+        $plan = $this->matched($this->grower, [
+            ['Name', 'Pod parent', 'Pollen parent', 'Generation'],
+            ['Bog Star', 'Fen', 'Mire', 'F1'],
+            ['Fen Light', 'Fen', 'Mire', 'BC1 to Fen'],
+            ['Mire King', '', '', 'bc2'],
+        ]);
+        $this->assertSame([], $plan->withProblems());
+        $this->service()->import($this->grower, $plan->mark());
+
+        $rows = $this->db->fetchAll('SELECT p.generation, p.backcross_to, r.body FROM plants p
+            JOIN grower_copies gc ON gc.plant_id = p.id LEFT JOIN reports r ON r.grower_copy_id = gc.id ORDER BY p.id');
+        $this->assertSame(['f1', null, 'bc2'], array_column($rows, 'generation'));
+        $this->assertSame([null, null, null], array_column($rows, 'backcross_to'));
+        $this->assertSame([null, 'Generation in the sheet: "BC1 to Fen"', null], array_column($rows, 'body'));
+    }
+
     public function testASecondPressAndTheSameFileMakeNothingTwice(): void
     {
         $path = MadeUpSheet::csv(self::SHEET);
@@ -154,6 +175,18 @@ final class SheetImportServiceTest extends SheetImportTestCase
         $copy = $this->db->fetchOne('SELECT * FROM grower_copies WHERE plant_id = ? AND user_id = ?', [$plantId, $this->grower->id]);
         $this->assertSame('A nursery', $copy['from_name'] ?? null);
         $this->assertSame($this->otherGrower->id, $this->db->fetchValue('SELECT created_by FROM plants WHERE id = ?', [$plantId]));
+    }
+
+    public function testAPossibleDuplicateIsFoundByItsOtherName(): void
+    {
+        $plantId = $this->addPlant($this->otherGrower, 'Marsh Star');
+        new PlantOtherNameRepository($this->db)->create($plantId, new PlantOtherName('Bog Star', OtherNameKind::Label), $this->otherGrower->id);
+        [$row] = $this->matched($this->grower)->toDecide();
+        $this->assertSame(['skip', "plant:$plantId", 'new'], array_keys($row->options()));
+        $this->assertTrue(str_contains(
+            $this->app()->view()->partial('imports/rows', ['rows' => [$row], 'sent' => [], 'errors' => []]),
+            '(also known as Bog Star)'
+        ));
     }
 
     public function testAPlantInTheMembersOwnCollectionIsNotOfferedAgain(): void

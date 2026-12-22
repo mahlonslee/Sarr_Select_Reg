@@ -28,8 +28,9 @@ number or a date instead of reading them whole.
 - **Built and finished:** the phases up to the import, round 1 of the owner's walk-through
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
-- **The holiday work of 2026-12-21 and 22** (D204 to D210, D220, D225, D226, `CHANGELOG.md`)
-  comes in two pull requests: the first without a migration, the second with `0053`.
+- **The holiday work of 2026-12-21 and 22** (D204 to D210, D220, D225 to D235,
+  `CHANGELOG.md`) comes in three pull requests: the first without a migration, the second with `0053`,
+  the third with `0054`, `0055`, `0057` and `0059`.
   `config\config.local.php` on the PC stays as it is.
 
 ## Waiting for the owner

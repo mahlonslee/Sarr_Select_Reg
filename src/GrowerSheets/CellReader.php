@@ -7,6 +7,7 @@ namespace SarrSelectReg\GrowerSheets;
 use SarrSelectReg\Collections\CopyReceipt;
 use SarrSelectReg\Core\PartialDate;
 use SarrSelectReg\Import\SheetMakeup;
+use SarrSelectReg\Plants\Generation;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\TraitState;
 
@@ -98,6 +99,30 @@ final class CellReader
         }
 
         return self::CLASS_WORDS[$words] ?? null;
+    }
+
+    /**
+     * "F1", "f 2", "BC1", "Backcross 2", or the site's own words for a
+     * generation (D230). A later one than the site tells apart ("F6", "BC4") is
+     * "F4 or later" or "Backcross 3 or later". A backcross without its number
+     * is not guessed to be the first.
+     */
+    public static function generation(string $text): ?Generation
+    {
+        $words = self::words($text);
+        foreach (Generation::cases() as $generation) {
+            if (in_array($words, [self::words($generation->label()), self::words($generation->shortLabel())], true)) {
+                return $generation;
+            }
+        }
+        if (preg_match('/\A(f|bc|backcross) ?([1-9])\z/', $words, $parts) !== 1) {
+            return null;
+        }
+        $number = (int) $parts[2];
+
+        return $parts[1] === 'f'
+            ? Generation::tryFrom('f' . $number) ?? Generation::F4OrLater
+            : Generation::tryFrom('bc' . $number) ?? Generation::Backcross3OrLater;
     }
 
     /**

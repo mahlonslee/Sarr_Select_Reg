@@ -30,6 +30,7 @@ final class ColumnTargets
     public const POD_PARENT = 'pod_parent';
     public const POLLEN_PARENT = 'pollen_parent';
     public const HYBRID_CLASS = 'class';
+    public const GENERATION = 'generation';
     public const FROM_NAME = 'from_name';
     public const DATE_RECEIVED = 'acquired_date';
     public const RECEIVED_AS = 'received_as';
@@ -162,6 +163,7 @@ final class ColumnTargets
             new ColumnTarget(self::POD_PARENT, 'Pod parent (mother)', self::PLANT, ['pod parent', 'pod', 'mother', 'seed parent', 'female parent', 'female']),
             new ColumnTarget(self::POLLEN_PARENT, 'Pollen parent (father)', self::PLANT, ['pollen parent', 'pollen', 'father', 'male parent', 'male']),
             new ColumnTarget(self::HYBRID_CLASS, 'Species or hybrid class', self::PLANT, ['class', 'hybrid class', 'pure simple or complex hybrid', 'species or hybrid']),
+            new ColumnTarget(self::GENERATION, 'Generation (F1, F2, BC1…)', self::PLANT, ['generation', 'gen', 'filial', 'filial generation']),
             new ColumnTarget(self::FROM_NAME, 'Received from', self::RECEIVED, ['source', 'from', 'received from', 'vendor', 'seller', 'nursery', 'bought from', 'got from', 'supplier']),
             new ColumnTarget(self::DATE_RECEIVED, 'Date received', self::RECEIVED, ['date received', 'received', 'date', 'date acquired', 'acquired', 'received on', 'date purchased', 'date bought', 'year received']),
             new ColumnTarget(self::RECEIVED_AS, 'Received as', self::RECEIVED, ['received as', 'type', 'form']),
