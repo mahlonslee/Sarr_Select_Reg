@@ -24,9 +24,10 @@ final class AccountService
     public const MIN_PASSWORD_LENGTH = 10;
     // bcrypt only uses the first 72 bytes. Apply this to newly chosen passwords
     // so existing members can still sign in and change a longer password.
+    // Members read "about 70 characters": an accented letter takes two bytes or more.
     private const MAX_PASSWORD_BYTES = 72;
-    public const PASSWORD_HELP = 'At least ' . self::MIN_PASSWORD_LENGTH . ' characters, up to '
-        . self::MAX_PASSWORD_BYTES . ' bytes. Some characters use more than one byte.';
+    public const PASSWORD_HELP = 'At least ' . self::MIN_PASSWORD_LENGTH
+        . ' characters. Very long passwords, over about 70 characters, are refused.';
 
     /** Limits that slow down password guessing and spam sign-ups. */
     private const SIGN_IN_FAILURES_PER_EMAIL = 5;
@@ -390,7 +391,7 @@ final class AccountService
     private function checkNewPassword(string $password, string $confirm, string $field): array
     {
         if (strlen($password) > self::MAX_PASSWORD_BYTES) {
-            return [$field => 'Use a password of at most ' . self::MAX_PASSWORD_BYTES . ' bytes. Some characters use more than one byte.'];
+            return [$field => 'That password is too long. Use one of at most about 70 characters, or fewer with accented letters.'];
         }
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             return [$field => 'Use a password of at least ' . self::MIN_PASSWORD_LENGTH . ' characters.'];

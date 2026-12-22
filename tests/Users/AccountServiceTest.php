@@ -288,7 +288,7 @@ final class AccountServiceTest extends TestCase
         foreach ([str_repeat('a', 73), str_repeat('é', 36) . 'a', str_repeat('a', 201)] as $long) {
             $error = $this->assertThrows(ValidationException::class,
                 fn () => $this->accounts->register('Ann', 'ann@example.org', $long, $long, 'v'));
-            $this->assertTrue(str_contains($error->errors()['password'], 'at most 72 bytes'));
+            $this->assertTrue(str_contains($error->errors()['password'], 'That password is too long.'));
         }
         $short = str_repeat('é', 9);
         $error = $this->assertThrows(ValidationException::class,

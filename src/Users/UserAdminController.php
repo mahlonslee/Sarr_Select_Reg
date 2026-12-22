@@ -74,7 +74,7 @@ final class UserAdminController extends Controller
         return $this->runAction($request, function () use ($admin, $params, $role): string {
             $user = $this->app->userAdminService()->changeRole($admin, self::userId($params), $role);
 
-            return $user->displayName . ' is now a ' . $user->role->label() . '.';
+            return $user->displayName . ' is now ' . ($user->isAdmin() ? 'an ' : 'a ') . $user->role->label() . '.';
         });
     }
 
