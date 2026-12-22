@@ -10,8 +10,8 @@ use SarrSelectReg\Core\RecordCode;
  * One species share recorded without a variety, with what its plant's name
  * says about the variety (D195): a row of Admin > Varieties from names.
  *
- * A row is a **proposal** when the name names exactly one variety and that
- * variety can be set; the Admin ticks or strikes it. Otherwise it is
+ * A row is a **proposal** when the name names exactly one variety, for the
+ * whole share, and that variety can be set; the Admin ticks or strikes it. Otherwise it is
  * **unclear** (problem() says why) and is shown for the Admin to settle on
  * the plant's own form.
  */
@@ -78,7 +78,17 @@ final class VarietyMatchRow
 
             return 'The name names more than one variety of ' . $this->share->species->name . ': ' . implode(', ', $names) . '.';
         }
-        $variety = $this->matches[0]->variety;
+        $match = $this->matches[0];
+        if (!$match->coversShare()) {
+            return sprintf(
+                'The name gives var. %s to one side of a cross only: at most %s%% of the plant, and its %s share is %s%%. If that is right, split the share.',
+                $match->variety->name,
+                PlantMakeup::formatPercent($match->spokenFor),
+                $this->share->species->name,
+                PlantMakeup::formatPercent($this->share->percent)
+            );
+        }
+        $variety = $match->variety;
         foreach ($this->makeup->shares as $other) {
             if ($other->species->id === $this->share->species->id && $other->variety?->id === $variety->id) {
                 return 'The plant already has a share of ' . $other->name() . '.';

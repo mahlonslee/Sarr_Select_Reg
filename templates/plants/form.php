@@ -20,6 +20,7 @@
  * @var array<string, mixed>                                 $custom
  * @var list<\SarrSelectReg\Plants\Species>                  $species  the species of the Makeup group; none when picking out
  * @var list<\SarrSelectReg\Plants\Variety>                  $varieties the varieties offered beside them, each under its species
+ * @var string|null                                          $classWarning how the class and shares on record contradict each other, or null
  * @var list<\SarrSelectReg\Plants\PlantTrait>               $traits   the traits of the Traits group; none when picking out
  * @var list<int>                                            $recordedTraits the ids of the traits recorded on the plant (never hidden)
  * @var array<string, string>                                $errors
@@ -71,7 +72,7 @@ if ($plant !== null) {
     <p class="muted">
         From <?= $this->e($growout->code()) ?>: <?= $this->e($directionalCross->title()) ?>.
         The plant takes its parents from that cross. It gets its own permanent SARR- ID.
-        <?php if ($plant === null): ?>It is added to your collection.<?php endif; ?>
+        <?php if ($plant === null): ?>It is added to your collection. Its makeup and traits are added afterwards, from its page.<?php endif; ?>
     </p>
 <?php elseif ($parentOf !== null): ?>
     <p class="muted">
@@ -144,6 +145,7 @@ if ($plant !== null) {
 
         <?= $this->partial('plants/form-makeup', [
             'species' => $species, 'varieties' => $varieties, 'input' => (array) ($old['makeup'] ?? []), 'errors' => $errors,
+            'warning' => $classWarning,
         ]) ?>
 
         <?= $this->partial('plants/form-traits', [

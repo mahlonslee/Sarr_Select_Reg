@@ -40,6 +40,33 @@ final class VarietyMatchPageTest extends ControllerTestCase
         $this->assertTrue(str_contains($this->send('GET', '/admin', $this->admin)->body(), 'Varieties from names'), 'Admin home links it.');
     }
 
+    public function testAVarietyNamedForOneParentOnlyIsLeftToSettleByHand(): void
+    {
+        $plant = $this->plant('Flava Goldie x Flava Ornata BV', ['flava' => '100']);
+
+        $page = $this->send('GET', self::PAGE, $this->admin)->body();
+        $this->assertTrue(str_contains($page, '<h2>Proposals (0)</h2>'), 'So "Choose Set for every row shown" cannot tick it.');
+        $this->assertTrue(str_contains($page, '<h2>Names to settle by hand (1)</h2>'));
+        $this->assertTrue(str_contains(
+            $page,
+            'The name gives var. Ornata to one side of a cross only: at most 50% of the plant, and its Flava share is 100%. If that is right, split the share.'
+        ));
+
+        // Sent anyway, it is not set.
+        $done = $this->app()->varietyMatchService()->decide($this->admin, [$this->key($plant, 'flava', 'flava_ornata') => VarietyMatchService::SET]);
+        $this->assertSame(['set' => 0, 'struck' => 0, 'gone' => 1], $done);
+        $this->assertSame('Flava 100%', $this->makeupLine($plant));
+    }
+
+    public function testTheVarietyPartOfTheNameSpeaksForTheWholePlant(): void
+    {
+        $plant = $this->plant('Goldie x Kimber', ['flava' => '100']);
+        $this->db->run('UPDATE plants SET variety = ? WHERE id = ?', ['Ornata', $plant->id]);
+
+        $rows = $this->app()->varietyMatchService()->rows();
+        $this->assertSame([1, 0], [count($rows['proposals']), count($rows['unclear'])]);
+    }
+
     public function testNothingIsSetWithoutATick(): void
     {
         $plant = $this->plant('Flava Rubricorpora', ['flava' => '100']);

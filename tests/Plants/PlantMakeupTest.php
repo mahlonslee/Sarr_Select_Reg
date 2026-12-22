@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Tests\Plants;
 
+use SarrSelectReg\Core\Csrf;
+use SarrSelectReg\Core\RecordCode;
+use SarrSelectReg\Core\Request;
+use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Fields\OptionList;
 use SarrSelectReg\Fields\RecordType;
@@ -250,6 +254,63 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->save('simple_hybrid', ['Flava' => '50', 'Leucophylla' => '25', 'Minor' => '25']);
 
         $this->assertSame(HybridClass::SimpleHybrid, $this->app()->plantMakeupService()->of($this->plant->id)->class);
+    }
+
+    public function testAClassContradictsTheSharesOnlyWhenTheyCannotBothBeTrue(): void
+    {
+        $two = ['Flava', 'Oreophila'];
+        $three = ['Flava', 'Leucophylla', 'Purpurea'];
+
+        $this->assertSame(
+            'The class is Primary Hybrid (two species), but the shares name 3: Flava, Leucophylla, Purpurea.',
+            HybridClass::SimpleHybrid->contradiction($three, 100)
+        );
+        $this->assertSame('The class is Primary Hybrid (two species), but the shares name only 1: Rubra.', HybridClass::SimpleHybrid->contradiction(['Rubra'], 100));
+        $this->assertSame(
+            'The class is Complex Hybrid (three or more species), but the shares name only 2: Flava, Oreophila.',
+            HybridClass::ComplexHybrid->contradiction($two, 99.99)
+        );
+        $this->assertSame('The class is Pure Species (one species), but the shares name 2: Flava, Oreophila.', HybridClass::PureSpecies->contradiction($two, 100));
+
+        $this->assertSame(null, HybridClass::PureSpecies->contradiction(['Flava'], 100));
+        $this->assertSame(null, HybridClass::SimpleHybrid->contradiction($two, 100));
+        $this->assertSame(null, HybridClass::ComplexHybrid->contradiction($three, 100));
+        // The part that is "Unknown" may be the species not named; three named are too many for a Primary Hybrid whatever is unknown.
+        $this->assertSame(null, HybridClass::SimpleHybrid->contradiction(['Rubra'], 50));
+        $this->assertSame(null, HybridClass::ComplexHybrid->contradiction($two, 75));
+        $this->assertTrue(HybridClass::SimpleHybrid->contradiction($three, 75) !== null);
+    }
+
+    public function testAHybridClassThatContradictsTheSharesIsSavedWithAWarning(): void
+    {
+        $warning = 'The class is Primary Hybrid (two species), but the shares name only 1: Flava.';
+        $rows = [$this->row('Flava var. Maxima', '50'), $this->row('Flava', '50')];
+        $form = ['name' => 'Old clone', 'no_cross' => '1', 'makeup' => ['class' => 'simple_hybrid', 'rows' => $rows]];
+
+        [$response, $messages] = $this->sendForMessages('/plants/new', $form);
+        $this->assertSame(303, $response->status());
+        $this->assertTrue(str_contains($messages, $warning . ' Both are saved as you chose.'), $messages);
+        $added = (int) $this->db->fetchValue('SELECT MAX(id) FROM plants');
+        $this->assertSame('simple_hybrid', $this->db->fetchValue('SELECT hybrid_class FROM plants WHERE id = ?', [$added]), 'Never changed by the site.');
+
+        // The Edit form says it while it stands, tied to the class dropdown, and is not an error.
+        $page = '/plants/' . RecordCode::format('SARR', $added);
+        $edit = $this->send('GET', $page . '/edit', $this->grower)->body();
+        $this->assertTrue(str_contains($edit, 'id="field-makeup-class-warning">On record now: ' . $warning));
+        $this->assertTrue(str_contains($edit, 'aria-describedby="field-makeup-class-help field-makeup-class-warning"'));
+        $this->assertFalse(str_contains($edit, 'aria-invalid'));
+
+        // An edit of something else does not say it again; one that settles it is quiet.
+        [, $messages] = $this->sendForMessages($page . '/edit', ['name' => 'Older clone'] + $form);
+        $this->assertFalse(str_contains($messages, $warning), $messages);
+        $form['makeup']['class'] = 'pure_species';
+        [, $messages] = $this->sendForMessages($page . '/edit', $form);
+        $this->assertFalse(str_contains($messages, 'The class is'), $messages);
+        $this->assertFalse(str_contains($this->send('GET', $page . '/edit', $this->grower)->body(), 'field-makeup-class-warning'));
+        // An edit that brings it says so.
+        $form['makeup']['class'] = 'complex_hybrid';
+        [, $messages] = $this->sendForMessages($page . '/edit', $form);
+        $this->assertTrue(str_contains($messages, 'The class is Complex Hybrid (three or more species), but the shares name only 1: Flava.'), $messages);
     }
 
     public function testAnUnknownClassIsRefused(): void
@@ -618,7 +679,36 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertTrue(str_contains($this->send('GET', '/admin/lists/' . $other->id, $this->admin)->body(), 'Delete…'));
     }
 
+    public function testAPlantJustPickedOutIsOfferedItsMakeupAndTraits(): void
+    {
+        $pick = $this->growout->path() . '/plants/new';
+        $this->assertTrue(str_contains($this->send('GET', $pick, $this->grower)->body(), 'Its makeup and traits are added afterwards, from its page.'));
+
+        [$response, $messages] = $this->sendForMessages($pick, ['name' => 'Seedling 7']);
+        $this->assertTrue(str_contains($messages, 'Press "Add makeup and traits" below'), $messages);
+        $page = '/plants/' . RecordCode::format('SARR', (int) $this->db->fetchValue('SELECT MAX(id) FROM plants'));
+        $link = '<a href="' . $page . '/edit#field-makeup-class">Add makeup and traits</a>';
+        $this->assertTrue(str_contains($this->send('GET', $page, $this->grower)->body(), $link));
+        $this->assertFalse(str_contains($this->send('GET', $page)->body(), $link), 'Not for a visitor, who cannot add them.');
+    }
+
     // ---- Helpers --------------------------------------------------------------
+
+    /**
+     * Post a form as the grower and read the one-time messages it left, which
+     * live in the session of the App that answered.
+     *
+     * @param array<string, mixed> $post
+     * @return array{0: Response, 1: string} the answer, and the messages joined
+     */
+    private function sendForMessages(string $path, array $post): array
+    {
+        $app = $this->app($this->grower);
+        $post[Csrf::FIELD_NAME] = $app->csrf()->token();
+        $response = $app->handle(new Request('POST', $path, [], $post, [], '', false, ['User-Agent' => self::BROWSER]));
+
+        return [$response, implode("\n", array_column($app->flash()->takeAll(), 'message'))];
+    }
 
     /** @return list<array{field: string, old_value: ?string, new_value: ?string}> the makeup rows of the plant's history, oldest first */
     private function loggedShares(): array

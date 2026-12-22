@@ -92,6 +92,64 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<option value="carries_possible" selected>carries (possible carriers too)</option>'));
     }
 
+    public function testShowsFollowsHowTheTraitIsInherited(): void
+    {
+        $lidless = $this->trait('Lidless');
+        $shows = ['trait' => $lidless, 'trait_is' => 'shows'];
+
+        // Recessive: a Heterozygous plant carries it without showing it.
+        $this->assertSame(['Alpha'], $this->listed($shows));
+        $this->assertTrue(str_contains($this->list($shows), '1 plant matches: showing Lidless.'));
+
+        // Dominant: Beta, Heterozygous, shows it too.
+        $this->db->run('UPDATE option_items SET inheritance = ? WHERE id = ?', ['dominant', $lidless]);
+        $this->assertSame(['Beta', 'Alpha'], $this->listed($shows));
+        $this->assertTrue(str_contains($this->list($shows), '2 plants match: showing Lidless (dominant, so Heterozygous plants show it too).'));
+        $this->assertSame(['Beta'], $this->listed(['trait' => $lidless, 'trait_is' => 'carries']));
+        $this->assertSame(['Beta', 'Alpha'], $this->listed(['trait' => $lidless]));
+
+        // Incompletely dominant: it shows in part.
+        $this->db->run('UPDATE option_items SET inheritance = ? WHERE id = ?', ['incompletely_dominant', $lidless]);
+        $this->assertSame(['Beta', 'Alpha'], $this->listed($shows));
+        $this->assertTrue(str_contains($this->list($shows), 'showing Lidless (incompletely dominant, so Heterozygous plants show it in part).'));
+    }
+
+    public function testAVarietyOfAnotherSpeciesIsSaidToBeLeftOut(): void
+    {
+        $venosa = (string) $this->db->fetchValue("SELECT id FROM option_items WHERE system_key = 'purpurea_venosa' AND parent_item_id IS NOT NULL");
+        $asked = ['species' => $this->species('Flava'), 'variety' => $venosa];
+        $note = 'Venosa is a variety of Purpurea, not of Flava, so the list is not narrowed to it.';
+
+        $this->assertSame(['Beta', 'Alpha'], $this->listed($asked));
+        $this->assertTrue(str_contains($this->list($asked), $note));
+        // Said once: the page links and "Show all" do not carry it on.
+        $this->assertSame(['species' => $asked['species']], $this->filter($asked)->toQuery());
+
+        // Nothing was left out: a variety of its own species, or alone.
+        $this->assertFalse(str_contains($this->list(['species' => $this->species('Purpurea'), 'variety' => $venosa]), 'not narrowed to it'));
+        $this->assertFalse(str_contains($this->list(['variety' => $venosa]), 'not narrowed to it'));
+    }
+
+    public function testFindByAncestryLeadsToTheSpeciesTheSearchTextNames(): void
+    {
+        $flava = $this->species('Flava');
+
+        // A search for "flava" reads names and parents, and here finds none of the two plants with Flava in them.
+        $searched = ['q' => 'S. flava', 'class' => 'simple_hybrid', 'sort' => 'name'];
+        $this->assertSame([], $this->listed($searched));
+        $body = $this->list($searched);
+        $this->assertTrue(str_contains($body, 'For every plant with Flava in its makeup:'));
+        // The species takes the place of the text; the other filters and the order stay.
+        $this->assertTrue(str_contains($body, '<a href="/plants?species=' . $flava . '&amp;class=simple_hybrid&amp;sort=name">Find by ancestry</a>'));
+
+        // No species named, or two: to Browse by classification.
+        foreach ([[], ['q' => 'alpha'], ['q' => 'flava x leucophylla'], ['q' => 'flavax']] as $values) {
+            $this->assertTrue(str_contains($this->list($values), '<a href="/classification">Find by ancestry</a>'), implode('', $values));
+        }
+        // A species is chosen already: the list is by ancestry.
+        $this->assertFalse(str_contains($this->list(['species' => $flava]), 'Find by ancestry'));
+    }
+
     // ---- Together -------------------------------------------------------------
 
     public function testTheFiltersWorkTogetherAndWithTheSearchAndStage(): void

@@ -25,6 +25,7 @@
  * @var list<\SarrSelectReg\Plants\Species>   $species   the species offered, in list order
  * @var list<\SarrSelectReg\Plants\Variety>   $varieties the varieties offered, in list order
  * @var array<string, mixed>                  $input     class, rows[n][species|variety|percent], as typed or as stored
+ * @var string|null                           $warning   how the class and shares on record contradict each other (PlantMakeup::classContradiction()), or null
  * @var array<string, string>                 $errors    keys makeup.class, makeup.row.<n>.species|variety|percent, makeup.total
  */
 
@@ -56,13 +57,17 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
             Pure Species: one species; Primary Hybrid: two; Complex Hybrid: three or more.
         </div>
         <select id="field-makeup-class" name="makeup[class]"
-                aria-describedby="field-makeup-class-help<?= $classError !== null ? ' field-makeup-class-error' : '' ?>"
+                aria-describedby="field-makeup-class-help<?= $warning !== null ? ' field-makeup-class-warning' : '' ?><?= $classError !== null ? ' field-makeup-class-error' : '' ?>"
                 <?= $classError !== null ? 'aria-invalid="true"' : '' ?>>
             <option value="">Not recorded</option>
             <?php foreach (HybridClass::cases() as $class): ?>
                 <option value="<?= $this->e($class->value) ?>" <?= $chosen === $class->value ? 'selected' : '' ?>><?= $this->e($class->label()) ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($warning !== null): ?>
+            <?php // A warning, not an error: the plant can be saved as it is (D205). ?>
+            <div class="form-field__warning" id="field-makeup-class-warning">On record now: <?= $this->e($warning) ?> It can stay so; change either if it is a slip.</div>
+        <?php endif; ?>
         <?php if ($classError !== null): ?>
             <div class="form-field__error" id="field-makeup-class-error"><?= $this->e($classError) ?></div>
         <?php endif; ?>
@@ -87,7 +92,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
     <fieldset class="form-field form-field__group<?= $totalError !== null ? ' has-error' : '' ?>">
         <legend>Species shares, in percent</legend>
         <div class="form-field__help" id="field-makeup-shares-help">
-            One row per species, with its variety if known; leave a row empty for none.
+            One row per species and variety; leave a row empty for none.
         </div>
         <div class="makeup-rows">
             <?php for ($n = 0; $n < $rowCount; $n++): ?>

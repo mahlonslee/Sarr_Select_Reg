@@ -101,6 +101,16 @@ final class ClassificationTest extends ControllerTestCase
         $this->assertSame([], $none->children);
     }
 
+    public function testNoVarietyRecordedLeavesOutAPlantWithAVarietyOnOneOfItsShares(): void
+    {
+        // Half var. Venosa, the other half not known.
+        $this->plant('Kappa', 'pure_species', [[['Purpurea', 'Venosa'], '50'], [['Purpurea'], '50']], []);
+
+        $purpurea = $this->app()->classificationReader()->tree()->children[0]->children[1];
+
+        $this->assertSame(['var. Montana' => 1, 'var. Venosa' => 3, 'No variety recorded' => 1], self::counts($purpurea->children), 'Still Gamma only.');
+    }
+
     public function testEveryLinkedCountIsTheNumberThePlantsListShows(): void
     {
         $search = $this->app()->plantSearch();

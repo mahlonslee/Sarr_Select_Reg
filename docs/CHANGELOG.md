@@ -44,6 +44,18 @@ older, good backups were then deleted. Verifying now also asks for the two files
 photo in the database (`BackupVerifier`, `SnapshotDatabase::photoFileNames()`). Photos are
 copied before and after the database, so one added or taken down meanwhile does no harm.
 Tests: `BackupServiceTest`. No migration.
+## 2026-12-22 — Classification filters and warnings (D205)
+
+- A hybrid class that contradicts the species shares is saved with a warning, never changed.
+- The trait filter's "shows" lists Heterozygous plants of a dominant trait.
+- The Plants list says when a variety filter was left out, and links to "Find by ancestry".
+- "No variety recorded" no longer counts a plant with a variety on another share of the species.
+- A plant just picked out of a Growout is offered "Add makeup and traits".
+- Varieties from names no longer proposes a variety named for one parent only, or one that
+  describes another species (`Plants\CrossedName`).
+- `tools/check-integrity.php` checks classes against shares, and shares over 100.
+
+No migration.
 
 ## 2026-12-14 — Security choices before launch (D202)
 

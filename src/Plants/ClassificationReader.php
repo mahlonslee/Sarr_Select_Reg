@@ -13,13 +13,14 @@ namespace SarrSelectReg\Plants;
  *   ├─ Pure Species / Primary Hybrid / Complex Hybrid      (plants.hybrid_class)
  *   │   ├─ a species in the makeup                         (plant_species_shares)
  *   │   │   ├─ var. …                                      (the share's variety)
- *   │   │   │   and, under Pure Species, "No variety recorded"
+ *   │   │   │   and, under Pure Species, "No variety recorded": the plants
+ *   │   │   │   with no variety of that species on any share (D205)
  *   │   │   └─ traits: shows or carries …                  (plant_traits)
  *   │   └─ Primary Hybrid also: by its two species, "Flava × Leucophylla"
  *   └─ Class not recorded
  *
  * Only branches with plants are listed. The counts come from
- * ClassificationRepository, one grouped query per level (seven in all,
+ * ClassificationRepository, one grouped query per level (nine in all,
  * whatever the number of branches); this class only arranges them in the
  * order of the species, variety and trait lists. It reads nothing private:
  * every count is of plants anyone may list on /plants.
@@ -39,6 +40,7 @@ final class ClassificationReader
         $byClass = self::nest($this->counts->countBy(['class']), ['class']);
         $bySpecies = self::nest($this->counts->countBy(['class', 'species']), ['class', 'species']);
         $byVariety = self::nest($this->counts->countBy(['class', 'species', 'variety']), ['class', 'species', 'variety']);
+        $withoutVariety = self::nest($this->counts->withoutVariety(), ['class', 'species']);
         $traitsOfAll = self::nest($this->counts->countBy(['trait']), ['trait']);
         $traitsOfClass = self::nest($this->counts->countBy(['class', 'trait']), ['class', 'trait']);
         $traitsOfSpecies = self::nest($this->counts->countBy(['class', 'species', 'trait']), ['class', 'species', 'trait']);
@@ -70,6 +72,7 @@ final class ClassificationReader
                     $traitList,
                     $bySpecies[$key] ?? [],
                     $byVariety[$key] ?? [],
+                    $withoutVariety[$key] ?? [],
                     $traitsOfSpecies[$key] ?? [],
                     $traitsOfVariety[$key] ?? []
                 ),
@@ -101,6 +104,7 @@ final class ClassificationReader
      * @param list<PlantTrait>                             $traitList       the trait list, retired ones included
      * @param array<int, int>                              $bySpecies       species id => plants
      * @param array<int, array<int, int>>                  $byVariety       species id => variety id (0 for none) => plants
+     * @param array<int, int>                              $withoutVariety  species id => plants with no variety of it recorded
      * @param array<int, array<int, int>>                  $traitsOfSpecies species id => trait id => plants
      * @param array<int, array<int, array<int, int>>>      $traitsOfVariety species id => variety id => trait id => plants
      * @return list<ClassificationBranch>
@@ -113,6 +117,7 @@ final class ClassificationReader
         array $traitList,
         array $bySpecies,
         array $byVariety,
+        array $withoutVariety,
         array $traitsOfSpecies,
         array $traitsOfVariety
     ): array {
@@ -142,7 +147,7 @@ final class ClassificationReader
             // Said only under Pure Species (D197), and only for a species that has varieties to record:
             // for Leucophylla it would be every plant, and a hybrid rarely has a variety, so under the
             // hybrids it would repeat almost the species' whole count.
-            $without = $byVariety[$one->id][0] ?? 0;
+            $without = $withoutVariety[$one->id] ?? 0;
             if ($sayNoVariety && $ownVarieties !== [] && $without > 0) {
                 $children[] = new ClassificationBranch('No variety recorded', $without, null);
             }

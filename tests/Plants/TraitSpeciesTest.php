@@ -49,7 +49,7 @@ final class TraitSpeciesTest extends ControllerTestCase
         $error = $this->assertThrows(ValidationException::class, fn () => $this->save(['Psittacina' => '100'], ['Lidless' => 'carrier']));
         \assert($error instanceof ValidationException);
         $this->assertSame(
-            'Lidless is not known in the species of this plant\'s makeup. Leave it at "Not recorded", or add the species first.',
+            'Lidless is not currently listed for the species of this plant\'s makeup. Leave it at "Not recorded", or add the species first.',
             $error->errors()['traits.' . $this->trait('Lidless')]
         );
 

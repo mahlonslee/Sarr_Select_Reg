@@ -78,6 +78,8 @@ final class PlantController extends Controller
             'filter'      => $filter,
             'speciesList' => $search->speciesChoices(),
             'varietyList' => $search->varietyChoices(),
+            // "Find by ancestry": straight to the species the search text names, if it names one (D205).
+            'ancestry'    => $search->speciesNamedIn($filter),
             'traitList'   => $search->traitChoices(),
             'missingCode' => $missingCode,
             'canAdd'      => $this->currentUser() !== null,

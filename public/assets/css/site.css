@@ -932,6 +932,13 @@ p:last-child { margin-bottom: 0; }
     font-size: 0.85rem;
 }
 
+/* Something to look at that does not stop the save (D205). */
+.form-field__warning {
+    margin: 4px 0;
+    color: var(--color-warning);
+    font-size: 0.85rem;
+}
+
 .form-field__error {
     color: var(--color-error);
     font-size: 0.9rem;

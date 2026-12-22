@@ -111,6 +111,27 @@ final class PlantSearch
     }
 
     /**
+     * The species a search text names, when it names exactly one, for the
+     * "Find by ancestry" link (D205). The text finds plants by their names and
+     * parents; most plants with Flava in their makeup do not say so in their
+     * name, so the species filter lists others. Null when a species is
+     * already chosen, or when the text names none or several.
+     */
+    public function speciesNamedIn(PlantListFilter $filter): ?Species
+    {
+        if ($filter->species !== null) {
+            return null;
+        }
+        preg_match_all('/\p{L}+/u', mb_strtolower($filter->query), $words);
+        $named = array_values(array_filter(
+            $this->speciesChoices(),
+            static fn (Species $species): bool => in_array(mb_strtolower($species->name), $words[0], true)
+        ));
+
+        return count($named) === 1 ? $named[0] : null;
+    }
+
+    /**
      * The choices of the variety filter (D194): every variety, retired ones
      * included, each under its species. The form shows only those of the
      * species chosen (dependent-select.js); PlantListFilter::fromQuery()

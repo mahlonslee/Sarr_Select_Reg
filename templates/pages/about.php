@@ -175,7 +175,7 @@ $count = static fn (int $number, string $one, string $many): string => $number .
 
         <dt>Traits</dt>
         <dd>The last level, and not a branch: a plant may show or carry several traits, or none.
-            Each trait occurs in some species, as listed below.</dd>
+            Each trait is listed for the species it is known in so far, as below.</dd>
     </dl>
 
     <h3>The species, their varieties and their traits</h3>
@@ -190,9 +190,9 @@ $count = static fn (int $number, string $one, string $many): string => $number .
                 <?php endif; ?>
                 <br>
                 <?php if ($entry['traits'] === []): ?>
-                    No traits listed yet.
+                    No traits currently listed.
                 <?php else: ?>
-                    Traits: <?= $this->partial('plants/trait-pills', ['pills' => array_map(
+                    Traits currently listed: <?= $this->partial('plants/trait-pills', ['pills' => array_map(
                         static fn (PlantTrait $trait): array => ['short' => $trait->shortName(), 'full' => $trait->name],
                         $entry['traits']
                     )]) ?>

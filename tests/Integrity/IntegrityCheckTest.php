@@ -122,6 +122,40 @@ final class IntegrityCheckTest extends ControllerTestCase
         $this->assertSame(1, count($found['The species of each trait']));
     }
 
+    public function testAClassThatContradictsTheSharesAndSharesOverAHundredAreFound(): void
+    {
+        $id = fn (string $key): int => (int) $this->db->fetchValue(
+            "SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id WHERE l.system_key = 'species' AND i.system_key = ?",
+            [$key]
+        );
+        $share = fn (int $plantId, string $species, float $percent): int => $this->db->insert('plant_species_shares', [
+            'plant_id' => $plantId, 'species_item_id' => $id($species), 'percent' => $percent,
+        ]);
+        // SARR-1: a Complex Hybrid of two species. SARR-2: a sound Primary Hybrid.
+        $this->db->run("UPDATE plants SET hybrid_class = 'complex_hybrid' WHERE id = 1");
+        $share(1, 'flava', 50);
+        $share(1, 'oreophila', 50);
+        $this->db->run("UPDATE plants SET hybrid_class = 'simple_hybrid' WHERE id = 2");
+        $share(2, 'flava', 50);
+        $share(2, 'leucophylla', 50);
+
+        $found = $this->check();
+        $this->assertSame(
+            ['SARR-000001: The class is Complex Hybrid (three or more species), but the shares name only 2: Flava, Oreophila.'],
+            $found['Hybrid class against the species shares']
+        );
+        $this->assertSame([], $found['Species shares add up to 100 at most']);
+
+        // Two thirds and a half: more than a whole plant.
+        $this->db->run('UPDATE plant_species_shares SET percent = 66.67 WHERE plant_id = 2 AND species_item_id = ?', [$id('flava')]);
+        $this->assertSame(['SARR-000002: its shares add up to 116.67%'], $this->check()['Species shares add up to 100 at most']);
+
+        // A removed plant is nobody's to correct.
+        $this->db->run("UPDATE plants SET deleted_at = '2026-12-01 00:00:00', delete_reason = 'Entered twice'");
+        $found = $this->check();
+        $this->assertSame([[], []], [$found['Hybrid class against the species shares'], $found['Species shares add up to 100 at most']]);
+    }
+
     public function testStageValuesOutsideTheListAreFound(): void
     {
         // As a hand edit made before migration 0044's guards could do.

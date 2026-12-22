@@ -28,9 +28,15 @@ namespace SarrSelectReg\Plants;
  *   species: "Flava Flava" or "var. flava" is needed.
  * - A word that is a variety of another species in the same makeup ("Cuprea"
  *   in an Alata × Flava hybrid) is found only with its species before it.
+ * - A word right after another species' name belongs to that species: the
+ *   "Ornata" of "Oreophila Ornata x Flava Kimber" is not Flava's (D205).
  * - Only the strongest way the name names a share's variety counts. When that
  *   names more than one variety of the species, the name is unclear and no
  *   variety is proposed for the share (VarietyMatchRow).
+ * - Each match says how much of the plant the words can speak for
+ *   (CrossedName): "Ornata" in "Flava Goldie x Flava Ornata" is one parent, at
+ *   most half. When that is less than the share, another plant in the cross
+ *   brings the species too, and no variety is proposed (VarietyMatchRow, D205).
  *
  * Retired varieties are never proposed.
  */
@@ -59,9 +65,20 @@ final class VarietyMatcher
      */
     private array $forms = [];
 
-    /** @param list<Variety> $varieties the variety list; retired ones are left out here */
-    public function __construct(array $varieties)
+    /** @var array<int, list<string>> species id => the lower-case words of its name */
+    private array $speciesWords = [];
+
+    /**
+     * @param list<Variety> $varieties the variety list; retired ones are left out here
+     * @param list<Species> $species   the species list, to know another species' name; retired ones are left out here
+     */
+    public function __construct(array $varieties, array $species)
     {
+        foreach ($species as $one) {
+            if ($one->isActive) {
+                $this->speciesWords[$one->id] = self::words($one->name);
+            }
+        }
         foreach ($varieties as $variety) {
             if (!$variety->isActive) {
                 continue;
@@ -98,7 +115,10 @@ final class VarietyMatcher
         $speciesWords = self::words($share->species->name);
         $otherForms = $this->formsOfOtherSpecies($share->species->id, $makeup);
 
+        $crossed = CrossedName::of($name);
+
         $matches = [];
+        $places = [];
         foreach ($this->forms[$share->species->id] as $form) {
             $isLikeSpecies = $form['words'] === $speciesWords;
             foreach (self::placesOf($form['words'], $tokens, $name) as $first) {
@@ -113,37 +133,68 @@ final class VarietyMatcher
                     // The species' own word alone is the species, not its variety; a word
                     // shared with another species of the makeup could be either's.
                     continue;
+                } elseif ($this->followsAnotherSpecies($share->species->id, $start - 1, $tokens, $name)) {
+                    continue;
                 } else {
                     $strength = $sawMarker ? VarietyMatchStrength::AfterMarker : VarietyMatchStrength::WordAlone;
                 }
                 $evidence = substr($name, $tokens[$start]['at'], $tokens[$last]['at'] + strlen($tokens[$last]['text']) - $tokens[$start]['at']);
-                $matches[] = new VarietyMatch($share, $form['variety'], $strength, $evidence);
+                $matches[] = ['variety' => $form['variety'], 'strength' => $strength, 'evidence' => $evidence];
+                $places[$form['variety']->id][] = $tokens[$first]['at'];
             }
         }
 
-        return self::strongestPerVariety($matches);
+        // Every place a variety is named counts towards what it speaks for, the weaker ones too:
+        // in "Maxima x Flava Maxima" both parents are var. Maxima.
+        return array_map(
+            static fn (array $match): VarietyMatch => new VarietyMatch(
+                $share,
+                $match['variety'],
+                $match['strength'],
+                $match['evidence'],
+                $crossed->percentSpokenFor($places[$match['variety']->id])
+            ),
+            self::strongestPerVariety($matches)
+        );
     }
 
     /**
      * The matches of the strongest kind found, the first of each variety.
      *
-     * @param list<VarietyMatch> $matches
-     * @return list<VarietyMatch>
+     * @param list<array{variety: Variety, strength: VarietyMatchStrength, evidence: string}> $matches
+     * @return list<array{variety: Variety, strength: VarietyMatchStrength, evidence: string}>
      */
     private static function strongestPerVariety(array $matches): array
     {
         if ($matches === []) {
             return [];
         }
-        $best = min(array_map(static fn (VarietyMatch $match): int => $match->strength->value, $matches));
+        $best = min(array_map(static fn (array $match): int => $match['strength']->value, $matches));
         $kept = [];
         foreach ($matches as $match) {
-            if ($match->strength->value === $best) {
-                $kept[$match->variety->id] ??= $match;
+            if ($match['strength']->value === $best) {
+                $kept[$match['variety']->id] ??= $match;
             }
         }
 
         return array_values($kept);
+    }
+
+    /**
+     * True when another species' name stands right before the token after
+     * $last, so the word there describes that species.
+     *
+     * @param list<array{word: string, at: int, text: string}> $tokens
+     */
+    private function followsAnotherSpecies(int $speciesId, int $last, array $tokens, string $name): bool
+    {
+        foreach ($this->speciesWords as $otherId => $words) {
+            if ($otherId !== $speciesId && self::wordsEndingAt($words, $last, $tokens, $name) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

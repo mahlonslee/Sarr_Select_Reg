@@ -109,8 +109,9 @@ $choices = [VarietyMatchService::SET => 'Set', VarietyMatchService::STRIKE => 'S
         <p class="muted">None.</p>
     <?php else: ?>
         <p class="muted small">
-            These names say something about a variety, but not one variety the site can set. Set the
-            variety on the plant's own form, under Makeup, if it is known.
+            These names say something about a variety, but not one variety for the whole share. Set the
+            variety on the plant's own form, under Makeup, if it is known; a share can be split into
+            one row for each variety, such as Flava 50% and Flava var. Ornata 50%.
         </p>
         <div class="table-scroll">
             <table class="table list-blocks">

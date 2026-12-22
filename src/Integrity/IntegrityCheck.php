@@ -7,8 +7,12 @@ namespace SarrSelectReg\Integrity;
 use PDO;
 use Pdo\Sqlite;
 use SarrSelectReg\Backups\SnapshotDatabase;
+use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Photos\PhotoSubject;
+use SarrSelectReg\Plants\HybridClass;
+use SarrSelectReg\Plants\Plant;
+use SarrSelectReg\Plants\PlantMakeup;
 use SarrSelectReg\Plants\Species;
 use SarrSelectReg\Plants\Stage;
 
@@ -95,6 +99,8 @@ final class IntegrityCheck
             $this->photoVoteCounts(),
             $this->fieldValues(),
             $this->makeupShares(),
+            $this->makeupClasses(),
+            $this->makeupTotals(),
             $this->traitSpecies(),
             ...$this->photoFiles(),
         ];
@@ -286,6 +292,63 @@ final class IntegrityCheck
         }
 
         return new IntegrityFinding($title, $problems);
+    }
+
+    /**
+     * Plants whose hybrid class and species shares contradict each other
+     * (HybridClass::contradiction(), the warning of the plant form, D205). A
+     * grower may leave one so on purpose; it is listed to be looked at.
+     * Removed plants are left out.
+     */
+    private function makeupClasses(): IntegrityFinding
+    {
+        $rows = $this->rows(
+            'SELECT p.id, p.hybrid_class, i.label AS species, SUM(s.percent) AS percent
+               FROM plants p
+               JOIN plant_species_shares s ON s.plant_id = p.id
+               JOIN option_items i ON i.id = s.species_item_id
+              WHERE p.deleted_at IS NULL AND p.hybrid_class IS NOT NULL
+              GROUP BY p.id, s.species_item_id
+              ORDER BY p.id, i.sort_order, i.id'
+        );
+        $plants = [];
+        foreach ($rows as $row) {
+            $plants[(int) $row['id']]['class'] = (string) $row['hybrid_class'];
+            $plants[(int) $row['id']]['shares'][(string) $row['species']] = (float) $row['percent'];
+        }
+
+        $problems = [];
+        foreach ($plants as $id => ['class' => $class, 'shares' => $shares]) {
+            $contradiction = HybridClass::tryFrom($class)?->contradiction(array_map('strval', array_keys($shares)), array_sum($shares));
+            if ($contradiction !== null) {
+                $problems[] = RecordCode::format(Plant::CODE_PREFIX, $id) . ': ' . $contradiction;
+            }
+        }
+
+        return new IntegrityFinding('Hybrid class against the species shares', $problems);
+    }
+
+    /** Plants whose species shares add up to more than 100, which the form refuses (PlantMakeupService::read()). Removed plants are left out. */
+    private function makeupTotals(): IntegrityFinding
+    {
+        $rows = $this->rows(
+            'SELECT s.plant_id, ROUND(SUM(s.percent), 2) AS total
+               FROM plant_species_shares s
+               JOIN plants p ON p.id = s.plant_id
+              WHERE p.deleted_at IS NULL
+              GROUP BY s.plant_id
+             HAVING ROUND(SUM(s.percent), 2) > 100
+              ORDER BY s.plant_id'
+        );
+
+        return new IntegrityFinding('Species shares add up to 100 at most', array_map(
+            static fn (array $row): string => sprintf(
+                '%s: its shares add up to %s%%',
+                RecordCode::format(Plant::CODE_PREFIX, (int) $row['plant_id']),
+                PlantMakeup::formatPercent((float) $row['total'])
+            ),
+            $rows
+        ));
     }
 
     /** trait_species rows whose trait is not in the trait list or whose species is not in the species list. */

@@ -31,6 +31,11 @@
  * (plant-filters.js; without JavaScript it stays open), and the Search button
  * stands after it, under the boxes it sends (D198).
  *
+ * Under the filters a line says that the search box reads names and parents,
+ * with a "Find by ancestry" link: to the species filter when the text names
+ * one species, else to Browse by classification (D205). A variety that was
+ * asked for but belongs to another species is said to be left out.
+ *
  * @var \SarrSelectReg\Core\View                         $this
  * @var list<\SarrSelectReg\Plants\Plant>                $plants       this page's plants
  * @var array<int, \SarrSelectReg\Photos\Photo>          $thumbs       plant id => its main photo, for the plants that have one
@@ -44,6 +49,7 @@
  * @var list<\SarrSelectReg\Plants\Species>              $speciesList  the species filter's choices
  * @var list<\SarrSelectReg\Plants\Variety>              $varietyList  the variety filter's choices, each under its species (D194)
  * @var list<\SarrSelectReg\Plants\PlantTrait>           $traitList    the trait filter's choices
+ * @var \SarrSelectReg\Plants\Species|null               $ancestry     the one species the search text names (PlantSearch::speciesNamedIn()), or null
  * @var string|null                                      $missingCode  a record ID that was searched for but does not exist
  * @var bool                                             $canAdd       true when someone is signed in
  */
@@ -62,6 +68,11 @@ $speciesNames = [];
 foreach ($speciesList as $option) {
     $speciesNames[$option->id] = $option->name;
 }
+// "Find by ancestry" keeps the other filters and the order; the species takes the place of the search text.
+$ancestryQuery = $ancestry === null
+    ? []
+    : ['species' => (string) $ancestry->id] + array_diff_key($filter->toQuery(), ['q' => true]);
+$droppedVariety = $filter->droppedVarietyNote($speciesList);
 
 ?>
 <div class="card__header">
@@ -168,6 +179,18 @@ foreach ($speciesList as $option) {
     <button type="submit" class="btn plant-filters__submit--phone">Search</button>
 </form>
 <script src="<?= $this->e($this->asset('js/plant-filters.js')) ?>" defer></script>
+<p class="muted small">
+    <?php if ($ancestry !== null): ?>
+        The search box looks in names and parents. For every plant with <?= $this->e($ancestry->name) ?> in its makeup:
+        <a href="<?= $this->e($this->url('/plants', $ancestryQuery)) ?>">Find by ancestry</a>.
+    <?php elseif ($filter->species === null): ?>
+        The search box looks in names and parents. For plants by the species in their makeup:
+        <a href="<?= $this->e($this->url('/classification')) ?>">Find by ancestry</a>.
+    <?php endif; ?>
+</p>
+<?php if ($droppedVariety !== null): ?>
+    <p class="flash flash--warning" role="note"><?= $this->e($droppedVariety) ?></p>
+<?php endif; ?>
 
 <section class="card">
     <?php if ($missingCode !== null): ?>

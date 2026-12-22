@@ -85,6 +85,25 @@ final class PlantMakeup
         return array_values(array_unique(array_map(static fn (SpeciesShare $share): int => $share->species->id, $this->shares)));
     }
 
+    /**
+     * How the class contradicts the species in the shares, as a sentence, or
+     * null when it does not or one of them is not recorded
+     * (HybridClass::contradiction()). A warning only: the class stays as the
+     * grower chose it (D159, D205).
+     */
+    public function classContradiction(): ?string
+    {
+        if ($this->class === null || $this->shares === []) {
+            return null;
+        }
+        $names = [];
+        foreach ($this->shares as $share) {
+            $names[$share->species->id] = $share->species->name;
+        }
+
+        return $this->class->contradiction(array_values($names), $this->total());
+    }
+
     /** The shares added up, rounded as they are stored (two decimals). */
     public function total(): float
     {

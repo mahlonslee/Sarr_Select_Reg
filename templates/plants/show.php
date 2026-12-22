@@ -76,6 +76,7 @@ $crumbs = $plant->isFromGrowout()
 <div class="card-pair">
     <?= $this->partial('plants/show/makeup', [
         'plant' => $plant, 'makeup' => $makeup, 'rows' => $cardRows[PlantCards::MAKEUP], 'canEdit' => $canEdit,
+        'traitsToo' => $traits->isEmpty(),
     ]) ?>
     <?= $this->partial('plants/show/traits', [
         'plant' => $plant, 'traits' => $traits, 'rows' => $cardRows[PlantCards::TRAITS], 'canEdit' => $canEdit,

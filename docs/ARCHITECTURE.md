@@ -185,6 +185,9 @@ to the trait of its area, rather than creating services inside controllers.
   reads. `PlantService` calls `read()` with its other checks and `save()` inside its
   transaction, as it does for custom fields; picking out of a Growout reads no makeup. The
   species are the choices of the system list `OptionList::SPECIES` (below, "Custom fields").
+  A hybrid class that contradicts the shares is saved with a warning, never changed (D205):
+  `HybridClass::contradiction()` is the one rule, asked by the plant form
+  (`PlantMakeup::classContradiction()`) and by the integrity check.
   `PlantMakeup::line()` is the makeup in words and `barParts()` the parts of the bar, which
   `templates/plants/show/makeup.php` draws as an SVG: the Content-Security-Policy allows no
   inline style, so a width cannot be written in a `style` attribute. A species' colour is
@@ -225,7 +228,8 @@ to the trait of its area, rather than creating services inside controllers.
   (`templates/admin/lists/inheritance-select.php`), read into `PlantTrait::$inheritance`
   and shown on the Traits card beside each name, with one line per type in use
   (`PlantTraits::inheritanceTypes()`). The Plants list's `TraitMatch::NotPresent` lists
-  plants recorded as "Not present".
+  plants recorded as "Not present", and `TraitMatch::states()` takes the trait's type, so
+  "shows" also lists the Heterozygous plants of a dominant or incompletely dominant trait (D205).
   `templates/plants/show.php` wraps the Makeup and Traits cards in `.card-pair`, a grid
   that puts them side by side where both fit and gives one alone the full width.
 - **How a plant was received** (D159, step 5). `Collections\CopyReceipt` reads the
@@ -283,7 +287,9 @@ to the trait of its area, rather than creating services inside controllers.
   for); a trait count's `ClassificationBranch` carries its `PlantTrait`; on `/classification`
   each species' varieties and traits fold into a `<details>` whose summary holds no link (D197).
 - **Varieties from names** (`/admin/variety-matches`, D195): `Plants\VarietyMatcher` reads a
-  name (no database); `VarietyMatchRow` is one share with what was found (a proposal, or
+  name (no database); `Plants\CrossedName` reads the cross a name writes and says how much of
+  the plant a word in it speaks for, so a variety named for one parent only is not proposed for
+  the whole share (`VarietyMatch::coversShare()`, D205); `VarietyMatchRow` is one share with what was found (a proposal, or
   unclear with `problem()`); `VarietyMatchService` (`App::varietyMatchService()`) gives the
   rows and carries out an Admin's choices, setting a variety only through
   `PlantMakeupService::save()`, so nothing is set without a tick and each change is logged;
@@ -312,10 +318,13 @@ to the trait of its area, rather than creating services inside controllers.
   `variety=`, D193; an old address of a species form is read as its species and variety), trait and
   `Plants\TraitMatch` (shows, carries, or either; a possible carrier never counts). The
   filter is read from the address (`fromQuery()`, unknown values ignored) and written back
-  into page links (`toQuery()`, only the parts in use); `describe()` is the line "N plants
+  into page links (`toQuery()`, only the parts in use); a variety of another species is set aside
+  as `$droppedVariety` and the page says so (D205); `describe()` is the line "N plants
   match: …". `Plants\PlantSearch` (`App::plantSearch()`) turns it into a page:
   `PlantListRepository::page()` / `count()` share one WHERE (`filter()`), the species and trait
   parts as `p.id IN (SELECT plant_id …)` on the tables' species and trait indexes. The
+  "Find by ancestry" under the filters leads to the species the search text names
+  (`PlantSearch::speciesNamedIn()`), or to `/classification` (D205). The
   page's makeups and traits come from `PlantMakeupService::ofPlants()` and
   `PlantTraitService::ofPlants()`: a few queries for the whole page, never one per row. The
   Makeup column is `PlantMakeup::shortLine()` ("Flava 50, Leuco. 50"); the class and trait
@@ -807,7 +816,8 @@ nothing found; 1: something found; 2: it could not run.
   `Plants\Stage` (also in `stage_requests`); photos attached to a missing record or an
   unknown kind; a photo naming another collection record's clone; a plant's pinned main photo
   that is not its own or was taken down; `photos.vote_count` against `photo_votes`; custom-field
-  values of a missing record; photo rows without their two files, files no row names, and
+  values of a missing record; hybrid classes that contradict the species shares, and shares over
+  100 in all (D205); photo rows without their two files, files no row names, and
   files of a photo taken down (D50 deletes them). A new check is one more method, added to
   `run()`. The tables of the kinds of record are listed in `IntegrityCheck::TABLES`.
 - **Nothing is repaired.** A problem is looked into and fixed by hand on a copy, or by a
