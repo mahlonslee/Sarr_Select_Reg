@@ -1,8 +1,8 @@
 <?php
 /**
  * The plant list: Individual Plant Records, newest first, a page at a time,
- * with a search box and filters for stage, hybrid class, species, variety
- * and trait (D159, answer i; D194). The filters work together and stay in
+ * with a search box and filters for stage, hybrid class, species, variety,
+ * trait and generation (D159, answer i; D194; D230). The filters work together and stay in
  * the address, so a filtered list can be linked to and paged; Browse by
  * classification (/classification) links here with them set.
  *
@@ -26,7 +26,7 @@
  * The filters stand on two lines on one grid, so their boxes line up: the
  * search box, stage, class and the Search button; under them the species
  * (with its variety beside it once a species with varieties is chosen, D194)
- * and trait filters (D175, D180). On a phone every box is the screen's width,
+ * and trait filters (D175, D180), and the generation. On a phone every box is the screen's width,
  * the second line is folded under "More filters" unless it is in use
  * (plant-filters.js; without JavaScript it stays open), and the Search button
  * stands after it, under the boxes it sends (D198).
@@ -62,6 +62,7 @@
 use SarrSelectReg\Core\Text;
 use SarrSelectReg\Crosses\RecordMatch;
 use SarrSelectReg\Plants\ClassificationNames;
+use SarrSelectReg\Plants\Generation;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Plants\TraitMatch;
@@ -188,6 +189,14 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
             <select name="trait_is" id="plants-trait-is">
                 <?php foreach (TraitMatch::cases() as $option): ?>
                     <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->traitMatch) ?>><?= $this->e($option->label()) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php // A plant from a Growout is of its cross's generation (D230). ?>
+            <label class="visually-hidden" for="plants-generation">Generation</label>
+            <select name="generation" id="plants-generation" class="plant-filters__generation">
+                <option value="">Any generation</option>
+                <?php foreach (Generation::cases() as $option): ?>
+                    <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->generation) ?>><?= $this->e($option->label()) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>

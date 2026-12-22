@@ -14,12 +14,12 @@ use SarrSelectReg\Crosses\CrossSearch;
  * What the Plants list (/plants) is narrowed by: the search text, a stage,
  * and the filters of D159 answer i: a hybrid class, a species ("every plant
  * with Flava in it", or with one variety of it, D193), a second species it is
- * crossed with ("Flava and Leucophylla and no other", D228) and a trait the
- * plant shows, carries, or either. It also
- * carries the order the list is sorted in (D175), which narrows nothing.
+ * crossed with ("Flava and Leucophylla and no other", D228), a trait the plant
+ * shows, carries, or either, and a generation (D230). It also carries the
+ * order the list is sorted in (D175), which narrows nothing.
  *
  * Every part is optional and they all apply together. The values travel in
- * the address (?q=…&stage=…&class=…&species=…&variety=…&with=…&trait=…&trait_is=…&sort=…), so
+ * the address (?q=…&stage=…&class=…&species=…&variety=…&with=…&trait=…&trait_is=…&generation=…&sort=…), so
  * a filtered, sorted list can be linked to and paged: fromQuery() reads them
  * and toQuery() writes them back. A value the site does not know (a stage that
  * does not exist, a species id not in the list) is ignored, as the stage
@@ -31,7 +31,7 @@ use SarrSelectReg\Crosses\CrossSearch;
 final class PlantListFilter
 {
     /** The address names of the values, in the order they are written. */
-    public const PARAMS = ['q', 'stage', 'class', 'species', 'variety', 'with', 'trait', 'trait_is', 'sort'];
+    public const PARAMS = ['q', 'stage', 'class', 'species', 'variety', 'with', 'trait', 'trait_is', 'generation', 'sort'];
 
     /** The list's own order, newest plant first, in the form of SortOrder::toText(). */
     public const DEFAULT_SORT = '-id';
@@ -49,6 +49,7 @@ final class PlantListFilter
      *                                  narrows nothing; the page says so (droppedVarietyNote(), D205)
      * @param ClassificationItem|null $crossedWith with $species: list only plants whose makeup has that one,
      *                                  this one and no other species (D228)
+     * @param Generation|null  $generation list only plants of this generation, their cross's or their own (D230)
      */
     public function __construct(
         public readonly string $query = '',
@@ -60,7 +61,8 @@ final class PlantListFilter
         ?SortOrder $sort = null,
         public readonly ?Variety $variety = null,
         public readonly ?Variety $droppedVariety = null,
-        public readonly ?ClassificationItem $crossedWith = null
+        public readonly ?ClassificationItem $crossedWith = null,
+        public readonly ?Generation $generation = null
     ) {
         $this->sort = $sort ?? self::sortFrom('');
     }
@@ -142,7 +144,8 @@ final class PlantListFilter
             self::sortFrom($value('sort')),
             $variety,
             $dropped,
-            $with
+            $with,
+            Generation::tryFrom($value('generation'))
         );
     }
 
@@ -193,6 +196,7 @@ final class PlantListFilter
             'trait'   => $this->trait === null ? '' : (string) $this->trait->id,
             // "Either" is what a trait means without a choice, so it is left out.
             'trait_is' => $this->trait === null || $this->traitMatch === TraitMatch::Either ? '' : $this->traitMatch->value,
+            'generation' => $this->generation?->value ?? '',
         ];
 
         return array_filter($query, static fn (string $value): bool => $value !== '');
@@ -211,13 +215,13 @@ final class PlantListFilter
     }
 
     /**
-     * True when the second line of filters (species, trait) narrows the list.
+     * True when the second line of filters (species, trait, generation) narrows the list.
      * On a phone that line is folded under "More filters" unless it is in use
      * (D180), so a filter in use is never out of sight.
      */
     public function usesSecondLine(): bool
     {
-        return $this->species !== null || $this->variety !== null || $this->trait !== null;
+        return $this->species !== null || $this->variety !== null || $this->trait !== null || $this->generation !== null;
     }
 
     /** True when any part narrows the list. The sort order narrows nothing. */
@@ -306,6 +310,9 @@ final class PlantListFilter
         }
         if ($this->trait !== null) {
             $parts[] = $this->traitMatch->describe($this->trait);
+        }
+        if ($this->generation !== null) {
+            $parts[] = 'of the generation ' . $this->generation->label();
         }
 
         return $parts;

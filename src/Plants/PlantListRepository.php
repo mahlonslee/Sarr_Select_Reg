@@ -161,6 +161,8 @@ final class PlantListRepository
      *                (TraitMatch, which also knows that a dominant trait shows
      *                in a Heterozygous plant); a possible carrier counts only with "possible
      *                carriers too", and "Unsure" never.
+     *   generation   the plant's cross is of that generation, or the plant
+     *                itself when it was entered directly (D230).
      *
      * The species and trait parts look the plants up through their tables'
      * indexes on the species, the variety and the trait (migrations 0051, 0037), never
@@ -233,6 +235,10 @@ final class PlantListRepository
             $conditions[] = "p.id IN (SELECT plant_id FROM plant_traits WHERE trait_item_id = ? AND state IN ($marks))";
             $params[] = $filter->trait->id;
             array_push($params, ...array_map(static fn (TraitState $state): string => $state->value, $states));
+        }
+        if ($filter->generation !== null) {
+            $conditions[] = 'COALESCE(dc.generation, p.generation) = ?';
+            $params[] = $filter->generation->value;
         }
 
         return [' WHERE ' . implode(' AND ', $conditions), $params];
