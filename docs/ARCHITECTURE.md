@@ -206,6 +206,15 @@ to the trait of its area, rather than creating services inside controllers.
   filter and the integrity check. On the form the variety dropdown follows its species
   (`dependent-select.js`, which hides an element marked `data-hide-when-empty` when the
   species has no varieties).
+- **The generation of a cross or plant** (D230): F1, F2, a backcross. `Plants\Generation` is the
+  fixed list (also in the triggers of migration `0057`; `GenerationGuardTest` compares them) and
+  `Plants\RecordedGeneration` the choice on one record with, for a backcross, the side it goes back
+  to. It holds the form's check, the columns, the words of the change log and `line()` for the
+  pages, for `DirectionalCrossService` and `PlantInput` alike. `Plant::$generation` is the cross's
+  for a plant from a Growout, as its parents are (D23). `Plants\GenerationHints`
+  (`App::generationHints()`) reads what the linked parents and the reciprocal say, for the
+  suggestion on the two edit forms (D231); it changes nothing. The fields are
+  `partials/generation-fields.php` with `generation.js`.
 - **A plant's traits** (D159) follow the makeup's shape. `Plants\TraitState` is the seven
   choices (D164: "Not present (0%)" added in `0046`), fixed in the code, with their words
   carrying the percentage (`label()`: "Homozygous (200%)" … "? (Unsure)") and the words of

@@ -77,6 +77,7 @@ Rules the database itself enforces (read the migration for the exact lines):
 | `import_ledger` (0047) | UNIQUE (`file_fingerprint`, `sheet_name`, `row_number`): a row of one file and sheet once; the fingerprint 64 characters, the names not empty, `row_number` above 1 (CHECKs). The list-number-and-name match is checked in `Import\ImportLedger` |
 | `reports` | Exactly one of `grower_copy_id` and `growout_id`; the three `struck_*` columns are set together, with a reason that is not empty (CHECKs, `0018`). `kind` has no CHECK: the list lives in `Reports\ReportKind` |
 | `photos` | `entity_type` is one of the three (CHECK); `clone_id` only on a photo of a grower copy; `removed_at` and `removed_by` are set together; `file_name` is UNIQUE (`0020`). Nothing ties `entity_id` to its table: `Photos\PhotoService` checks the record exists |
+| (generation) | `0057_add_generation.sql` | On `directional_crosses` and `plants`, both optional (D230): `generation`, a value of `Plants\Generation` (`f1`, `f2`, `f3`, `f4_or_later`, `bc1`, `bc2`, `bc3_or_later`, `other`; kept by triggers, as the stages in `0044`), and `backcross_to`, for a backcross the parent it goes back to, `pod` or `pollen` (CHECKs: only with a backcross, never on a self, on a plant only with parents). A plant from a Growout has neither (a CHECK) and shows its cross's. Logged under the column names, with the values in words |
 
 The three `struck_*` columns of `growout_losses` have no database CHECK: they are set
 together by the code (`GrowoutRepository::strikeLoss`).

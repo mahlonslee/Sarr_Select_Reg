@@ -18,8 +18,9 @@ number or a date instead of reading them whole.
 - **The PC's copy** was last seen on 2026-12-19 with its `main` still at `f4b6125`. Check with
   `git log -1`, and bring it up to date with `git switch main` and `git pull --ff-only`.
 - **Database:** migrations up to **`0052`** are applied to the real database. **`0053`** (D210) is
-  written and must be run on the PC, after a backup; so are `0054` and `0055` (other names, D227, D228).
-  `0056` is free; `0057` to `0060` are kept for wave 4's other work.
+  written and must be run on the PC, after a backup; so are wave 4's `0054` and `0055` (other names,
+  D227, D228), `0057` (generation, D230) and `0059` (spreadsheet import, D233). `0056` and `0058` were
+  not needed. The next new one is `0060`.
   The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
 - **GitHub** is back after a suspension from 2026-12-13 to 2026-12-16. The repository is public,
   and the automatic test run is on again (`README.md`, "The code on GitHub"). Secret scanning,
@@ -43,10 +44,10 @@ number or a date instead of reading them whole.
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220 and D225 to D229.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220 and D225 to D235.
 - **Whether a merge should move holders' collection records** to the kept plant. D64 says no, and the
   merge form now says so; a finished change that moves them is
-  `plans/holiday/wave4/other-names/optional-merge-moves.patch` in the project's shared folder.
+  `plans/holiday/combined-wave4/optional-merge-moves.patch` in the project's shared folder.
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of
@@ -59,12 +60,11 @@ number or a date instead of reading them whole.
 ## Open in the code
 
 The holiday reviews' findings that are not mended are listed in
-`plans/holiday/combined-wave3/report.md` in the project's shared folder. The browser
+`plans/holiday/combined-wave4/report.md` in the project's shared folder. The browser
 tests' own list is `tests/Browser/support/known-problems.js`.
 
-The designs of D209 are accepted. Other names is built (D227 to D229); F1 and backcross, the pedigree
-view and cultivar records are not in this copy of the code.
-The owner gave the go for wave 4 on 2026-12-22, which starts with other names and F1 and backcross.
+The designs of D209 are accepted. Other names (D227 to D229) and F1 and backcross (D230 to D232) are
+built. The pedigree view and the cultivar records are wave 5 and wait for the owner's go.
 
 Larger work not built: email of any kind and the other launch items
 (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).
@@ -93,7 +93,7 @@ Larger work not built: email of any kind and the other launch items
 - **Two older test pages**, `tests/Browser/photo-selection.html` and `search-suggestions.html`, are
   run by hand in a browser, from a local web server that serves the whole project folder;
   `tests/run.php` does not run them.
-- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 17
+- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 18
   checks. On a test copy it reports the photo files as missing.
 - **The test site:** `tools\test-env.php beside`, then `serve`; switch it `off` afterwards
   (`config\test-site.local.php` must be gone). It needs `app.debug` on. To seed it, set

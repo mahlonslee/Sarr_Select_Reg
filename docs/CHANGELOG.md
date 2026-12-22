@@ -16,6 +16,18 @@ Design 1 of D209. **Migrations `0054` and `0055`.** No record changes.
 - **The Plants list** can be narrowed to two species and no other, so the pairs on Classification are links.
 - **A merge** gives the kept record the other record's names.
 - `tools/check-integrity.php` has two more checks.
+## 2026-12-22 — F1, F2 and backcrosses (D230 to D232)
+
+A cross can say which generation it is. **Migration `0057`**, which changes no record.
+
+- **On the forms** of a Directional Cross and of a plant entered directly, after the parents:
+  Generation, and for a backcross "Crossed back to". Every plant from a cross shows the cross's.
+- **On the pages** of the cross, its Seed Crosses and Growouts, and in a plant's Origin:
+  "Generation: Backcross (BC1) to Leucophylla Covington".
+- **A suggestion** on the edit form when the linked parents or the reciprocal cross say enough.
+- **On the Plants list** a Generation filter under "More filters".
+- Members can suggest a correction of it, the change log shows it in words, the integrity check
+  reads it, and the test data has some.
 
 ## 2026-12-22 — What the holiday reviews found, mended (D210)
 
