@@ -117,7 +117,7 @@ final class PlantMakeup
     }
 
     /**
-     * The makeup in one line: "Primary Hybrid: Flava 50%, Purpurea var. Venosa 50%".
+     * The makeup in one line: "Two-species hybrid: Flava 50%, Purpurea var. Venosa 50%".
      * With only a class, "Pure Species"; with only shares, the shares; the
      * part of 100 the shares leave reads "Unknown 25%". Empty for an empty makeup.
      */

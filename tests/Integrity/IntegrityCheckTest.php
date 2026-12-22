@@ -131,7 +131,7 @@ final class IntegrityCheckTest extends ControllerTestCase
         $share = fn (int $plantId, string $species, float $percent): int => $this->db->insert('plant_species_shares', [
             'plant_id' => $plantId, 'species_item_id' => $id($species), 'percent' => $percent,
         ]);
-        // SARR-1: a Complex Hybrid of two species. SARR-2: a sound Primary Hybrid.
+        // SARR-1: a Complex Hybrid of two species. SARR-2: a sound Two-species hybrid.
         $this->db->run("UPDATE plants SET hybrid_class = 'complex_hybrid' WHERE id = 1");
         $share(1, 'flava', 50);
         $share(1, 'oreophila', 50);

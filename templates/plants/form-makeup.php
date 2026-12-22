@@ -54,7 +54,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
     <div class="form-field<?= $classError !== null ? ' has-error' : '' ?>">
         <label for="field-makeup-class">Hybrid class</label>
         <div class="form-field__help" id="field-makeup-class-help">
-            Pure Species: one species; Primary Hybrid: two; Complex Hybrid: three or more.
+            Pure Species: one species; Two-species hybrid: two; Complex Hybrid: three or more.
         </div>
         <select id="field-makeup-class" name="makeup[class]"
                 aria-describedby="field-makeup-class-help<?= $warning !== null ? ' field-makeup-class-warning' : '' ?><?= $classError !== null ? ' field-makeup-class-error' : '' ?>"
@@ -75,8 +75,8 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
             <summary>More about makeup</summary>
             <div class="form-field__help">
                 <p>
-                    Pure Species: one species only. Primary Hybrid: made from two species only, in any proportion;
-                    (flava × leucophylla) × leucophylla is still a primary hybrid (× moorei), at 75% leucophylla and
+                    Pure Species: one species only. Two-species hybrid: made from two species only, in any
+                    proportion; (flava × leucophylla) × leucophylla is still one (× moorei), at 75% leucophylla and
                     25% flava. Complex Hybrid: three or more species. Choose what you know it to be; it is not
                     worked out from the shares below.
                 </p>

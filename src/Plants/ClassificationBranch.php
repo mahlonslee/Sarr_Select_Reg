@@ -24,7 +24,7 @@ final class ClassificationBranch
      *                                             list exactly these plants; null when the list has no filter for them
      * @param list<ClassificationBranch> $children the next level down, in list order, only those with plants
      * @param list<ClassificationBranch> $traits   per trait, how many of these plants show or carry it, only those with any
-     * @param list<ClassificationBranch> $pairs    Primary Hybrid only: its plants by their two species, either direction
+     * @param list<ClassificationBranch> $pairs    Two-species hybrid only: its plants by their two species, either direction
      * @param PlantTrait|null            $trait    a trait's count only: the trait, whose short name the page shows (D197)
      */
     public function __construct(

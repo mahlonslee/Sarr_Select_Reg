@@ -16,7 +16,7 @@ declare(strict_types=1);
  * seed makes every run produce the same data.
  *
  * At both sizes the new plants get a makeup, so the classification pages have something to
- * show (R3-21): a class (30% Pure Species, 30% Primary Hybrid, 25% Complex Hybrid, 15% none),
+ * show (R3-21): a class (30% Pure Species, 30% Two-species hybrid, 25% Complex Hybrid, 15% none),
  * species shares that fit it, a variety on about half the shares of a pure species and a
  * quarter of a hybrid's (only for species with varieties), a shown or carried trait on about
  * 12% of the plants (only a trait that occurs in one of the plant's species, trait_species),

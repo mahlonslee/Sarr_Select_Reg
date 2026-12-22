@@ -169,8 +169,8 @@ $count = static fn (int $number, string $one, string $many): string => $number .
     </ol>
     <dl class="facts">
         <dt>Class</dt>
-        <dd>The grower says whether the plant is a Pure Species, a Primary Hybrid of two species, or a
-            Complex Hybrid of more.</dd>
+        <dd>The grower says whether the plant is a Pure Species, a Two-species hybrid, or a
+            Complex Hybrid of three or more.</dd>
 
         <dt>Species</dt>
         <dd>The species in the plant's makeup, each with its share. A hybrid has more than one.</dd>

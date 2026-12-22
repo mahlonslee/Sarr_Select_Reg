@@ -97,7 +97,7 @@ final class AboutPageTest extends ControllerTestCase
 
         $this->assertTrue(str_contains($section, '<ol class="classification-levels">'));
         $at = 0;
-        foreach (['All plants', 'class-pill">Pure Species', 'class-pill">Primary Hybrid', 'class-pill">Complex Hybrid', 'species', 'var.', 'trait-pill">traits'] as $level) {
+        foreach (['All plants', 'class-pill">Pure Species', 'class-pill">Two-species hybrid', 'class-pill">Complex Hybrid', 'species', 'var.', 'trait-pill">traits'] as $level) {
             $found = strpos($section, $level, $at);
             $this->assertTrue($found !== false, "The level \"$level\" comes in order.");
             $at = (int) $found;

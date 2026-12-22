@@ -134,9 +134,9 @@ final class ClassificationRepository
     }
 
     /**
-     * The Primary Hybrids whose makeup names exactly two species, counted by
+     * The Two-species hybrids whose makeup names exactly two species, counted by
      * the pair, either direction (plan 10.6, assumption 4): one row per pair,
-     * the lower species id first. A Primary Hybrid with one, three or no
+     * the lower species id first. A Two-species hybrid with one, three or no
      * species recorded is in no pair.
      *
      * @return list<array{first: int, second: int, plants: int}>

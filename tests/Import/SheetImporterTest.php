@@ -96,7 +96,7 @@ final class SheetImporterTest extends ControllerTestCase
 
         $plantId = (int) $this->db->fetchValue('SELECT plant_id FROM grower_copies WHERE id = ?', [$made->copyId]);
         $this->assertSame(
-            'Primary Hybrid: Flava 25%, Rubra 25%, Rubra var. Alabamensis 50%',
+            'Two-species hybrid: Flava 25%, Rubra 25%, Rubra var. Alabamensis 50%',
             $this->app()->plantMakeupService()->of($plantId)->line()
         );
         $this->assertSame([], $this->importer->missingOnSite(), 'Nothing the mapping names is missing.');

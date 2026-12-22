@@ -76,7 +76,7 @@ final class PlantMakeupTest extends ControllerTestCase
         $makeup = $this->app()->plantMakeupService()->of($this->plant->id);
 
         $this->assertSame(HybridClass::SimpleHybrid, $makeup->class);
-        $this->assertSame('Primary Hybrid: Flava 50%, Leucophylla 50%', $makeup->line());
+        $this->assertSame('Two-species hybrid: Flava 50%, Leucophylla 50%', $makeup->line());
     }
 
     public function testEverythingIsOptional(): void
@@ -152,7 +152,7 @@ final class PlantMakeupTest extends ControllerTestCase
 
         $this->save('simple_hybrid', ['Flava var. Rubricorpora' => '50', 'Minor var. Okefenokeensis' => '25', 'Minor' => '25']);
         $makeup = $this->app()->plantMakeupService()->of($this->plant->id);
-        $this->assertSame('Primary Hybrid: Flava var. Rubricorpora 50%, Minor 25%, Minor var. Okefenokeensis 25%', $makeup->line());
+        $this->assertSame('Two-species hybrid: Flava var. Rubricorpora 50%, Minor 25%, Minor var. Okefenokeensis 25%', $makeup->line());
         $this->assertSame('F. Rubricorpora 50, Minor 25, M. Oke 25', $makeup->shortLine());
         $this->assertSame(['flava', 'minor', 'minor'], array_column($makeup->barParts(), 'colour'), 'A variety with no colour of its own takes its species\'.');
     }
@@ -262,10 +262,10 @@ final class PlantMakeupTest extends ControllerTestCase
         $three = ['Flava', 'Leucophylla', 'Purpurea'];
 
         $this->assertSame(
-            'The class is Primary Hybrid (two species), but the shares name 3: Flava, Leucophylla, Purpurea.',
+            'The class is Two-species hybrid (two species), but the shares name 3: Flava, Leucophylla, Purpurea.',
             HybridClass::SimpleHybrid->contradiction($three, 100)
         );
-        $this->assertSame('The class is Primary Hybrid (two species), but the shares name only 1: Rubra.', HybridClass::SimpleHybrid->contradiction(['Rubra'], 100));
+        $this->assertSame('The class is Two-species hybrid (two species), but the shares name only 1: Rubra.', HybridClass::SimpleHybrid->contradiction(['Rubra'], 100));
         $this->assertSame(
             'The class is Complex Hybrid (three or more species), but the shares name only 2: Flava, Oreophila.',
             HybridClass::ComplexHybrid->contradiction($two, 99.99)
@@ -275,7 +275,7 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->assertSame(null, HybridClass::PureSpecies->contradiction(['Flava'], 100));
         $this->assertSame(null, HybridClass::SimpleHybrid->contradiction($two, 100));
         $this->assertSame(null, HybridClass::ComplexHybrid->contradiction($three, 100));
-        // The part that is "Unknown" may be the species not named; three named are too many for a Primary Hybrid whatever is unknown.
+        // The part that is "Unknown" may be the species not named; three named are too many for a Two-species hybrid whatever is unknown.
         $this->assertSame(null, HybridClass::SimpleHybrid->contradiction(['Rubra'], 50));
         $this->assertSame(null, HybridClass::ComplexHybrid->contradiction($two, 75));
         $this->assertTrue(HybridClass::SimpleHybrid->contradiction($three, 75) !== null);
@@ -283,7 +283,7 @@ final class PlantMakeupTest extends ControllerTestCase
 
     public function testAHybridClassThatContradictsTheSharesIsSavedWithAWarning(): void
     {
-        $warning = 'The class is Primary Hybrid (two species), but the shares name only 1: Flava.';
+        $warning = 'The class is Two-species hybrid (two species), but the shares name only 1: Flava.';
         $rows = [$this->row('Flava var. Maxima', '50'), $this->row('Flava', '50')];
         $form = ['name' => 'Old clone', 'no_cross' => '1', 'makeup' => ['class' => 'simple_hybrid', 'rows' => $rows]];
 
@@ -324,7 +324,7 @@ final class PlantMakeupTest extends ControllerTestCase
         $this->listItems->setItemActive($this->admin, $this->id('Minor'), false);
         $makeups = $this->app()->plantMakeupService();
 
-        $this->assertSame('Primary Hybrid: Flava 50%, Minor 50%', $makeups->of($this->plant->id)->line(), 'Still shown.');
+        $this->assertSame('Two-species hybrid: Flava 50%, Minor 50%', $makeups->of($this->plant->id)->line(), 'Still shown.');
         $this->assertTrue(in_array('Minor', $this->names($makeups->speciesOffered($makeups->of($this->plant->id))), true), 'Still on its own form.');
         $this->assertFalse(in_array('Minor', $this->names($this->offered()), true), 'Not offered for a new plant.');
 
@@ -358,10 +358,10 @@ final class PlantMakeupTest extends ControllerTestCase
              WHERE entity_type = 'plant' AND entity_id = 1 AND action = 'edit' ORDER BY id"
         );
         $this->assertSame([
-            ['field' => 'hybrid_class', 'old_value' => null, 'new_value' => 'Primary Hybrid'],
+            ['field' => 'hybrid_class', 'old_value' => null, 'new_value' => 'Two-species hybrid'],
             ['field' => 'species_share:Flava', 'old_value' => null, 'new_value' => '50%'],
             ['field' => 'species_share:Leucophylla', 'old_value' => null, 'new_value' => '50%'],
-            ['field' => 'hybrid_class', 'old_value' => 'Primary Hybrid', 'new_value' => 'Complex Hybrid'],
+            ['field' => 'hybrid_class', 'old_value' => 'Two-species hybrid', 'new_value' => 'Complex Hybrid'],
             ['field' => 'species_share:Flava', 'old_value' => '50%', 'new_value' => '75%'],
             ['field' => 'species_share:Leucophylla', 'old_value' => '50%', 'new_value' => null],
             ['field' => 'species_share:Minor', 'old_value' => null, 'new_value' => '12.5%'],
@@ -505,7 +505,7 @@ final class PlantMakeupTest extends ControllerTestCase
 
         foreach ([null, $this->grower] as $viewer) {
             $card = self::oneLine(self::card($this->send('GET', self::PAGE, $viewer)->body()));
-            $this->assertTrue(str_contains($card, '<p class="makeup-line">Primary Hybrid: Flava 50%, Leucophylla 50%</p>'));
+            $this->assertTrue(str_contains($card, '<p class="makeup-line">Two-species hybrid: Flava 50%, Leucophylla 50%</p>'));
             $this->assertTrue(str_contains($card, '<svg class="makeup-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"'));
             // Each species in its own colour, with a gap between.
             $this->assertTrue(str_contains($card, 'makeup-bar__part--flava" x="0" y="0" width="49.4"'));

@@ -1,7 +1,7 @@
 <?php
 /**
  * The Makeup card of a plant's page: its hybrid class and species shares in
- * one line ("Primary Hybrid: Flava 50%, Leucophylla 50%"), a bar with a fixed
+ * one line ("Two-species hybrid: Flava 50%, Leucophylla 50%"), a bar with a fixed
  * colour for each species (Species::colour()), and the custom fields of the section "Makeup".
  *
  * With nothing recorded and no custom field to show, a visitor does not get

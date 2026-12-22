@@ -263,7 +263,7 @@ final class PlantListFilter
 
     /**
      * Each part in use, in words, for the line above the list:
-     * ['at the stage Selection', 'Primary Hybrid', 'with Flava in their makeup'].
+     * ['at the stage Selection', 'Two-species hybrid', 'with Flava in their makeup'].
      *
      * @return list<string>
      */

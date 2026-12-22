@@ -10,13 +10,13 @@ namespace SarrSelectReg\Plants;
  * branch, each branch a link to the Plants list narrowed to it.
  *
  *   All plants
- *   ├─ Pure Species / Primary Hybrid / Complex Hybrid      (plants.hybrid_class)
+ *   ├─ Pure Species / Two-species hybrid / Complex Hybrid  (plants.hybrid_class)
  *   │   ├─ a species in the makeup                         (plant_species_shares)
  *   │   │   ├─ var. …                                      (the share's variety)
  *   │   │   │   and, under Pure Species, "No variety recorded": the plants
  *   │   │   │   with no variety of that species on any share (D205)
  *   │   │   └─ traits: shows or carries …                  (plant_traits)
- *   │   └─ Primary Hybrid also: by its two species, "Flava × Leucophylla"
+ *   │   └─ Two-species hybrid also: by its two species, "Flava × Leucophylla"
  *   └─ Class not recorded
  *
  * Only branches with plants are listed. The counts come from
@@ -165,7 +165,7 @@ final class ClassificationReader
     }
 
     /**
-     * The Primary Hybrids by their two species, in the order of the species
+     * The Two-species hybrids by their two species, in the order of the species
      * list ("Flava × Leucophylla" whichever was the pod parent). The Plants
      * list cannot be narrowed to two species at once, so these are counts only.
      *

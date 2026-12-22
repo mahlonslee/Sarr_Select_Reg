@@ -12,7 +12,7 @@ namespace SarrSelectReg\Plants;
  * may know the class without knowing the shares. The three classes are fixed
  * here, as the stages are in Stage; the values are what plants.hybrid_class
  * stores (and its CHECK lists); SimpleHybrid keeps its first name in the
- * database and is shown as "Primary Hybrid" (D160, item 9).
+ * database and is shown as "Two-species hybrid" (D208).
  *
  * The site never changes a class to fit the shares; it only says when the two
  * contradict each other (contradiction(), D205).
@@ -23,12 +23,12 @@ enum HybridClass: string
     case SimpleHybrid = 'simple_hybrid';
     case ComplexHybrid = 'complex_hybrid';
 
-    /** The words shown on pages, in the form and in the change log: the owner's (D160, item 9). */
+    /** The words shown on pages, in the form and in the change log: the owner's (D160, item 9; D208). */
     public function label(): string
     {
         return match ($this) {
             self::PureSpecies   => 'Pure Species',
-            self::SimpleHybrid  => 'Primary Hybrid',
+            self::SimpleHybrid  => 'Two-species hybrid',
             self::ComplexHybrid => 'Complex Hybrid',
         };
     }

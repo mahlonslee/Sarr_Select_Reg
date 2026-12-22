@@ -22,7 +22,7 @@ use SarrSelectReg\Tests\Crosses\ControllerTestCase;
  *
  * Four plants, all entered directly by $grower:
  *
- *   SARR-000001 Alpha  Primary Hybrid   Flava 50, Leucophylla 50   shows Lidless
+ *   SARR-000001 Alpha  Two-species hybrid   Flava 50, Leucophylla 50   shows Lidless
  *   SARR-000002 Beta   Complex Hybrid  Flava 25, Purpurea 50      Lidless Het., Dwarf 50% pHet.
  *   SARR-000003 Gamma  Pure Species    Leucophylla 100            shows Anthocyanin-free; a Candidate
  *   SARR-000004 Delta  nothing recorded
@@ -263,7 +263,7 @@ final class PlantListTest extends ControllerTestCase
     public function testThePageSaysWhatIsFilteredAndHowManyMatch(): void
     {
         $body = $this->list(['species' => $this->species('Flava'), 'class' => 'simple_hybrid']);
-        $this->assertTrue(str_contains($body, '1 plant matches: Primary Hybrid; with Flava in their makeup.'));
+        $this->assertTrue(str_contains($body, '1 plant matches: Two-species hybrid; with Flava in their makeup.'));
         $this->assertTrue(str_contains($body, $this->alpha->code()));
         $this->assertFalse(str_contains($body, $this->beta->code()));
 
@@ -277,7 +277,7 @@ final class PlantListTest extends ControllerTestCase
     public function testAnEmptyResultSaysWhatWasAskedFor(): void
     {
         $body = $this->list(['q' => 'delta', 'class' => 'simple_hybrid']);
-        $this->assertTrue(str_contains($body, 'No plants match: name or parent matching “delta”; Primary Hybrid.'));
+        $this->assertTrue(str_contains($body, 'No plants match: name or parent matching “delta”; Two-species hybrid.'));
         $this->assertTrue(str_contains($body, 'Show all'));
     }
 
@@ -366,10 +366,10 @@ final class PlantListTest extends ControllerTestCase
     public function testShowAllStandsInTheLineSayingWhatMatches(): void
     {
         $body = $this->list(['class' => 'simple_hybrid']);
-        $this->assertTrue((bool) preg_match('#1 plant matches: Primary Hybrid\.\s*<a href="/plants">Show all</a></p>#', $body));
+        $this->assertTrue((bool) preg_match('#1 plant matches: Two-species hybrid\.\s*<a href="/plants">Show all</a></p>#', $body));
 
         $none = $this->list(['class' => 'simple_hybrid', 'stage' => 'select']);
-        $this->assertTrue(str_contains($none, 'No plants match: at the stage Select; Primary Hybrid. <a href="/plants">Show all</a>'));
+        $this->assertTrue(str_contains($none, 'No plants match: at the stage Select; Two-species hybrid. <a href="/plants">Show all</a>'));
 
         $this->assertFalse(str_contains($this->list([]), 'Show all'), 'Nothing to clear.');
     }
@@ -456,9 +456,9 @@ final class PlantListTest extends ControllerTestCase
 
         $this->assertTrue(str_contains($body, '<th scope="col">Makeup</th>'));
         $this->assertTrue(str_contains($body, '>Flava 50, Leuco. 50</span>'));
-        $this->assertTrue(str_contains($body, 'title="Primary Hybrid: Flava 50%, Leucophylla 50%"'), 'The full line as a tooltip.');
+        $this->assertTrue(str_contains($body, 'title="Two-species hybrid: Flava 50%, Leucophylla 50%"'), 'The full line as a tooltip.');
         $this->assertTrue(str_contains($body, '>Flava 25, Purp. 50, Unknown 25</span>'));
-        $this->assertTrue(str_contains($body, '<span class="class-pill">Primary Hybrid</span>'));
+        $this->assertTrue(str_contains($body, '<span class="class-pill">Two-species hybrid</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless Het.</span>'));
         $this->assertFalse(str_contains($body, 'WDwarf Het.'), 'A possible carrier earns no pill.');

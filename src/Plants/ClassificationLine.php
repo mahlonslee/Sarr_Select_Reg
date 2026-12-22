@@ -12,7 +12,8 @@ namespace SarrSelectReg\Plants;
  *
  *   Pure Species    the class, its species, then its variety or varieties
  *                   ("var. Venosa, var. Montana" for an intergrade, D193)
- *   Primary Hybrid  the class, then its two species: "Flava × Leucophylla"
+ *   Two-species hybrid
+ *                   the class, then its two species: "Flava × Leucophylla"
  *                   (not a link: the list has no filter for two species)
  *   Complex Hybrid  the class alone
  *

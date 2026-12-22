@@ -65,6 +65,10 @@ older, good backups were then deleted. Verifying now also asks for the two files
 photo in the database (`BackupVerifier`, `SnapshotDatabase::photoFileNames()`). Photos are
 copied before and after the database, so one added or taken down meanwhile does no harm.
 Tests: `BackupServiceTest`. No migration.
+## 2026-12-22 — "Primary Hybrid" is now "Two-species hybrid" (D208)
+
+The label only, everywhere the class is shown; the stored value stays `simple_hybrid`. Lines
+already in the change log keep the old words. No migration.
 
 ## 2026-12-22 — Single quotation marks for every cultivar, and "Registered here" (D207)
 
