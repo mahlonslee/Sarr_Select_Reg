@@ -25,7 +25,7 @@ through growouts and selection, to Registered Cultivar.
   the test copy open the database with `Pdo\Sqlite`, and the tests read pages with
   `Dom\HTMLDocument`; both are new in 8.4 (decision D177). GitHub is set up to run the
   tests on PHP 8.4 and 8.5 for every pull request (`.github/workflows/tests.yml`), but that
-  workflow is **switched off for now** (see "The code on GitHub" below).
+  workflow runs it on every pull request (see "The code on GitHub" below).
 - Apache with `mod_rewrite` and `.htaccess` allowed (XAMPP's default).
 
 ## Running it on this PC (XAMPP)
@@ -88,9 +88,9 @@ D170). As of 2026-12-22:
 - **The repository is public**, so anyone can read everything committed to it (D170 describes
   it as private, as it was when it was made). Never commit a password, a secret, a member's
   details or a copy of the data.
-- **The automatic test run is switched off** (GitHub: Actions > Tests), since 2026-12-20, until
-  a time limit has been added to it. Until it is on again a pull request shows no test
-  result: run the whole suite yourself before a merge (see "Command-line tasks" above).
+- **The automatic test run is on** (GitHub: Actions > Tests): every pull request, and every
+  merge to `main`, runs the suite on PHP 8.4 and 8.5, for ten minutes at most. The browser tests
+  and the code checks (`tests/StaticAnalysis/`) do not run there: run them yourself.
 
 ## Backups of the code
 

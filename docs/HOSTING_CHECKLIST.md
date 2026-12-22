@@ -219,7 +219,7 @@ php tests/run.php
 ```
 
 It must end with every test passing when the whole project is there (a Git checkout, `docs/` and
-`tools/` included). With only the files of step 2.4, exactly 10 fail: eight in `DevelopmentToolsTest`
+`tools/` included). With only the files of step 2.4, exactly 11 fail: nine in `DevelopmentToolsTest`
 and two in `LineEndingsTest`, which look for files that were left out on purpose. Any other failure
 is a real one. This is the check that the host's PHP version and
 extensions do what the code expects (items 1.1–1.5). The tests do not touch the real
@@ -354,7 +354,7 @@ chosen, add what its own logs keep to the page's first section.
 
 Gathered from the text above, so the first real host can be used to close each one:
 
-1. ~~PHP 8.3 and 8.4 (item 1.1).~~ Answered by D177: PHP 8.4 or newer; the tests have passed on 8.4 and 8.5 on GitHub (switched off for now, see `docs/README.md`).
+1. ~~PHP 8.3 and 8.4 (item 1.1).~~ Answered by D177: PHP 8.4 or newer; the tests have passed on 8.4 and 8.5 on GitHub.
 2. Any web server other than Apache (section 1a).
 3. A host with no command line (section 1b).
 4. ~~Linux file permissions~~ (rehearsed 2026-12-22, step 2.5). Still open: two different accounts for

@@ -7,7 +7,7 @@
  * @var \SarrSelectReg\Core\PageMeta $pageMeta  what the page tells search engines and link previews
  * @var string                    $content     the page's own HTML (already rendered)
  * @var string                    $siteName
- * @var array<string, array{label: string, menu: string, waiting: int}> $navigation the menu items this
+ * @var array<string, array{label: string, menu: string, waiting: int, areas: list<string>}> $navigation the menu items this
  *                                            visitor sees, path => item (Pages\Navigation::visibleItems())
  * @var string                    $currentPath path of the current request
  * @var \SarrSelectReg\Users\User|null $currentUser the signed-in user, or null

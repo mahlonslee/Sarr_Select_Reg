@@ -181,7 +181,7 @@ final class StageDecisionTest extends ControllerTestCase
         $page = fn (): string => $this->send('GET', $this->made->path(), $this->moderator)->body();
         $this->assertTrue(str_contains($page(), 'Placed directly by Gus Grower'));
 
-        $this->app()->userAdminService()->close($this->admin, $this->grower->id, true);
+        $this->app()->userAdminService()->close($this->admin, $this->grower->id);
 
         $this->assertTrue(str_contains($page(), 'Placed directly by ' . UserAdminService::CLOSED_NAME));
         $this->assertFalse(str_contains($page(), 'Gus Grower'));

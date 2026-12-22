@@ -373,13 +373,13 @@ to the trait of its area, rather than creating services inside controllers.
   Growers list and Admin > Users both do. Only in an ORDER BY, never in an index or a table: it
   exists only while the site has the database open.
 - **A list in blocks on a phone** (D181). A table with `class="table list-blocks"` (and
-  `list-blocks--thumb` when its first cell is a photo) becomes one block per row up to 700 px.
+  `list-blocks--thumb` when its first cell is a photo) becomes one block per row up to 767 px (D200).
   Mark the cell that names the row `list-blocks__title`, numbers that may share a line
   `list-blocks__count`, a dash-only cell `list-blocks__empty`, a column to drop on a phone
   `list-blocks__lesser`, and give a cell whose value needs its column's name a `data-label`.
   A row's main link that is not its title (`list-blocks__main`) stands at the end of the
   title's line. The Crosses and Growers lists, Home's "Newest growouts" (D187), the record
-  pages' tables and My collection (D188) and a plant's stage history (D189) use it; the Plants
+  pages' tables and My collection (D188), a plant's stage history (D189), suggestions, requests and Reviews (D226) use it; the Plants
   list has its own `.plant-list` rules.
 - **The breadcrumb line** above a page's heading is one partial,
   `templates/partials/breadcrumb.php` (a `<nav aria-label="Breadcrumb">`), given `crumbs` (label and path, in order); a template

@@ -120,6 +120,7 @@ const LISTS = [
     { path: '/growers', role: 'visitor', table: '.list-blocks', sortBox: true },
     { path: '/my/collection', role: 'growerA', table: '.list-blocks', sortBox: false },
     { path: '/my/suggestions', role: 'growerA', table: '.suggestion-list', sortBox: false },
+    { path: '/my/requests', role: 'growerB', table: '.list-blocks', sortBox: false },
     { path: '/reviews', role: 'moderator', table: '.list-blocks', sortBox: false },
     { path: '/crosses/{cross}', role: 'visitor', table: '.list-blocks', sortBox: false },
     { path: '/seed-crosses/{seedCross}', role: 'visitor', table: '.list-blocks', sortBox: false },

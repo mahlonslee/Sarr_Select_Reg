@@ -24,14 +24,15 @@ The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's 
   Cross and Growout pages. "Grower copy" reads "Collection record" in the change log and Admin >
   Custom fields. Texts on the upload, Settings, Admin and change log pages.
 - The documents and comments that no longer matched the code are corrected.
+
 ## 2026-12-22 — Layout problems on phones and tablets
 
 What the browser tests had listed as known problems is mended (D226), and their list is empty.
 
 - A plant's name that is one very long word breaks instead of making its page and the Plants list too wide.
 - Ended clones, retired choices and plants no longer held are in the muted colour, not faded, so they can be read.
-- My collection fits a tablet held upright. Suggestions and Reviews are blocks on a phone, and on a
-  tablet a suggestion's note has room.
+- My collection fits a tablet held upright. Suggestions, Reviews, My requests and a plant's earlier
+  requests are blocks on a phone, and on a tablet a suggestion's note has room.
 - On a phone "Menu" stays beside the site's name, and the Admin menu shows the page you are on.
 - The makeup bar is as wide as its card, and a list with no photos has no empty photo column.
 
@@ -44,13 +45,14 @@ rules, and what changes with the width of the window each have a section, and th
 say where a new rule goes. Rules written out several times (the pills, the menus' links, the hidden
 column headings of a phone) are written once. The comparison of the browser tests found no
 difference on any page. No migration.
+
 ## 2026-12-22 — Automatic code checks (D220)
 
 `tests/StaticAnalysis/run.php` reads all PHP and templates with PHPStan, without running them. A tool
 for developers: the site needs none of it. It found one fault: the rehearsal of an import was lost
 when the workbook's file name was not UTF-8 (`RehearsalRecords`). `assertThrows()` now shows the
 message it is given, type notes that did not match the code are corrected, and four methods nothing
-used are gone. No migration.
+used are gone. A test now runs `tools/suggest-varieties.php`, which nothing did before. No migration.
 
 ## 2026-12-22 — The holiday work combined
 
@@ -63,6 +65,7 @@ The changes of 2026-12-21 and 22 below were made apart and joined here. With the
   after a change of the style sheet. A tool for developers: the site needs none of it.
 - The two test pages of `tests/browser/` moved to `tests/Browser/`. Windows takes those two names
   for one folder.
+
 ## 2026-12-22 — The watermark's font comes with the site
 
 The name on a photo is drawn with DejaVu Sans Bold, kept in `src/Photos/fonts/` with its licence, and
@@ -114,6 +117,7 @@ older, good backups were then deleted. Verifying now also asks for the two files
 photo in the database (`BackupVerifier`, `SnapshotDatabase::photoFileNames()`). Photos are
 copied before and after the database, so one added or taken down meanwhile does no harm.
 Tests: `BackupServiceTest`. No migration.
+
 ## 2026-12-22 — "Primary Hybrid" is now "Two-species hybrid" (D208)
 
 The label only, everywhere the class is shown; the stored value stays `simple_hybrid`. Lines
