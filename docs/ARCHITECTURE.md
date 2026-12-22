@@ -841,7 +841,8 @@ can also be changed on Admin > Settings (`/admin/settings`):
   far: `heic-to` (D66).
 - **Tests on every pull request** (D177): `.github/workflows/tests.yml` runs `tests/run.php` on
   PHP 8.4 and 8.5 for every pull request and every push to `main`; the run must be green
-  before a merge. PHP 8.4 is the oldest version the site supports.
+  before a merge. PHP 8.4 is the oldest version the site supports. While the workflow is
+  switched off (`docs/README.md`, "The code on GitHub"), run the suite by hand before a merge.
 - Pages must work without JavaScript where possible. JavaScript improves them;
   it is not required.
 - **Search engines and link previews (D149 choice 17, D154).** What a page says about itself

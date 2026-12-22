@@ -18,7 +18,7 @@ the same commands are `php tools/migrate.php run` and so on, run from the site's
 
 | # | Needed | Why | How to check |
 |---|---|---|---|
-| 1.1 | **PHP 8.4 or newer** | `docs/README.md` states 8.4: the backups, the integrity check and the test copy use `Pdo\Sqlite`, which is new in 8.4 (D177). The site is built on 8.5; every pull request runs the tests on 8.4 and 8.5 on Linux (`.github/workflows/tests.yml`). | `php -v` on the host. Then upload the site and run `php tests/run.php` there: it must end with every test passing. The tests use an empty database held in memory, never the real one. |
+| 1.1 | **PHP 8.4 or newer** | `docs/README.md` states 8.4: the backups, the integrity check and the test copy use `Pdo\Sqlite`, which is new in 8.4 (D177). The site is built on 8.5. The tests have passed on 8.4 and 8.5 on Linux (`.github/workflows/tests.yml`; switched off for now, see `docs/README.md`). | `php -v` on the host. Then upload the site and run `php tests/run.php` there: it must end with every test passing. The tests use an empty database held in memory, never the real one. |
 | 1.2 | PHP extension **`pdo_sqlite`** | The database is one SQLite file. | `php -m` lists `pdo_sqlite`. |
 | 1.3 | PHP extension **`mbstring`** | Names and text lengths. | `php -m` lists `mbstring`. |
 | 1.4 | PHP extension **`gd`, with JPEG, PNG and WebP support** | Every uploaded photo is opened and saved again as a JPEG, and a thumbnail is made (`src/Photos/ImageResizer.php`). | `php -m` lists `gd`. Then `php -r "var_dump(function_exists('imagecreatefromwebp'), function_exists('imagecreatefromjpeg'), function_exists('imagecreatefrompng'));"` must print `true` three times. |
@@ -97,7 +97,8 @@ This deletes the test copy and its files, so they cannot be uploaded by mistake.
 - `src/`, `templates/`, `config/config.php`, `config/routes.php`, `config/navigation.php`
 - `database/migrations/` (every file, unchanged: the migration tool refuses to run if an
   applied file was edited or is missing)
-- `tools/migrate.php`, `tools/create-user.php`, `tools/rebuild-thumbnails.php`
+- `tools/migrate.php`, `tools/create-user.php`, `tools/rebuild-thumbnails.php`,
+  `tools/check-integrity.php`
 - `storage/.htaccess`, and the empty folders `storage/database/`, `storage/photos/`,
   `storage/logs/`, `storage/backups/` (the site makes the first three itself if it is
   allowed to)
@@ -317,7 +318,7 @@ approved; each needs the owner's decision and an estimate.
 | **Email of any kind** | The site sends none. The texts for when it does are agreed (`EMAIL_TEXTS.md`, D186). | No email check at registration, no notices, no reset links. Tied to 4.1 and 5.5. |
 | **Redirect from `http://` to `https://`** | **Built 2026-12-13 (D179)**, off unless switched on. | The host's "force HTTPS" option is still the recommended way (item 1.9). A host without one: `'security' => ['redirect_to_https' => true]` in `config.local.php`, with `app.public_url` set; behind a proxy, `proxy.trusted_addresses` first. |
 | **A check of `proxy.trusted_addresses` at start-up** | **Built 2026-12-13 (D179).** | A mistyped entry stops the site, and `storage/logs/php-errors.log` names it. |
-| **A database integrity check** (2.2, question 2.1) | Not built; waits for the owner's answer on whether a tool may read the real database. | Nothing looks for orphaned photos or broken links between records. Not a launch blocker; useful before and after moving data. |
+| **A database integrity check** (2.2, question 2.1) | **Built 2026-12-10** (D161 point 13): `tools/check-integrity.php` opens the database read-only and reports broken links between records, orphaned photos and other faults (13 checks). It repairs nothing. | Nothing runs it by itself. Run it by hand before and after moving the data; it must end "nothing found". |
 | **Bringing over the old site's records** (DECISIONS D7) | "Decide at Phase 10; start empty." | Step 2.2. |
 | **The full hosting guide** | `docs/README.md` promised it for Phase 11. | This checklist is the first draft of it. |
 | **Owner confirmations still open** | D140 (proxy) and the others listed in `handoff.md`, "Waiting for the owner". | D140's nine "as built" points matter most here, if the host uses a proxy. |
@@ -335,7 +336,7 @@ chosen, add what its own logs keep to the page's first section.
 
 Gathered from the text above, so the first real host can be used to close each one:
 
-1. ~~PHP 8.3 and 8.4 (item 1.1).~~ Answered by D177: PHP 8.4 or newer; the tests run on 8.4 and 8.5 for every pull request.
+1. ~~PHP 8.3 and 8.4 (item 1.1).~~ Answered by D177: PHP 8.4 or newer; the tests have passed on 8.4 and 8.5 on GitHub (switched off for now, see `docs/README.md`).
 2. Any web server other than Apache (section 1a).
 3. A host with no command line (section 1b).
 4. Linux file permissions and two different accounts for the command line and the web

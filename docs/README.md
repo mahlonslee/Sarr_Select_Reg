@@ -23,8 +23,9 @@ through growouts and selection, to Registered Cultivar.
 - PHP 8.4 or newer, with the `pdo_sqlite`, `mbstring`, `fileinfo` and `gd` extensions
   (all included in XAMPP). 8.4 is the oldest because the backups, the integrity check and
   the test copy open the database with `Pdo\Sqlite`, and the tests read pages with
-  `Dom\HTMLDocument`; both are new in 8.4 (decision D177). Every pull request runs the
-  tests on PHP 8.4 and 8.5 (`.github/workflows/tests.yml`).
+  `Dom\HTMLDocument`; both are new in 8.4 (decision D177). GitHub is set up to run the
+  tests on PHP 8.4 and 8.5 for every pull request (`.github/workflows/tests.yml`), but that
+  workflow is **switched off for now** (see "The code on GitHub" below).
 - Apache with `mod_rewrite` and `.htaccess` allowed (XAMPP's default).
 
 ## Running it on this PC (XAMPP)
@@ -76,12 +77,23 @@ lets a browser in the workspace open http://localhost:8081/, which "serve" liste
 image has no `gd`, so the photo tests (about 36) fail there and photos cannot be uploaded; the
 GitHub run has `gd`. Nothing here is needed on the PC.
 
+## The code on GitHub
+
+The code is kept in Git, in the GitHub repository `mahlonslee/Sarr_Select_Reg` (DECISIONS.md,
+D170). As of 2026-12-22:
+
+- **The repository is public**, so anyone can read everything committed to it (D170 describes
+  it as private, as it was when it was made). Never commit a password, a secret, a member's
+  details or a copy of the data.
+- **The automatic test run is switched off** (GitHub: Actions > Tests), since 2026-12-20, until
+  a time limit has been added to it. Until it is on again a pull request shows no test
+  result: run the whole suite yourself before a merge (see "Command-line tasks" above).
+
 ## Backups of the code
 
-The code is kept in Git, in the private GitHub repository `mahlonslee/Sarr_Select_Reg`
-(DECISIONS.md, D170). `.gitignore` leaves out the live data in `storage/` and this computer's
-`config/config.local.php`, so GitHub does **not** hold the plant records or photos: back those
-up as the next section says.
+GitHub holds the code (see above). `.gitignore` leaves out the live data in `storage/` and
+this computer's `config/config.local.php`, so GitHub does **not** hold the plant records or
+photos: back those up as the next section says.
 
 A dated copy of the whole project folder, **outside** `htdocs`, also keeps those left-out files:
 
@@ -137,11 +149,11 @@ The records and the photos are backed up by their own tool, into `storage/backup
 All under **Admin** in the menu, for Admins only:
 
 - **Users** (`/admin/users`): roles, blocking, a **temporary password** for a member who is
-  locked out (shown once; the member must choose their own at the next sign-in), and, when
-  approval is switched on, the accounts **waiting for approval** with Approve and Decline.
+  locked out (shown once; the member must choose their own at the next sign-in), and, while
+  approval is on, the accounts **waiting for approval** with Approve and Decline.
 - **Settings** (`/admin/settings`): the site name, the three Cultivar evidence guidelines,
   the Registered Cultivar approval rule, and **"New accounts wait for an Admin's approval"**
-  (off unless an Admin switches it on). Each change is checked and logged, and each setting
+  (on unless an Admin switches it off; D202). Each change is checked and logged, and each setting
   has "Back to the default". Every other setting stays in `config\config.local.php`.
 - **Change log** (`/admin/change-log`): who changed what and when, with filters. The history
   of one record is linked from that record's page (Moderators and Admins).
