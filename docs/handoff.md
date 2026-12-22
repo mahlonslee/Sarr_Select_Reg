@@ -28,6 +28,8 @@ number or a date instead of reading them whole.
 - **Built and finished:** the phases up to the import, round 1 of the owner's walk-through
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
+- **The holiday work of 2026-12-21 and 22** (D204 to D209, `CHANGELOG.md`) is joined on top of
+  `e75ddc6`: no migration. After it is on the PC, `config\config.local.php` stays as it is.
 
 ## Waiting for the owner
 
@@ -37,6 +39,11 @@ number or a date instead of reading them whole.
   data goes live; a second Admin; the words of "How to reach an Admin" (Admin > Settings).
 - **The approval wait:** the register page and the page after it say "sign in after [TBD]"
   (`templates/partials/approval-wait.php`). It needs a real time or other words before launch.
+- **The off-site backups** are written and not installed: `OFFSITE_BACKUPS.md`. Part A (from C: to
+  D: on the PC) can be done now, Part B needs a host.
+- **Registered Cultivars keep their old double marks** until each is saved once (D207);
+  `tools\check-integrity.php` lists them.
+- **To confirm, built on 2026-12-22:** D204, D205 and D206.
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of
@@ -48,23 +55,13 @@ number or a date instead of reading them whole.
 
 ## Open in the code
 
-Security review of 2026-12-13, not yet built: S7 (limit wrong current-password tries on My
-account), S12 (rate limits for IPv6 addresses), S13 (a safer `config.local.example.php`).
+The holiday reviews' findings that are not mended are listed in `plans/holiday/combined/report.md`
+in the project's shared folder. The browser tests' own list is `tests/Browser/support/known-problems.js`.
 
-Small things noted, not done:
+The designs of D209 (other names, F1 and backcross, pedigree view, cultivar records) are accepted
+and wait for the owner's go.
 
-- The breadcrumb could be a `<nav aria-label="Breadcrumb">` (V7 report).
-- A `NATURAL` collation in `Core\Database` would serve the Growers list and Admin > Users (V2).
-- `withBackLink()` on the other refusals (V5a).
-- The pagination line writes bare numbers (V1).
-- Nothing checks that the Registered Cultivar guideline numbers are at or above the Cultivar
-  ones (V5b).
-- `tests/run.php` stops with no report when a `setUp()` fails and its `tearDown()` then throws
-  (W1).
-- The Add a plant form uses only the left 520 px (X4).
-
-Larger work not built: email of any kind, scheduled and off-site backups, and the other launch
-items (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).
+Larger work not built: email of any kind and the other launch items (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).
 
 ## Rules for changing things
 
@@ -82,11 +79,14 @@ items (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6
 
 - **The suite** takes about 45 seconds: `C:\xampp\php\php.exe tests\run.php` from the project
   folder. A new page goes in the list in `tests/Pages/AccessibilityTest.php`; a new pair of
-  colours in `tests/Pages/ThemeContrastTest.php`.
-- **Two browser tests**, `tests/browser/photo-selection.html` and `search-suggestions.html`, are
+  colours in `tests/Pages/ThemeContrastTest.php`; a new route in
+  `tests/Permissions/RoutePermissionsTest.php`, or that test fails.
+- **The browser tests** (`tests/Browser/README.md`) need Node.js. A new page goes in their
+  `support/pages.js`.
+- **Two older test pages**, `tests/Browser/photo-selection.html` and `search-suggestions.html`, are
   run by hand in a browser, from a local web server that serves the whole project folder;
   `tests/run.php` does not run them.
-- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 13
+- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 15
   checks. On a test copy it reports the photo files as missing.
 - **The test site:** `tools\test-env.php beside`, then `serve`; switch it `off` afterwards
   (`config\test-site.local.php` must be gone). It needs `app.debug` on. To seed it, set

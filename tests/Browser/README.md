@@ -82,6 +82,7 @@ baseline and the comparison makes the two sites differ; take a new baseline then
 | `support/widths.js` | The widths. When a breakpoint of `site.css` moves, change it here too |
 | `support/known-problems.js` | Problems the site had when the tests were written |
 | `support/layout-checks.js` | How a broken layout is recognised |
+| `photo-selection.html`, `search-suggestions.html` | Two older pages that test one script each. `npm test` leaves them out: open them by hand from a web server that serves the whole project folder |
 | `site/` | Builds and serves the test sites; `make-records.php` makes the records the tests open by name |
 
 ## Known problems

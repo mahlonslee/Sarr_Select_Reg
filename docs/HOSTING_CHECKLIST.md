@@ -102,7 +102,8 @@ This deletes the test copy and its files, so they cannot be uploaded by mistake.
 - `database/migrations/` (every file, unchanged: the migration tool refuses to run if an
   applied file was edited or is missing)
 - `tools/migrate.php`, `tools/create-user.php`, `tools/rebuild-thumbnails.php`,
-  `tools/check-integrity.php`, `tools/backup.php` (the restore runbook needs it on the host)
+  `tools/check-integrity.php`, `tools/backup.php` (the restore runbook needs it on the host), and
+  `tools/offsite/nightly-backup.sh` for the nightly backup (`OFFSITE_BACKUPS.md`)
 - `storage/.htaccess`, and the empty folders `storage/database/`, `storage/photos/`,
   `storage/logs/`, `storage/backups/` (the site makes the first three itself if it is
   allowed to)
@@ -218,7 +219,7 @@ php tests/run.php
 ```
 
 It must end with every test passing when the whole project is there (a Git checkout, `docs/` and
-`tools/` included). With only the files of step 2.4, exactly 9 fail: seven in `DevelopmentToolsTest`
+`tools/` included). With only the files of step 2.4, exactly 10 fail: eight in `DevelopmentToolsTest`
 and two in `LineEndingsTest`, which look for files that were left out on purpose. Any other failure
 is a real one. This is the check that the host's PHP version and
 extensions do what the code expects (items 1.1–1.5). The tests do not touch the real
@@ -328,12 +329,12 @@ approved; each needs the owner's decision and an estimate.
 | Item | Where it stands | What it means on a public site today |
 |---|---|---|
 | **Password recovery** (4.1, question 4.1) | **Built 2026-12-08, option (a)** (D146): on Admin > Users an Admin issues a temporary password for a member; it is shown once, the member is signed out everywhere and must choose a new password at the next sign-in. Option (b), an emailed reset link, is not built: it needs a mail service. | A member who forgets a password asks an Admin (the sign-in page says so) and the Admin passes the temporary password on outside the site; the site sends no email. An Admin cannot do it for their own account: with a single Admin, a forgotten Admin password needs the host's command line (`tools\create-user.php` makes a second Admin, who can then issue one). **Keep two Admins on a public site.** |
-| **Off-site backups and a restore test** (4.6) | **Partly built (Phase 8, 2026-12-08):** `tools/backup.php` and Admin > Backups make and verify backups in `storage/backups/` (the newest 14 are kept), and `RESTORE_RUNBOOK.md` is the written restore, rehearsed on the PC. **Not built:** the copy off the host (Phase 11), a schedule (nothing makes a backup by itself) and a rehearsal on the host. | The backups are on the same disk as the site: they protect against a mistake or a damaged database, not against losing the host. Until Phase 11, make a backup regularly and fetch its folder from the host by hand (SFTP); rehearse the runbook's section 5 on the host before launch. |
+| **Off-site backups and a restore test** (4.6) | **Partly built (Phase 8, 2026-12-08):** `tools/backup.php` and Admin > Backups make and verify backups in `storage/backups/` (the newest 14 are kept), and `RESTORE_RUNBOOK.md` is the written restore, rehearsed on the PC. **Written 2026-12-22, not installed:** a nightly backup on the host and a weekly copy to the PC (`OFFSITE_BACKUPS.md`). **Not done:** a rehearsal on the host. | The backups are on the same disk as the site: they protect against a mistake or a damaged database, not against losing the host. Until those two are set up, make a backup regularly and fetch its folder from the host by hand (SFTP); rehearse the runbook's section 5 on the host before launch. |
 | **New-member safeguards** (5.5, question 5.3) | **Built 2026-12-08; on by default since 2026-12-14** (D147, D148, D202): the setting "New accounts wait for an Admin's approval" at Admin > Settings. With it on, a new account cannot sign in until an Admin approves it on Admin > Users (Approve or Decline; a declined account is kept so its email address cannot register again). The other options (an email check; first records reviewed) are not built. | **While the setting is off,** anyone who finds `/register` gets a Grower account at once and can add records and photos; sign-in and registration are rate-limited, and that is all. With it on, nobody new gets in without an Admin, and an Admin has to look: the site sends no email, so the new member is told to try signing in later. |
 | **Email of any kind** | The site sends none. The texts for when it does are agreed (`EMAIL_TEXTS.md`, D186). | No email check at registration, no notices, no reset links. Tied to 4.1 and 5.5. |
 | **Redirect from `http://` to `https://`** | **Built 2026-12-13 (D179)**, off unless switched on. | The host's "force HTTPS" option is still the recommended way (item 1.9). A host without one: `'security' => ['redirect_to_https' => true]` in `config.local.php`, with `app.public_url` set; behind a proxy, `proxy.trusted_addresses` first. |
 | **A check of `proxy.trusted_addresses` at start-up** | **Built 2026-12-13 (D179).** | A mistyped entry stops the site, and `storage/logs/php-errors.log` names it. |
-| **A database integrity check** (2.2, question 2.1) | **Built 2026-12-10** (D161 point 13): `tools/check-integrity.php` opens the database read-only and reports broken links between records, orphaned photos and other faults (13 checks). It repairs nothing. | Nothing runs it by itself. Run it by hand before and after moving the data; it must end "nothing found". |
+| **A database integrity check** (2.2, question 2.1) | **Built 2026-12-10** (D161 point 13): `tools/check-integrity.php` opens the database read-only and reports broken links between records, orphaned photos and other faults (15 checks). It repairs nothing. | Nothing runs it by itself. Run it by hand before and after moving the data; it must end "nothing found". |
 | **Bringing over the old site's records** (DECISIONS D7) | "Decide at Phase 10; start empty." | Step 2.2. |
 | **The full hosting guide** | `docs/README.md` promised it for Phase 11. | This checklist is the first draft of it. |
 | **Owner confirmations still open** | D140 (proxy) and the others listed in `handoff.md`, "Waiting for the owner". | D140's nine "as built" points matter most here, if the host uses a proxy. |

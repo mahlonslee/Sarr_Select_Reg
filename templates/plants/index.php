@@ -179,15 +179,17 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
     <button type="submit" class="btn plant-filters__submit--phone">Search</button>
 </form>
 <script src="<?= $this->e($this->asset('js/plant-filters.js')) ?>" defer></script>
-<p class="muted small">
-    <?php if ($ancestry !== null): ?>
+<?php if ($ancestry !== null): ?>
+    <p class="muted small">
         The search box looks in names and parents. For every plant with <?= $this->e($ancestry->name) ?> in its makeup:
         <a href="<?= $this->e($this->url('/plants', $ancestryQuery)) ?>">Find by ancestry</a>.
-    <?php elseif ($filter->species === null): ?>
+    </p>
+<?php elseif ($filter->species === null): ?>
+    <p class="muted small">
         The search box looks in names and parents. For plants by the species in their makeup:
         <a href="<?= $this->e($this->url('/classification')) ?>">Find by ancestry</a>.
-    <?php endif; ?>
-</p>
+    </p>
+<?php endif; ?>
 <?php if ($droppedVariety !== null): ?>
     <p class="flash flash--warning" role="note"><?= $this->e($droppedVariety) ?></p>
 <?php endif; ?>
