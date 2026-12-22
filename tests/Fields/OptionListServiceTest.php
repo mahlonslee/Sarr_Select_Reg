@@ -44,6 +44,14 @@ final class OptionListServiceTest extends FieldsTestCase
         $this->assertSame(['flava', 'leucophylla', 'purpurea'], array_keys($this->itemsByLabel($list)));
     }
 
+    public function testAChoiceOfJustZeroIsAdded(): void
+    {
+        [$list] = $this->makeList('Traps lost', []);
+
+        $this->assertSame(1, $this->listItems->addItems($this->admin, $list->id, " \n0\n", null)['added']);
+        $this->assertTrue(isset($this->itemsByLabel($list)['0']));
+    }
+
     public function testMoveAndAlphabeticalSort(): void
     {
         [$list, $items] = $this->makeList('Colour', ['red', 'Green', 'yellow 10', 'yellow 9']);

@@ -45,7 +45,11 @@ final class OptionItemService
     {
         OptionListService::requireAdmin($actor);
 
-        $labels = array_values(array_filter(array_map([Text::class, 'oneLine'],preg_split('/\R/u', $lines) ?: [])));
+        $labels = array_values(array_filter(
+            array_map([Text::class, 'oneLine'], preg_split('/\R/u', $lines) ?: []),
+            // Not array_filter()'s own rule, which would also drop a choice that is just "0".
+            static fn (string $label): bool => $label !== ''
+        ));
         foreach ($labels as $label) {
             if (mb_strlen($label) > self::LABEL_MAX) {
                 throw new ValidationException(['labels' => "\"$label\" is too long: at most " . self::LABEL_MAX . ' characters.']);
