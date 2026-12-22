@@ -7,6 +7,7 @@ namespace SarrSelectReg\Users;
 use SarrSelectReg\Audit\ChangeLog;
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\RateLimiter;
+use SarrSelectReg\Core\Text;
 use SarrSelectReg\Core\ValidationException;
 
 /**
@@ -132,7 +133,7 @@ final class AccountService
         Role $role,
         Approval $approval = Approval::Approved
     ): int {
-        $displayName = trim($displayName);
+        $displayName = Text::oneLine($displayName);
         $email = mb_strtolower(trim($email));
 
         $errors = array_merge(
@@ -217,7 +218,7 @@ final class AccountService
         string $currentPassword
     ): User {
         $values = [
-            'display_name'  => trim($displayName),
+            'display_name'  => Text::oneLine($displayName),
             'email'         => mb_strtolower(trim($email)),
             'location'      => self::nullIfEmpty($location),
             'show_location' => $showLocation ? 1 : 0,
@@ -358,6 +359,10 @@ final class AccountService
         $length = mb_strlen($name);
         if ($length < 2 || $length > 60) {
             return ['display_name' => 'Enter a name between 2 and 60 characters.'];
+        }
+        // Someone could otherwise look exactly like another member (D210).
+        if (Text::hasInvisible($name)) {
+            return ['display_name' => 'The name holds a character that cannot be seen. Type the name again instead of pasting it.'];
         }
 
         return [];

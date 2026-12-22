@@ -16,6 +16,8 @@ namespace SarrSelectReg\Core;
  *   the reason for a request.
  *
  * Neither checks anything (empty, too long): that is the service's rule.
+ * hasInvisible() is a check a service can ask for: a display name may not
+ * hold a character nobody can see.
  *
  * And one for showing: number(), a count as people read it ("10,000"), so
  * every page writes its counts the same way (D180).
@@ -32,6 +34,17 @@ final class Text
     public static function manyLines(string $text): string
     {
         return trim(str_replace(["\r\n", "\r"], "\n", $text));
+    }
+
+    /**
+     * Does the text hold a character that takes no visible place: a control
+     * or formatting character (a zero-width space, a direction mark), or one
+     * of the few letters that are drawn as nothing (Hangul fillers, the empty
+     * Braille cell)? Ordinary spaces do not count.
+     */
+    public static function hasInvisible(string $text): bool
+    {
+        return preg_match('/[\p{Cc}\p{Cf}\p{Co}\x{034F}\x{115F}\x{1160}\x{2800}\x{3164}\x{FFA0}]/u', $text) !== 0;
     }
 
     /**

@@ -63,6 +63,18 @@ final class AccountServiceTest extends TestCase
         $this->assertTrue(isset($errors['display_name'], $errors['email'], $errors['password']));
     }
 
+    public function testADisplayNameIsOneLineOfCharactersThatCanBeSeen(): void
+    {
+        $user = $this->accounts->register(" Ann\n  Grower\u{00A0}", 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
+        $this->assertSame('Ann Grower', $user->displayName);
+
+        $hidden = "Ann\u{200B} Grower";
+        $errors = $this->assertThrows(ValidationException::class, fn () => $this->accounts->register($hidden, 'b@example.org', self::PASSWORD, self::PASSWORD, 'v'))->errors();
+        $this->assertSame(['display_name'], array_keys($errors));
+        $errors = $this->assertThrows(ValidationException::class, fn () => $this->accounts->updateProfile($user, $hidden, 'ann@example.org', '', false, '', ''))->errors();
+        $this->assertSame(['display_name'], array_keys($errors));
+    }
+
     public function testRegisterRejectsMismatchedPasswords(): void
     {
         $error = $this->assertThrows(
