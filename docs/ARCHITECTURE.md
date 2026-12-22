@@ -743,8 +743,12 @@ neither holds a rule of its own.
   `VACUUM INTO`. Everything written goes into the backups folder. The service reads the
   database *file* named in the settings, not the connection `App` holds.
 - **Verifying** is `Backups\BackupVerifier`: the files against the manifest, SQLite's
-  integrity and foreign-key checks on the copy, the row counts. It returns sentences that
-  can be shown as they are; none means the backup verified. A new check goes there.
+  integrity and foreign-key checks on the copy, the row counts, and the two files of every
+  photo that was not taken down (the manifest lists what was copied, so it cannot show a
+  photo folder that was not there). It returns sentences that can be shown as they are; none
+  means the backup verified. A new check goes there.
+- **Photos are copied before and after the database**, so a photo added or taken down while
+  the backup runs does not make it fail that last check.
 - **Restoring** (`tools\backup.php restore <name> --to=<folder>`) is `Backups\BackupRestorer`:
   it verifies the backup, copies it into a new or empty folder in the site's storage layout
   (`database/registry.sqlite`, `photos/`) and checks the copies (`Backups\RestoreResult`). The

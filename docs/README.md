@@ -124,8 +124,13 @@ The records and the photos are backed up by their own tool, into `storage/backup
 - **It is safe to make one while the site is in use.** The tool only reads the database and
   the photos; it writes nothing outside `storage/backups/`.
 - **Verified** means: every file is there and unchanged, the database copy passes SQLite's
-  own checks, and each table holds the rows the manifest says. If a backup **FAILED**, the
-  tool says what is wrong; do not rely on that backup, make a new one.
+  own checks, each table holds the rows the manifest says, and both files of every photo in
+  the database are there. If a backup **FAILED**, the tool says what is wrong; do not rely on
+  that backup, make a new one.
+- **"Photos are missing"** means the site itself has lost photo files, so a new backup fails
+  too, and no older backup is deleted meanwhile. `tools\check-integrity.php` names each photo.
+  Copy its two files back into `storage\photos\` from an older backup, or, when no backup has
+  them, take the photo down on the site.
 - **The newest 14 are kept** (`backups.keep` in `config/config.php`; set another number in
   `config/config.local.php`). Older ones are deleted only after a new backup has verified.
 - **While the test copy is on** (`tools\test-env.php on`) the tool makes no backup and says

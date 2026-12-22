@@ -31,6 +31,13 @@ minutes). Per-visitor limits count an IPv6 visitor by the first 64 bits of the a
 a copy does not start until its secret is filled in. Tests: `AccountServiceTest`,
 `CurrentPasswordLimitTest`, `ClientConnectionTest`, `VisitorLimitTest`, `DevelopmentToolsTest`.
 No migration.
+## 2026-12-22 — A backup without its photos no longer passes
+
+A backup made while the photo folder was missing or incomplete was marked "Verified", and the
+older, good backups were then deleted. Verifying now also asks for the two files of every
+photo in the database (`BackupVerifier`, `SnapshotDatabase::photoFileNames()`). Photos are
+copied before and after the database, so one added or taken down meanwhile does no harm.
+Tests: `BackupServiceTest`. No migration.
 
 ## 2026-12-14 — Security choices before launch (D202)
 

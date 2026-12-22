@@ -7,18 +7,24 @@ namespace SarrSelectReg\Backups;
 /**
  * Checks that one backup is whole and can be trusted for a restore.
  *
- * Four checks, all against the backup's own manifest:
+ * Five checks, all inside the backup's own folder:
  *   1. every file listed is there, with the same size and SHA-256 fingerprint,
  *      and no file is there that is not listed;
  *   2. the database copy passes SQLite's own check (PRAGMA integrity_check);
  *   3. no row in it points at a row that does not exist (PRAGMA foreign_key_check);
- *   4. each table holds the number of rows the manifest says.
+ *   4. each table holds the number of rows the manifest says;
+ *   5. the two files of every photo in the database are in the backup. The
+ *      manifest cannot show this: it lists what was copied, so a photo folder
+ *      that was missing or empty when the backup was made leaves no trace in it.
  *
  * It only reads. Every problem found is returned as a sentence that can be
  * shown to the owner as it is; an empty list means the backup verified.
  */
 final class BackupVerifier
 {
+    /** How many missing photo files are named; the rest are only counted. */
+    private const MISSING_PHOTOS_NAMED = 3;
+
     /**
      * @param string $backupFolder the folder of one backup
      * @return list<string> what is wrong; empty when nothing is
@@ -93,10 +99,44 @@ final class BackupVerifier
                 $problems[] = "The database copy has a broken link (foreign key check): $line.";
             }
 
-            return array_merge($problems, $this->rowCountProblems($copy->rowCounts(), $manifest->rowCounts));
+            return array_merge(
+                $problems,
+                $this->rowCountProblems($copy->rowCounts(), $manifest->rowCounts),
+                $this->missingPhotoProblems($copy->photoFileNames(), $manifest)
+            );
         } catch (\PDOException $error) {
             return ['The database copy is damaged: SQLite cannot read it (' . $error->getMessage() . ').'];
         }
+    }
+
+    /**
+     * Photo files the database needs that were never copied into the backup.
+     * One sentence for all of them, because a missing folder means every photo.
+     * (A file the manifest lists and the folder lacks is fileProblems()' to report.)
+     *
+     * @param list<string> $needed
+     * @return list<string>
+     */
+    private function missingPhotoProblems(array $needed, BackupManifest $manifest): array
+    {
+        $missing = array_values(array_filter(
+            $needed,
+            static fn (string $file): bool => !isset($manifest->files[BackupManifest::PHOTO_FOLDER . '/' . $file])
+        ));
+        if ($missing === []) {
+            return [];
+        }
+
+        $named = implode(', ', array_slice($missing, 0, self::MISSING_PHOTOS_NAMED));
+        $more = count($missing) > self::MISSING_PHOTOS_NAMED ? ' and others' : '';
+
+        return [sprintf(
+            'Photos are missing: the database needs %d photo files and %d of them were not in the photo folder when the backup was made (%s%s).',
+            count($needed),
+            count($missing),
+            $named,
+            $more
+        )];
     }
 
     /**
