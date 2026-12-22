@@ -723,6 +723,12 @@ textarea {
     border-color: var(--color-error);
 }
 
+/* A suggestion from the records, inside a field's help (D230). */
+.form-field__hint {
+    margin: 4px 0;
+    color: var(--color-text);
+}
+
 /* A checkbox with its text beside it. */
 .form-field .form-field__check {
     display: inline-flex;
@@ -1543,6 +1549,12 @@ select.input--short {
 
 .plant-filters__variety select {
     width: 100%;
+}
+
+/* The generation stands under the species, on a row of its own: the last
+   column of the grid is only as wide as the Search button (D230). */
+.plant-filters__generation {
+    grid-column: 1;
 }
 
 /* A plant's name in the Plants list: room for a short name on one line, so

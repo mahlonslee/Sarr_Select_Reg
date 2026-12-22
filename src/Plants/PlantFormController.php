@@ -196,6 +196,10 @@ final class PlantFormController extends Controller
             $this->warnAboutSameName($saved);
         }
         $this->warnAboutClashes($saved, $clashesBefore);
+        $checkGeneration = RecordedGeneration::noteAfterParentChange($plant->generation, $saved->generation, $plant->parentsTitle(), $saved->parentsTitle());
+        if ($checkGeneration !== null) {
+            $this->flash()->warning($checkGeneration);
+        }
         $makeup = $this->app->plantMakeupService()->of($plant->id);
         if ($makeup->classContradiction() !== $makeupBefore->classContradiction()) {
             // Only when this edit brought it; the Edit form says it every time.
@@ -315,6 +319,8 @@ final class PlantFormController extends Controller
             'fields'           => $fields,
             'options'          => $fieldValues->formOptions($fields, $current),
             'custom'           => $custom,
+            // What the linked parents say about its generation (D230).
+            'generationHints'  => $plant === null ? [] : $this->app->generationHints()->forPlant($plant),
             // What other plants have as species and variety, suggested in the Identity group.
             'namePartsInUse'   => $this->app->plantRepository()->namePartsInUse(),
             // The species the Makeup group offers; none when picking out, which does not ask for a makeup.
@@ -341,7 +347,7 @@ final class PlantFormController extends Controller
     {
         // "I grow this plant" starts ticked on a direct entry (D37), but not on the
         // record of a cross's parent (newForm()).
-        return array_fill_keys(array_keys(PlantName::PARTS), '') + ['name' => '', 'picked_date' => [], 'no_cross' => false, 'pod_parent' => '', 'pollen_parent' => '', 'grows_it' => true, 'makeup' => [], 'traits' => []];
+        return array_fill_keys(array_keys(PlantName::PARTS), '') + ['name' => '', 'picked_date' => [], 'no_cross' => false, 'pod_parent' => '', 'pollen_parent' => '', 'generation' => '', 'backcross_to' => '', 'grows_it' => true, 'makeup' => [], 'traits' => []];
     }
 
     /** @return array<string, mixed> the built-in fields as submitted (the date as an array) */
@@ -364,6 +370,8 @@ final class PlantFormController extends Controller
             'no_cross'      => $request->checked('no_cross'),
             'pod_parent'    => $request->post('pod_parent'),
             'pollen_parent' => $request->post('pollen_parent'),
+            'generation'    => $request->post('generation'),
+            'backcross_to'  => $request->post('backcross_to'),
             'grows_it'      => $request->checked('grows_it'),
             'makeup'        => is_array($makeup) ? $makeup : [],
             'traits'        => is_array($traits) ? $traits : [],

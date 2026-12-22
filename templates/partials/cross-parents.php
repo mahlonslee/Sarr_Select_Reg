@@ -4,7 +4,8 @@
  * the same on the Directional Cross, Seed Cross and Growout pages (D173):
  * each parent's name, the plant record it is linked to with that plant's
  * thumbnail, and for a signed-in member a link to create the record of a
- * parent that has none.
+ * parent that has none. After them, the cross's generation when it is
+ * recorded (D230): it is that of every plant from the cross.
  *
  * @var \SarrSelectReg\Core\View                       $this
  * @var \SarrSelectReg\Crosses\DirectionalCross        $cross
@@ -29,3 +30,7 @@
         </span>
     </dd>
 <?php endforeach; ?>
+<?php if ($cross->generation !== null): ?>
+    <dt>Generation</dt>
+    <dd><?= $this->e($cross->generationLine()) ?></dd>
+<?php endif; ?>

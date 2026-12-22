@@ -1,11 +1,12 @@
 <?php
 /**
- * Record or edit a Directional Cross: the two parents, then the owner's
- * custom fields.
+ * Record or edit a Directional Cross: the two parents, the generation, then
+ * the owner's custom fields.
  *
  * @var \SarrSelectReg\Core\View                             $this
  * @var \SarrSelectReg\Crosses\DirectionalCross|null         $cross      null when recording a new cross
- * @var array<string, mixed>                                 $old        pod_parent, pollen_parent, is_self (and reason)
+ * @var array<string, mixed>                                 $old        pod_parent, pollen_parent, is_self, generation, backcross_to (and reason)
+ * @var list<\SarrSelectReg\Plants\GenerationHint>          $generationHints what the records suggest as its generation
  * @var list<\SarrSelectReg\Fields\FieldDefinition>          $fields
  * @var array<int, list<\SarrSelectReg\Fields\OptionItem>>   $options
  * @var array<string, mixed>                                 $custom     custom values in form shape
@@ -54,7 +55,7 @@ if ($cross !== null) {
         ]) ?>
         <div class="form-field">
             <label class="form-field__check">
-                <input type="checkbox" name="is_self" value="1" data-self-cross <?= !empty($old['is_self']) ? 'checked' : '' ?>>
+                <input type="checkbox" data-no-two-parents name="is_self" value="1" data-self-cross <?= !empty($old['is_self']) ? 'checked' : '' ?>>
                 Self-pollinated (the pod parent pollinated with its own pollen)
             </label>
             <p class="form-field__help">Shown as "<?= $this->e(\SarrSelectReg\Crosses\DirectionalCross::SELF_LABEL) ?>" in place of a pollen parent. A self has no reciprocal cross.</p>
@@ -72,6 +73,8 @@ if ($cross !== null) {
             and "x" between names counts the same as "×".
         </p>
 
+        <?= $this->partial('partials/generation-fields', ['old' => $old, 'errors' => $errors, 'hints' => $generationHints]) ?>
+
         <?= $this->partial('partials/custom-fields-form', [
             'fields' => $fields, 'options' => $options, 'input' => $custom, 'errors' => $errors,
         ]) ?>
@@ -87,3 +90,4 @@ if ($cross !== null) {
     </form>
 </section>
 <script src="<?= $this->e($this->asset('js/self-cross.js')) ?>" defer></script>
+<script src="<?= $this->e($this->asset('js/generation.js')) ?>" defer></script>

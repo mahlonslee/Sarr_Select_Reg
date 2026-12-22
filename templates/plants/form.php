@@ -6,7 +6,7 @@
  *   - edit either kind              ($plant set; $growout set when it came from one)
  *
  * A plant from a Growout takes its parents from the cross, so they are shown,
- * not asked for.
+ * not asked for; its generation (F1, a backcross..., D230) goes with them.
  *
  * @var \SarrSelectReg\Core\View                             $this
  * @var \SarrSelectReg\Plants\Plant|null                     $plant
@@ -14,6 +14,7 @@
  * @var \SarrSelectReg\Crosses\SeedCross|null                $seedCross         set with $growout
  * @var \SarrSelectReg\Crosses\DirectionalCross|null         $directionalCross  set with $growout
  * @var array<string, mixed>                                 $old      built-in values in form shape, with makeup[class], makeup[rows][…], traits[…], and on an edit other_names[…] and keep_old_name
+ * @var list<\SarrSelectReg\Plants\GenerationHint>          $generationHints what the records suggest as the generation of a direct entry
  * @var array{species_or_hybrid: list<string>, variety: list<string>} $namePartsInUse what other plants have, suggested in the Identity group
  * @var list<\SarrSelectReg\Fields\FieldDefinition>          $fields
  * @var array<int, list<\SarrSelectReg\Fields\OptionItem>>   $options
@@ -45,7 +46,7 @@ if ($plant !== null) {
     $action = '/plants/new';
     $cancel = $parentOf !== null ? $parentOf['cross']->path() : '/plants';
 }
-$parentError = isset($errors['pod_parent']) || isset($errors['pollen_parent']);
+$parentError = array_intersect_key($errors, ['pod_parent' => 1, 'pollen_parent' => 1, 'generation' => 1, 'backcross_to' => 1]) !== [];
 
 if ($growout !== null) {
     $crumbs = [
@@ -113,7 +114,7 @@ if ($plant !== null) {
             <fieldset class="form-field form-field__group<?= $parentError ? ' has-error' : '' ?>">
                 <legend>Parents</legend>
                 <label class="form-field__check">
-                    <input type="checkbox" name="no_cross" value="1" <?= !empty($old['no_cross']) ? 'checked' : '' ?>>
+                    <input type="checkbox" data-no-two-parents name="no_cross" value="1" <?= !empty($old['no_cross']) ? 'checked' : '' ?>>
                     Not from a recorded cross (a species clone, or a plant whose parents are not a cross)
                 </label>
                 <div class="form-columns">
@@ -128,6 +129,7 @@ if ($plant !== null) {
                         'error' => $errors['pollen_parent'] ?? null, 'maxlength' => ParentName::MAX_LENGTH,
                     ]) ?>
                 </div>
+                <?= $this->partial('partials/generation-fields', ['old' => $old, 'errors' => $errors, 'hints' => $generationHints]) ?>
             </fieldset>
         <?php endif; ?>
 
@@ -174,3 +176,6 @@ if ($plant !== null) {
         </div>
     </form>
 </section>
+<?php if ($growout === null): ?>
+    <script src="<?= $this->e($this->asset('js/generation.js')) ?>" defer></script>
+<?php endif; ?>

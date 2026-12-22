@@ -12,6 +12,7 @@ use SarrSelectReg\Plants\ClassificationNameService;
 use SarrSelectReg\Plants\ClassificationReader;
 use SarrSelectReg\Plants\ClassificationRepository;
 use SarrSelectReg\Plants\CultivarNameRule;
+use SarrSelectReg\Plants\GenerationHints;
 use SarrSelectReg\Plants\IcpsService;
 use SarrSelectReg\Plants\ParentLinkService;
 use SarrSelectReg\Plants\PlantFamily;
@@ -92,6 +93,12 @@ trait PlantWiring
         $makeups = $this->plantMakeupService();
 
         return ClassificationGuide::from($makeups->allSpecies(), $makeups->allVarieties(), $this->plantTraitService()->allTraits());
+    }
+
+    /** What the records suggest as the generation of a cross or a plant, for its edit form (D230). */
+    public function generationHints(): GenerationHints
+    {
+        return new GenerationHints($this->plantRepository(), $this->directionalCrossRepository(), $this->plantMakeupService());
     }
 
     public function plantFamily(): PlantFamily
