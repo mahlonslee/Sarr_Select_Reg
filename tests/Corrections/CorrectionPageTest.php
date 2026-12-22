@@ -85,7 +85,7 @@ final class CorrectionPageTest extends CorrectionTestCase
         $this->assertFalse(str_contains($creator->body(), 'name="field_key"'), 'No form.');
         $this->assertTrue(str_contains($creator->body(), '/plants/SARR-000001/edit'));
 
-        $this->assertRedirect($this->send('GET', '/corrections/new', null, [], $query), '/sign-in?next=%2Fcorrections%2Fnew');
+        $this->assertRedirect($this->send('GET', '/corrections/new', null, [], $query), '/sign-in?' . http_build_query(['next' => '/corrections/new?' . http_build_query($query)]));
         $this->assertSame(404, $this->send('GET', '/corrections/new', $this->otherGrower, [], ['kind' => 'photo', 'id' => '1'])->status());
         $this->assertSame(404, $this->send('GET', '/corrections/new', $this->otherGrower, [], ['kind' => 'plant', 'id' => '999'])->status());
         $this->assertSame(404, $this->send('GET', '/corrections/new', $this->otherGrower, [], ['kind' => 'plant', 'id' => 'x'])->status());

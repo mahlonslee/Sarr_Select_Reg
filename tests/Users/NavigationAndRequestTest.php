@@ -53,6 +53,14 @@ final class NavigationAndRequestTest extends TestCase
         $this->assertSame(3, $both['/s']['waiting'], 'The member\'s name shows them added up.');
     }
 
+    public function testTheAddressKeepsWhatFollowsTheQuestionMark(): void
+    {
+        $this->assertSame('/account', (new Request('GET', '/account'))->address());
+        $address = (new Request('GET', '/corrections/new', ['kind' => 'plant', 'q' => 'big red & co']))->address();
+        $this->assertSame('/corrections/new?kind=plant&q=big+red+%26+co', $address);
+        $this->assertSame($address, (new Request('GET', '/sign-in', ['next' => $address]))->safeNextPath('/'));
+    }
+
     public function testNextPathMustStayInsideTheSite(): void
     {
         $next = static fn (string $value): string => (new Request('GET', '/sign-in', ['next' => $value]))->safeNextPath('/');

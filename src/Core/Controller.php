@@ -62,14 +62,15 @@ abstract class Controller
 
     /**
      * The signed-in user. A visitor who is not signed in is sent to the
-     * sign-in page, and comes back to this page afterwards.
+     * sign-in page, and comes back to this page afterwards, with everything
+     * its address says after the "?".
      */
     protected function requireUser(Request $request): User
     {
         $user = $this->currentUser();
         if ($user === null) {
             $this->flash()->warning('Please sign in first.');
-            $back = $request->isPost() ? '/' : $request->path();
+            $back = $request->isPost() ? '/' : $request->address();
             throw new RedirectException('/sign-in?' . http_build_query(['next' => $back]));
         }
 

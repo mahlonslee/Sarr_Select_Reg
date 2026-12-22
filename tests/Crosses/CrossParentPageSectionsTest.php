@@ -123,7 +123,7 @@ final class CrossParentPageSectionsTest extends ControllerTestCase
         // Signing in leads back to the plain form: the link is only drawn for a member already signed in.
         $this->assertRedirect(
             $this->send('GET', '/plants/new', null, [], ['parent_of' => 'DC-000001', 'side' => 'pollen']),
-            '/sign-in?next=%2Fplants%2Fnew'
+            '/sign-in?next=%2Fplants%2Fnew%3Fparent_of%3DDC-000001%26side%3Dpollen'
         );
     }
 
