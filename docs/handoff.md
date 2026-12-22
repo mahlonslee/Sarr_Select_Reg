@@ -21,7 +21,7 @@ number or a date instead of reading them whole.
   written and must be run on the PC, after a backup; so are wave 4's `0054` and `0055` (other names,
   D227, D228), `0057` (generation, D230) and `0059` (spreadsheet import, D233). `0056` and `0058` were
   not needed. Wave 5's `0065` (cultivar records, D246) moves the ICPS names: run
-  `tools\check-cultivar-move.php` before it. `0060` to `0064` belong to the pedigree view. The next new one is `0066`.
+  `tools\check-cultivar-move.php` before it. `0060` to `0064` were not needed. The next new one is `0066`.
   The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
 - **GitHub** is back after a suspension from 2026-12-13 to 2026-12-16. The repository is public,
   and the automatic test run is on again (`README.md`, "The code on GitHub"). Secret scanning,
@@ -30,8 +30,8 @@ number or a date instead of reading them whole.
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
 - **The holiday work of 2026-12-21 and 22** (D204 to D211, D220, D225 to D236,
-  `CHANGELOG.md`) comes in three pull requests: the first without a migration, the second with `0053`,
-  the third with `0054`, `0055`, `0057` and `0059`. Wave 5 (D236 on) follows them.
+  D246 to D249, `CHANGELOG.md`) comes in four pull requests: the first without a migration, the
+  second with `0053`, the third with `0054`, `0055`, `0057` and `0059`, and the fourth (wave 5) with `0065`.
   `config\config.local.php` on the PC stays as it is.
 
 ## Waiting for the owner
@@ -46,7 +46,8 @@ number or a date instead of reading them whole.
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220, D225 to D234 and D236.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220, D225 to D234,
+  D236 and D246 to D249; above all D247 (6), that a merge moves a "Labelled as" link to the kept plant.
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of
@@ -59,11 +60,11 @@ number or a date instead of reading them whole.
 ## Open in the code
 
 The holiday reviews' findings that are not mended are listed in
-`plans/holiday/combined-wave4/report.md` in the project's shared folder. The browser
+`plans/holiday/combined-wave5/report.md` in the project's shared folder. The browser
 tests' own list is `tests/Browser/support/known-problems.js`.
 
-The designs of D209 are accepted. Other names (D227 to D229) and F1 and backcross (D230 to D232) are
-built, and so is the pedigree view (D236, wave 5). The cultivar records are the other part of wave 5.
+The four designs of D209 are built: other names (D227 to D229), F1 and backcross (D230 to D232), the
+pedigree view (D236) and cultivar records (D246 to D249).
 
 Larger work not built: email of any kind and the other launch items
 (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).
