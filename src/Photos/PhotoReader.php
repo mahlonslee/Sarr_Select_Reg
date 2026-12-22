@@ -99,6 +99,12 @@ final class PhotoReader
         return $user !== null && $user->id !== $photo->uploadedBy && !$photo->plantRemoved && $this->canSee($user, $photo);
     }
 
+    /** May this person see the record itself? Only a report may be hidden from them (ReportReader::canSee()). */
+    public function canSeeParent(?User $user, GrowerCopy|Report|Growout $parent): bool
+    {
+        return !$parent instanceof Report || $this->reportReader->canSee($user, $parent);
+    }
+
     /** May this person add photos to the grower copy, report or Growout? */
     public function canAddTo(?User $user, GrowerCopy|Report|Growout $parent): bool
     {
@@ -381,6 +387,12 @@ final class PhotoReader
             PhotoSubject::Growout    => $this->growouts->find($id),
         };
 
-        return $parent ?? throw HttpException::notFound('The record these photos belong to does not exist.');
+        return $parent ?? throw self::parentNotFound();
+    }
+
+    /** The answer for a record that does not exist, or that the member may not know of. */
+    public static function parentNotFound(): HttpException
+    {
+        return HttpException::notFound('The record these photos belong to does not exist.');
     }
 }

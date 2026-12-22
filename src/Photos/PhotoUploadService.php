@@ -164,16 +164,19 @@ final class PhotoUploadService
         return ['saved' => count($stored), 'problems' => $problems];
     }
 
-    /** @throws HttpException 403 */
+    /** @throws HttpException 403, or 404 for a report this member may not read */
     public function guardAddable(?User $user, GrowerCopy|Report|Growout $parent): void
     {
+        if (!$this->reader->canSeeParent($user, $parent)) {
+            // As for a number never used, so that someone has a private note there is not told.
+            throw PhotoReader::parentNotFound();
+        }
         if (!$this->reader->canAddTo($user, $parent)) {
             throw match (true) {
                 $parent instanceof GrowerCopy => HttpException::forbidden('Only the member who holds this plant can add photos to it.')
                     ->withBackLink($parent->path(), 'the collection record'),
                 $parent instanceof Growout    => HttpException::forbidden('Only the person who added this growout, Moderators and Admins can add photos to it.')
                     ->withBackLink($parent->path(), $parent->code()),
-                // No link: the report may be private, and its record is not to be told then.
                 default                       => HttpException::forbidden('Only the person who wrote this can add photos to it.'),
             };
         }
