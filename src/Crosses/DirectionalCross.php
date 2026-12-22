@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Crosses;
 
 use SarrSelectReg\Core\RecordCode;
+use SarrSelectReg\Plants\RecordedGeneration;
 
 /**
  * One Directional Cross, as read from the database: this pod parent crossed
@@ -41,7 +42,9 @@ final class DirectionalCross
         public readonly ?int $podParentPlantId = null,
         public readonly ?int $pollenParentPlantId = null,
         /** True for a self-pollinated cross (D98). */
-        public readonly bool $isSelf = false
+        public readonly bool $isSelf = false,
+        /** F1, a backcross...: that of every plant from this cross (D230); null when not recorded. */
+        public readonly ?RecordedGeneration $generation = null
     ) {
     }
 
@@ -61,7 +64,8 @@ final class DirectionalCross
             $row['updated_at'] !== null ? (string) $row['updated_at'] : null,
             ($row['pod_parent_plant_id'] ?? null) !== null ? (int) $row['pod_parent_plant_id'] : null,
             ($row['pollen_parent_plant_id'] ?? null) !== null ? (int) $row['pollen_parent_plant_id'] : null,
-            (bool) ($row['is_self'] ?? false)
+            (bool) ($row['is_self'] ?? false),
+            RecordedGeneration::fromColumns($row['generation'] ?? null, $row['backcross_to'] ?? null)
         );
     }
 
@@ -110,6 +114,12 @@ final class DirectionalCross
     public function title(): string
     {
         return $this->podParent . ' × ' . $this->pollenLabel();
+    }
+
+    /** The generation as shown, "F1" or "Backcross (BC1) to S. flava"; null when not recorded. */
+    public function generationLine(): ?string
+    {
+        return $this->generation?->line($this->podParent, $this->pollenParent);
     }
 
     /** The web address of this cross's page. */

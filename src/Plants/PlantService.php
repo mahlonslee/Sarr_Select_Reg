@@ -40,6 +40,9 @@ use SarrSelectReg\Users\User;
  *   Nobody can edit a record that has been removed (D27). A Moderator or
  *   Admin editing someone else's plant must give a reason, kept in the
  *   change log (D61).
+ * - Its generation (F1, a backcross..., D230) is optional. A plant from a
+ *   Growout has its cross's, like its parents; one entered directly has its
+ *   own, which stays when a parent's name changes.
  * - Changing the typed name of a parent drops that parent's link to a plant
  *   record, because the link was made for the old name (D32).
  * - Another plant may have the same name; the person saving is told (D20).
@@ -118,7 +121,7 @@ final class PlantService
      * Enter a plant directly, with no Growout. With grows_it set, the person
      * entering it gets a grower copy in the same transaction (D37).
      *
-     * @param array<string, mixed> $input     name and its parts, picked_date[], no_cross, pod_parent, pollen_parent, grows_it, makeup[], traits[]
+     * @param array<string, mixed> $input     name and its parts, picked_date[], no_cross, pod_parent, pollen_parent, generation, backcross_to, grows_it, makeup[], traits[]
      * @param array<string, mixed> $customRaw
      * @throws ValidationException
      */
@@ -362,15 +365,12 @@ final class PlantService
             if (str_ends_with($column, '_key') || $column === 'name_from_parts') {
                 continue;
             }
-            $this->changeLog->record(
-                $actor->id,
-                'edit',
-                self::ENTITY,
-                $plantId,
-                $column,
-                $before[$column] === null ? null : (string) $before[$column],
-                $new === null ? null : (string) $new
-            );
+            $words = static fn (mixed $value): ?string => match (true) {
+                $value === null => null,
+                in_array($column, ['generation', 'backcross_to'], true) => RecordedGeneration::columnInWords($column, $value),
+                default => (string) $value,
+            };
+            $this->changeLog->record($actor->id, 'edit', self::ENTITY, $plantId, $column, $words($before[$column]), $words($new));
         }
     }
 

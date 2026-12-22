@@ -14,6 +14,7 @@ use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Corrections\CorrectionToApply;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\Plants\RecordedGeneration;
 use SarrSelectReg\Users\User;
 
 /**
@@ -37,6 +38,9 @@ use SarrSelectReg\Users\User;
  * - A parent can be linked to its plant record (Plants\ParentLinkService).
  *   Changing that parent's name drops the link, because it was made for the
  *   old name (D28).
+ * - Its generation (F1, a backcross..., D230) is optional and is that of every
+ *   plant from it. It stays when a parent's name changes; making the cross a
+ *   self takes away only which parent a backcross goes back to.
  * - Every change, including custom field values, goes in the change log.
  */
 final class DirectionalCrossService
@@ -61,7 +65,7 @@ final class DirectionalCrossService
     /**
      * Record a new cross, with its custom field values.
      *
-     * @param array<string, mixed> $input     pod_parent, pollen_parent, and is_self (ticked = a self; the pollen parent is then ignored)
+     * @param array<string, mixed> $input     pod_parent, pollen_parent, is_self (ticked = a self; the pollen parent is then ignored), generation and backcross_to
      * @param array<string, mixed> $customRaw the submitted custom[...] values
      * @throws ValidationException     when a value breaks a rule
      * @throws DuplicateCrossException when the cross is already recorded
@@ -95,7 +99,7 @@ final class DirectionalCrossService
     }
 
     /**
-     * Change a cross's parents and custom field values.
+     * Change a cross's parents, generation and custom field values.
      *
      * If the parents change, a reciprocal link the site made itself is
      * removed and the site looks for a reciprocal that matches the new
@@ -106,7 +110,7 @@ final class DirectionalCrossService
      * one made by hand: a self has no reverse (D134). Each is logged.
      * Unticking it asks for a pollen parent again.
      *
-     * @param array<string, mixed> $input     pod_parent, pollen_parent, is_self, and reason where one is needed
+     * @param array<string, mixed> $input     pod_parent, pollen_parent, is_self, generation, backcross_to, and reason where one is needed
      * @param array<string, mixed> $customRaw
      * @param CorrectionToApply|null $correction the suggested correction the form was opened for, accepted when this saves a change (D162)
      * @return bool true when anything changed
@@ -146,6 +150,11 @@ final class DirectionalCrossService
             if ($isSelf !== $cross->isSelf) {
                 $changes['is_self'] = $columns['is_self'];
             }
+            foreach (RecordedGeneration::columnsOf($cross->generation) as $column => $value) {
+                if ($columns[$column] !== $value) {
+                    $changes[$column] = $columns[$column];
+                }
+            }
 
             if ($isSelf) {
                 // First, in its own statement: the database refuses a self that still has a reciprocal.
@@ -153,7 +162,7 @@ final class DirectionalCrossService
             }
             if ($changes !== []) {
                 $this->crosses->update($cross->id, $changes + $this->parentLinkChanges($actor, $cross, $columns), $actor->id);
-                $this->logParentEdits($actor->id, $cross, $columns);
+                $this->logEdits($actor->id, $cross, $columns);
             }
             if (!$isSelf && ($keysChanged || $cross->isSelf) && !$cross->reciprocalByHand) {
                 // A link the site made matched the old parents, so it no longer holds.
@@ -188,7 +197,8 @@ final class DirectionalCrossService
      * For a self the pollen parent typed (if any) is ignored: the pollen
      * columns repeat the pod parent's, as the database asks (migration 0030).
      *
-     * @return array{0: array{pod_parent: string, pod_parent_key: string, pollen_parent: string, pollen_parent_key: string, is_self: int},
+     * @return array{0: array{pod_parent: string, pod_parent_key: string, pollen_parent: string, pollen_parent_key: string, is_self: int,
+     *                  generation: ?string, backcross_to: ?string},
      *               1: array<string, mixed>}
      * @throws ValidationException
      */
@@ -214,6 +224,7 @@ final class DirectionalCrossService
             $columns[$name . '_key'] = ParentName::key($value);
         }
         $columns['is_self'] = (int) $isSelf;
+        $columns += RecordedGeneration::columnsFrom($input, !$isSelf, $errors);
 
         $custom = [];
         try {
@@ -279,12 +290,12 @@ final class DirectionalCrossService
     }
 
     /**
-     * Log what an edit changed about the parents. A self has no pollen parent,
+     * Log what an edit changed about the parents and the generation. A self has no pollen parent,
      * so the log shows none for it (not the pod parent's name the column repeats).
      *
      * @param array<string, mixed> $columns from validated()
      */
-    private function logParentEdits(int $userId, DirectionalCross $cross, array $columns): void
+    private function logEdits(int $userId, DirectionalCross $cross, array $columns): void
     {
         $isSelf = $columns['is_self'] === 1;
         $edits = [
@@ -292,6 +303,12 @@ final class DirectionalCrossService
             'pollen_parent' => [$cross->isSelf ? null : $cross->pollenParent, $isSelf ? null : $columns['pollen_parent']],
             'is_self'       => [$cross->isSelf ? 'yes' : 'no', $isSelf ? 'yes' : 'no'],
         ];
+        foreach (RecordedGeneration::columnsOf($cross->generation) as $column => $value) {
+            $edits[$column] = [
+                RecordedGeneration::columnInWords($column, $value),
+                RecordedGeneration::columnInWords($column, $columns[$column]),
+            ];
+        }
         foreach ($edits as $field => [$old, $new]) {
             if ($old !== $new) {
                 $this->changeLog->record($userId, 'edit', self::ENTITY, $cross->id, $field, $old, $new);

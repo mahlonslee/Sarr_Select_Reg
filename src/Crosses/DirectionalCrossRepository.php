@@ -250,7 +250,7 @@ final class DirectionalCrossRepository
     }
 
     /**
-     * @param array{pod_parent: string, pollen_parent: string, pod_parent_key: string, pollen_parent_key: string, is_self: int} $columns
+     * @param array{pod_parent: string, pollen_parent: string, pod_parent_key: string, pollen_parent_key: string, is_self: int, generation: ?string, backcross_to: ?string} $columns
      */
     public function create(array $columns, int $userId): int
     {
