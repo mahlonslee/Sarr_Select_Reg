@@ -20,16 +20,16 @@ number or a date instead of reading them whole.
   real data.
 - **The PC's copy** was last seen on 2026-12-19 with its `main` still at `f4b6125`. Check with
   `git log -1`, and bring it up to date with `git switch main` and `git pull --ff-only`.
-- **Database:** migrations up to **`0052`** are applied to the real database; the next new one is
-  `0053`. The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
+- **Database:** migrations up to **`0052`** are applied to the real database. **`0053`** (D210) is
+  written and must be run on the PC, after a backup. The next new one is `0054`. The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
 - **GitHub** is back after a suspension from 2026-12-13 to 2026-12-16. The repository is public,
   and the automatic test run is switched off (`README.md`, "The code on GitHub"). Secret
   scanning, push protection and Dependabot alerts are off too (S10 of the security review).
 - **Built and finished:** the phases up to the import, round 1 of the owner's walk-through
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
-- **The holiday work of 2026-12-21 and 22** (D204 to D209, `CHANGELOG.md`) is joined on top of
-  `e75ddc6`: no migration. After it is on the PC, `config\config.local.php` stays as it is.
+- **The holiday work of 2026-12-21 and 22** (D204 to D210, `CHANGELOG.md`) is joined on top of
+  `e75ddc6`, with one migration, `0053`. After it is on the PC, `config\config.local.php` stays as it is.
 
 ## Waiting for the owner
 
@@ -43,7 +43,10 @@ number or a date instead of reading them whole.
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206 and D208.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208 and D210.
+- **Whether a merge should move holders' collection records** to the kept plant. D64 says no, and the
+  merge form now says so; a finished change that moves them is `plans/holiday/fixes/optional-merge-moves.patch`
+  in the project's shared folder.
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of

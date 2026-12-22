@@ -3,6 +3,28 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — What the holiday reviews found, mended (D210)
+
+The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's shared folder.
+**Migration `0053`.**
+
+- **Accounts.** Every try on the Register page counts towards a limit. A display name with
+  invisible characters is refused. After signing in again you come back to the whole address. The
+  password limit is told in characters.
+- **Requests.** The site's own notes no longer store a name (`0053` cleans the old ones). The page
+  that asks for a stage says when another Cultivar has the plant's name.
+- **Collections.** A holding cannot end before a later receipt arrived. The merge form says that
+  holders' collection records do not move to the kept plant.
+- **What may be known.** A private note's addresses answer "not found" to whoever may not read it.
+  A removed plant is not named on the pages that ask about it.
+- **Photos.** More than ten photos sent without JavaScript are refused with a message
+  (`max_file_uploads` is 11). Your other pages open while your photos upload (`Session::release()`).
+- **A full disk** leaves no half-written photo, and Admin > Backups says what went wrong.
+- **Small things.** A dropdown choice of just "0" is kept. "Crosses" is the current menu item on Seed
+  Cross and Growout pages. "Grower copy" reads "Collection record" in the change log and Admin >
+  Custom fields. Texts on the upload, Settings, Admin and change log pages.
+- The documents and comments that no longer matched the code are corrected.
+
 ## 2026-12-22 — The holiday work combined
 
 The changes of 2026-12-21 and 22 below were made apart and joined here. With them:
@@ -108,6 +130,20 @@ The list of small things noted and not done, and what `ACCESSIBILITY.md` had ope
 
 New tests: `NaturalOrderTest`, `FormErrorTest`, `TestRunnerTest`, and cases in
 `ErrorPageBackLinkTest`, `SettingsPageTest`, `UserListOrderTest` and `PaginationTest`. No migration.
+
+## 2026-12-16 — Password findings S1 and S2 (D203) and six small fixes
+
+- **Changing a password signs out the member's other browsers** (S1, D203); the browser making the
+  change stays signed in.
+- **A new password longer than 72 bytes is refused** (S2), because bcrypt ignores the rest.
+- **Photo upload.** Choosing photos again quickly keeps each photo with its own date. One unusable
+  photo no longer drops the others.
+- **Search suggestions** still on their way do not open after typing on, Escape or leaving the box.
+- **Wording.** The Home page with nothing to feature; the wait for approval, with a link to how to
+  reach an Admin.
+- **Tests.** `BackupRestoreTest` compares real paths. Two test pages for the photo and search scripts.
+
+No migration.
 
 ## 2026-12-14 — Security choices before launch (D202)
 

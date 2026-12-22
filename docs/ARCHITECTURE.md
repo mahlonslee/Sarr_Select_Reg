@@ -421,7 +421,9 @@ to the trait of its area, rather than creating services inside controllers.
 - **The menu** (D185): `config/navigation.php` lists the items; an item with
   `'menu' => 'account'` is under the member's name (`templates/layout/account-menu.php`, a
   `<details>`; Escape closes it and returns focus to the name), the rest in the main menu
-  (`Pages\Navigation`).
+  (`Pages\Navigation`). `'also'` names other addresses whose pages mark the item as current.
+- **Work that takes seconds** calls `Session::release()` first, as the photo upload does, or the
+  member's other pages wait for it.
 - **Theme** (D185): `theme.js` applies the visitor's saved choice, else the device's
   `prefers-color-scheme`, before the page paints; the layout's `data-theme="dark"` is the
   fallback without JavaScript.
@@ -467,6 +469,7 @@ to the trait of its area, rather than creating services inside controllers.
   designation closes requests only: `correctionsOfPlant()` when a plant is removed or merged
   (`Plants\PlantRemovalService`) and `correctionsBy()` when a member is blocked
   (`Users\UserAdminService`), both through `Corrections\CorrectionCloser` (D162 (8)).
+  Its notes never hold a member's name: the page adds it (`StageRequest::decisionNoteShown()`, D210).
 - **Suggested corrections** (D161 point 14, D162; `docs/SUGGEST_CORRECTION_PLAN.md`) are in
   `src/Corrections/` and copy the shape of the stage requests. `CorrectionTarget` names the four
   kinds of record (Plant and the three cross levels); `CorrectionFields` is the one place that
@@ -706,7 +709,8 @@ one may be deleted for real. Records themselves are never deleted (section 4).
 - **Who may read a row is decided in a reader class, not the template.** A list that holds
   private rows is passed through the reader first (`Reports\ReportReader::visibleTo()`),
   which drops what the viewer may not read and says what they may do with the rest. The
-  template only draws what it is given.
+  template only draws what it is given. The address of one row the viewer may not read answers
+  404, as for a number never used, not 403 (D210).
 - **Photos and reports each have a service and a reader**, as stage requests do.
   `Photos\PhotoService` (with `PhotoUploadService` and `PhotoVoteService`) and
   `Reports\ReportService` hold the actions that change something (the report's form checks are in
