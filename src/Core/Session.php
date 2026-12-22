@@ -123,6 +123,19 @@ final class Session
         $this->set(self::LAST_ACTIVE_KEY, $now);
     }
 
+    /**
+     * Save the session and let go of its file before long work. PHP lets one
+     * page at a time use a session, so without this the member's other pages
+     * wait until the work is done. The next get() or set() opens it again and
+     * reads it afresh. Does nothing for an in-memory session.
+     */
+    public function release(): void
+    {
+        if ($this->memory === null && session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     public function get(string $key, mixed $default = null): mixed
     {
         if ($this->memory !== null) {

@@ -85,6 +85,8 @@ final class PhotoUploadController extends Controller
 
         // Shrinking ten large photos takes longer than PHP's usual limit for one page.
         set_time_limit(180);
+        // The member's other pages need not wait for it.
+        $this->app->session()->release();
         try {
             $result = $this->app->photoUploadService()->upload($user, $subject, $parent->id, $request->uploads('photos'), $input);
         } catch (ValidationException $error) {
