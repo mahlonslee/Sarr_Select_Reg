@@ -31,6 +31,12 @@ minutes). Per-visitor limits count an IPv6 visitor by the first 64 bits of the a
 a copy does not start until its secret is filled in. Tests: `AccountServiceTest`,
 `CurrentPasswordLimitTest`, `ClientConnectionTest`, `VisitorLimitTest`, `DevelopmentToolsTest`.
 No migration.
+## 2026-12-22 — Scripts for off-site backups (written, not installed)
+
+`tools/offsite/`: a nightly backup for the web host and a weekly, checked copy to another disk
+of the PC, from the host or from the PC's own site. Set-up: `OFFSITE_BACKUPS.md`. Tests:
+`tests/offsite/`. No migration.
+
 ## 2026-12-22 — A backup without its photos no longer passes
 
 A backup made while the photo folder was missing or incomplete was marked "Verified", and the

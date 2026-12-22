@@ -777,6 +777,19 @@ neither holds a rule of its own.
   anyway leaves a folder ending `.partial`; `BackupService::unfinished()` lists those for the
   page, and nothing removes them automatically.
 
+### Copies off the host: `tools/offsite/`
+
+Two scripts around the backups above; set-up and use are in `OFFSITE_BACKUPS.md`.
+
+- `nightly-backup.sh` (cron, on the host) runs `tools/backup.php make`, prints only when
+  something is wrong, and adds to `storage/logs/backup.log`. It holds no rule about backups.
+- `copy-backups.ps1` (Task Scheduler, on the PC) fetches backups over SFTP or from this PC's
+  own site. It reads `verify.json` (`ok`) and `manifest.json` (`files`, `tables`), so **a change
+  to either file's layout must be made there too**. A copy gets its dated name only after every
+  fingerprint matched. It must keep working in Windows PowerShell 5.1, in ASCII only.
+- Tests: `tests/offsite/copy-backups.tests.ps1` (Windows or Linux) and `offsite.tests.sh` (Linux).
+  `tests/run.php` does not run them, because a PC without a Linux shell cannot.
+
 ### Checking the data: `src/Integrity/` and `tools/check-integrity.php` (D161 point 13)
 
 `tools\check-integrity.php` prints a report of problems in the data and changes nothing.

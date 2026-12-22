@@ -145,8 +145,8 @@ The records and the photos are backed up by their own tool, into `storage/backup
 - **"Not finished" on that page** names a folder ending `.partial`: a backup that was cut
   off part-way. It is not a backup. Once no backup is running, delete that folder by hand.
 - **These backups are on the same disk as the site.** They protect against a mistake or a
-  damaged file, not against losing the PC or the host. Copy the folders somewhere else
-  from time to time (an off-site copy is planned for Phase 11).
+  damaged file, not against losing the PC or the host. `OFFSITE_BACKUPS.md` sets up a
+  nightly backup on a host and a weekly, checked copy on another disk; neither is installed yet.
 - **Restoring** is done by hand, never from the browser: follow `RESTORE_RUNBOOK.md` step
   by step. It says how to choose and verify a backup, what to copy where, what to check
   afterwards and what a restore does not bring back. It was rehearsed on 2026-12-08.
