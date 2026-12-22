@@ -192,6 +192,9 @@ final class StageRequestController extends Controller
             'plant'        => $plant,
             // While it is open the reviewer also needs today's numbers; the ones kept with it are from the day it was asked (D107).
             'evidenceNow'  => $stageRequest->isOpen() && !$plant->isRemoved() ? $this->app->evidenceService()->summary($plant) : null,
+            // Other plants with one of its names, while the name still matters to the decision (D227).
+            'sameNamed'    => $stageRequest->isOpen() && !$plant->isRemoved() ? $this->app->plantService()->sameNamed($plant) : [],
+            'nameClashes'  => $stageRequest->isOpen() && !$plant->isRemoved() ? $this->app->plantOtherNameService()->clashesOf($plant) : [],
             // The plant's other requests, so an earlier decision can be read beside this one (D108).
             'others'       => array_values(array_filter(
                 $reader->forPlant($plant),

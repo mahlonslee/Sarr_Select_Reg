@@ -74,6 +74,7 @@ final class PlantController extends Controller
             'makeups'     => $found['makeups'],
             'makeupColumn' => $found['makeupColumn'],
             'traits'      => $found['traits'],
+            'foundBy'     => $found['foundBy'],
             'pagination'  => $found['pagination'],
             'filter'      => $filter,
             'speciesList' => $search->speciesChoices(),
@@ -139,6 +140,9 @@ final class PlantController extends Controller
         return $this->render('plants/show', [
             'plant'        => $plant,
             'sameNamed'    => $plantService->sameNamed($plant),
+            // "Also known as" under its name, and the other plants that go by one of its names (D227).
+            'otherNames'   => $this->app->plantOtherNameService()->of($plant->id),
+            'nameClashes'  => $this->app->plantOtherNameService()->clashesOf($plant),
             // Where this plant is recorded as a parent: the crosses, and its offspring (their own link or their cross's, D136).
             'childCrosses' => $crosses->withParentPlant($plant->id, $moreCrosses->limit()),
             'childPlants'  => $plants->offspringOf($plant->id, $morePlants->limit()),

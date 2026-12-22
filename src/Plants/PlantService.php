@@ -46,6 +46,8 @@ use SarrSelectReg\Users\User;
  *   From Cultivar upward that ends: such a plant cannot be renamed to a name
  *   another plant at Cultivar or above has, or lose its name or the clone
  *   name it holds (CultivarNameRule, D117, D166).
+ * - Its other names (D227) are changed on the edit form, by the rules of
+ *   PlantOtherNameService; a new plant has none.
  * - Every new plant starts as an Individual Plant Record.
  * - Picking a plant out of a Growout gives the person a grower copy of it, in
  *   the same transaction. Someone entering a plant directly gets one when
@@ -71,6 +73,7 @@ final class PlantService
         private readonly FieldValueService $fieldValues,
         private readonly PlantMakeupService $makeups,
         private readonly PlantTraitService $traits,
+        private readonly PlantOtherNameService $otherNames,
         private readonly CultivarNameRule $nameRule,
         private readonly ChangeLog $changeLog
     ) {
@@ -141,7 +144,8 @@ final class PlantService
      * Change a plant. Whether it came from a Growout never changes, so a
      * plant from a Growout keeps taking its parents from the cross.
      *
-     * @param array<string, mixed> $input same shape as pickOut() or createDirect(), plus reason
+     * @param array<string, mixed> $input same shape as pickOut() or createDirect(), plus reason, and
+     *                                    other_names[] and keep_old_name (PlantOtherNameService::read())
      * @param array<string, mixed> $customRaw
      * @param CorrectionToApply|null $correction the suggested correction the form was opened for, accepted when this saves a change (D162)
      * @return bool true when anything changed
@@ -159,8 +163,8 @@ final class PlantService
             $currentCustom = $this->fieldValues->load(RecordType::Plant, $plant->id);
             $reasonErrors = [];
             $reason = ModeratorReason::read($actor, $plant->createdBy, $input['reason'] ?? '', $reasonErrors);
-            [$columns, $custom, $makeup, $traits] = ModeratorReason::check($reasonErrors, function () use ($plant, $growout, $input, $customRaw, $currentCustom): array {
-                $checked = $this->validated($growout, $plant->isFromGrowout(), $plant->stage, $input, $customRaw, $currentCustom, $this->makeups->of($plant->id), $this->traits->of($plant->id));
+            [$columns, $custom, $makeup, $traits, $otherNames] = ModeratorReason::check($reasonErrors, function () use ($plant, $growout, $input, $customRaw, $currentCustom): array {
+                $checked = $this->validated($growout, $plant->isFromGrowout(), $plant->stage, $input, $customRaw, $currentCustom, $this->makeups->of($plant->id), $this->traits->of($plant->id), $plant);
                 $this->guardRename($plant, $checked[0]);
 
                 return $checked;
@@ -180,12 +184,13 @@ final class PlantService
             $customChanged = $this->fieldValues->save(RecordType::Plant, $plant->id, $custom, $actor->id);
             $makeupChanged = $this->makeups->save($actor, $plant->id, $makeup);
             $traitsChanged = $this->traits->save($actor, $plant->id, $traits);
-            if (($makeupChanged || $traitsChanged) && $changes === []) {
-                // The makeup and the traits are part of the record, so the page's "last changed" follows them.
+            $otherNamesChanged = $this->otherNames->save($actor, $plant->id, $otherNames);
+            if (($makeupChanged || $traitsChanged || $otherNamesChanged) && $changes === []) {
+                // The makeup, the traits and the other names are part of the record, so the page's "last changed" follows them.
                 $this->plants->update($plant->id, [], $actor->id);
             }
 
-            $changed = $changes !== [] || $customChanged || $makeupChanged || $traitsChanged;
+            $changed = $changes !== [] || $customChanged || $makeupChanged || $traitsChanged || $otherNamesChanged;
             if ($changed) {
                 ModeratorReason::log($this->changeLog, $actor, self::ENTITY, $plant->id, $reason);
                 $correction?->markApplied($actor, CorrectionTarget::Plant, $plant->id);
@@ -293,10 +298,10 @@ final class PlantService
      * @param array<string, mixed> $currentCustom
      * @param PlantMakeup          $currentMakeup the makeup on record (empty for a new plant)
      * @param PlantTraits          $currentTraits the traits on record (PlantTraitService::none() for a new plant)
-     * @return array{0: array<string, mixed>, 1: array<string, mixed>, 2: PlantMakeup, 3: PlantTraits} [table columns, custom values, makeup, traits]
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>, 2: PlantMakeup, 3: PlantTraits, 4: list<PlantOtherName>} [table columns, custom values, makeup, traits, other names]
      * @throws ValidationException
      */
-    private function validated(?Growout $growout, bool $fromGrowout, Stage $stage, array $input, array $customRaw, array $currentCustom, PlantMakeup $currentMakeup, PlantTraits $currentTraits): array
+    private function validated(?Growout $growout, bool $fromGrowout, Stage $stage, array $input, array $customRaw, array $currentCustom, PlantMakeup $currentMakeup, PlantTraits $currentTraits, ?Plant $edited = null): array
     {
         $errors = [];
         $columns = PlantInput::columns($growout, $fromGrowout, $stage, $input, $errors);
@@ -322,11 +327,18 @@ final class PlantService
             $errors += $error->errors();
         }
 
+        $otherNames = [];
+        try {
+            $otherNames = $edited === null ? [] : $this->otherNames->read($input, $edited, $columns['name_key']);
+        } catch (ValidationException $error) {
+            $errors += $error->errors();
+        }
+
         if ($errors !== []) {
             throw new ValidationException($errors);
         }
 
-        return [$columns, $custom, $makeup, $traits];
+        return [$columns, $custom, $makeup, $traits, $otherNames];
     }
 
     /** The makeup of a plant that does not exist yet. */

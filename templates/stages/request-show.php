@@ -7,6 +7,8 @@
  * @var \SarrSelectReg\Stages\StageRequest       $stageRequest
  * @var \SarrSelectReg\Plants\Plant              $plant
  * @var array<string, mixed>|null                $evidenceNow  today's evidence summary while the request is open, else null
+ * @var list<\SarrSelectReg\Plants\Plant>         $sameNamed    while it is open, other plants with the plant's name
+ * @var list<\SarrSelectReg\Plants\PlantNameClash> $nameClashes while it is open, plants that share a name with it through an other name (D227)
  * @var list<\SarrSelectReg\Stages\StageRequest> $others       the plant's other requests, newest first
  * @var bool                                     $canWithdraw  true for the member who asked, while it is open
  * @var bool                                     $canDecide    true for a Moderator or Admin who may decide it (D83), while it is open
@@ -184,6 +186,20 @@ $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow,
             <?php if ($unchanged): ?>Unchanged since it was asked on <?= $this->e($this->localDate($stageRequest->createdAt)) ?>.<?php endif; ?>
         </p>
         <?= $this->partial('partials/evidence-summary', ['evidence' => $evidenceNow]) ?>
+    </section>
+<?php endif; ?>
+
+<?php if ($sameNamed !== [] || $nameClashes !== []): ?>
+    <section class="card">
+        <h2>Other plants with this name</h2>
+        <p class="muted">
+            From Cultivar upward no two plants may have the same name. An other name is not held to that, so look
+            whether these are the same plant, or whether the name would confuse growers.
+        </p>
+        <?php foreach ($sameNamed as $other): ?>
+            <p><a href="<?= $this->e($this->url($other->path())) ?>"><?= $this->e($other->code()) ?></a> has the same name; it is at the stage <?= $this->e($other->stage->label()) ?>.</p>
+        <?php endforeach; ?>
+        <?= $this->partial('plants/name-clashes', ['clashes' => $nameClashes]) ?>
     </section>
 <?php endif; ?>
 

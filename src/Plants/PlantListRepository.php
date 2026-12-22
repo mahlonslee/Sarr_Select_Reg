@@ -143,7 +143,7 @@ final class PlantListRepository
      * The WHERE part shared by page() and count(), so the count always matches
      * the list. Every part of the filter that is in use applies:
      *
-     *   search text  the plant's name, ICPS name, breeder code or "pod × pollen"
+     *   search text  the plant's name, an other name (D227), ICPS name, breeder code or "pod × pollen"
      *                parents contain it (compared as ParentName::key(), so case,
      *                spaces and "x"/"×" do not matter). The parents searched are
      *                the plant's own, or its cross's. A text with × in the middle
@@ -182,13 +182,15 @@ final class PlantListRepository
             $contains = static fn (string $text): string => '%' . addcslashes($text, '\\%_') . '%';
             $matches = [
                 "p.name_key LIKE ? ESCAPE '\\'",
+                // A name it is also known by (D227).
+                "p.id IN (SELECT plant_id FROM plant_other_names WHERE name_key LIKE ? ESCAPE '\\')",
                 // The name it is registered under with the ICPS, which may differ from its name here (D112).
                 "p.icps_name_key LIKE ? ESCAPE '\\'",
                 // The breeder's code, which is not part of the name (D159).
                 "p.breeder_code_key LIKE ? ESCAPE '\\'",
                 "($pod || ' × ' || $pollen) LIKE ? ESCAPE '\\'",
             ];
-            array_push($params, ...array_fill(0, 4, $contains($keyContains)));
+            array_push($params, ...array_fill(0, 5, $contains($keyContains)));
             if ($podAndPollen !== null) {
                 $matches[] = "($pod LIKE ? ESCAPE '\\' AND $pollen LIKE ? ESCAPE '\\')";
                 array_push($params, $contains($podAndPollen[0]), $contains($podAndPollen[1]));

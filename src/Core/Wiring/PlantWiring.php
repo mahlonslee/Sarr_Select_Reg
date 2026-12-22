@@ -16,6 +16,8 @@ use SarrSelectReg\Plants\PlantFamily;
 use SarrSelectReg\Plants\PlantListRepository;
 use SarrSelectReg\Plants\PlantMakeupRepository;
 use SarrSelectReg\Plants\PlantMakeupService;
+use SarrSelectReg\Plants\PlantOtherNameRepository;
+use SarrSelectReg\Plants\PlantOtherNameService;
 use SarrSelectReg\Plants\PlantRemovalService;
 use SarrSelectReg\Plants\PlantRepository;
 use SarrSelectReg\Plants\PlantSearch;
@@ -29,7 +31,7 @@ use SarrSelectReg\Plants\VarietyMatchService;
 
 /**
  * The wiring of Individual Plant Records: the plant's repository and
- * services (makeup, traits, stage, parent links, removal, ICPS designation, varieties from names),
+ * services (makeup, traits, other names, stage, parent links, removal, ICPS designation, varieties from names),
  * plant search, the plant's family, and what the Home page shows.
  *
  * Part of Core\App, which uses this trait; it is not used anywhere else.
@@ -93,9 +95,16 @@ trait PlantWiring
             $this->fieldValueService(),
             $this->plantMakeupService(),
             $this->plantTraitService(),
+            $this->plantOtherNameService(),
             new CultivarNameRule($this->plantRepository()),
             $this->changeLog()
         );
+    }
+
+    /** The other names of plants, "Also known as" (D227). */
+    public function plantOtherNameService(): PlantOtherNameService
+    {
+        return new PlantOtherNameService(new PlantOtherNameRepository($this->db()), $this->plantRepository(), $this->changeLog());
     }
 
     public function plantMakeupService(): PlantMakeupService
@@ -169,6 +178,6 @@ trait PlantWiring
 
     public function plantSearch(): PlantSearch
     {
-        return new PlantSearch($this->plantListRepository(), $this->plantMakeupService(), $this->plantTraitService());
+        return new PlantSearch($this->plantListRepository(), $this->plantMakeupService(), $this->plantTraitService(), $this->plantOtherNameService());
     }
 }

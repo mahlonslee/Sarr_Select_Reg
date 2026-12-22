@@ -2,7 +2,8 @@
 /**
  * The Identity card of a plant's page: the parts of its name that are filled
  * (Species or hybrid, Variety, Clone name, Breeder code; D159), the custom
- * fields of the section "Identity", and the other records with the same name.
+ * fields of the section "Identity", the other records with the same name, and
+ * those that share a name with it through an other name (D227).
  *
  * The "Name" row is shown for a name that was typed, and for a plant with no
  * name ("Not named"). A name put together from the parts is not repeated
@@ -13,6 +14,7 @@
  * @var \SarrSelectReg\Core\View              $this
  * @var \SarrSelectReg\Plants\Plant           $plant
  * @var list<\SarrSelectReg\Plants\Plant>     $sameNamed other plants with the same name
+ * @var list<\SarrSelectReg\Plants\PlantNameClash> $nameClashes
  * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $rows custom fields of the section "Identity" (Plants\PlantCards)
  */
 ?>
@@ -34,6 +36,10 @@
                 <?php foreach ($sameNamed as $index => $other): ?><?= $index > 0 ? ', ' : '' ?><a href="<?= $this->e($this->url($other->path())) ?>"><?= $this->e($other->code()) ?></a><?php endforeach; ?>
                 <span class="muted">(names need not be unique)</span>
             </dd>
+        <?php endif; ?>
+        <?php if ($nameClashes !== []): ?>
+            <dt>Shares a name with</dt>
+            <dd><?= $this->partial('plants/name-clashes', ['clashes' => $nameClashes]) ?></dd>
         <?php endif; ?>
     </dl>
 </section>

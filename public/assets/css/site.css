@@ -1735,6 +1735,12 @@ select.input--short {
     margin: 0;
 }
 
+/* Under a plant's name: "Also known as: ..." (D227). */
+.also-known-as {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
 /* Under a plant's name: "Pure Species › Purpurea › var. Venosa". */
 .classification-line {
     display: flex;
@@ -1844,6 +1850,25 @@ select.input--short {
 
 .makeup-row__percent input[type="text"] {
     width: 6em;
+}
+
+/* The rows of the plant form's Other names group (D227): the name, its kind
+   and a note side by side, one under another on a phone (section 6). */
+.other-name-rows {
+    display: grid;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.other-name-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 6px 12px;
+}
+
+.other-name-row select {
+    width: 100%;
 }
 
 /* The running total under the rows (makeup-total.js): marked when the shares
@@ -2257,6 +2282,10 @@ select.input--short {
         grid-template-areas:
             "species share"
             "variety variety";
+    }
+
+    .other-name-row {
+        grid-template-columns: minmax(0, 1fr);
     }
 
     /* Two classes, to beat ".home-plants li" (display: flex). */

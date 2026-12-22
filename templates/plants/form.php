@@ -13,7 +13,7 @@
  * @var \SarrSelectReg\Crosses\Growout|null                  $growout
  * @var \SarrSelectReg\Crosses\SeedCross|null                $seedCross         set with $growout
  * @var \SarrSelectReg\Crosses\DirectionalCross|null         $directionalCross  set with $growout
- * @var array<string, mixed>                                 $old      built-in values in form shape, with makeup[class], makeup[rows][…] and traits[…]
+ * @var array<string, mixed>                                 $old      built-in values in form shape, with makeup[class], makeup[rows][…], traits[…], and on an edit other_names[…] and keep_old_name
  * @var array{species_or_hybrid: list<string>, variety: list<string>} $namePartsInUse what other plants have, suggested in the Identity group
  * @var list<\SarrSelectReg\Fields\FieldDefinition>          $fields
  * @var array<int, list<\SarrSelectReg\Fields\OptionItem>>   $options
@@ -32,6 +32,7 @@
  */
 
 use SarrSelectReg\Crosses\ParentName;
+use SarrSelectReg\Plants\PlantName;
 
 $parentOf ??= null;
 if ($plant !== null) {
@@ -100,6 +101,13 @@ if ($plant !== null) {
         <?php endif; ?>
 
         <?= $this->partial('plants/form-identity', ['old' => $old, 'inUse' => $namePartsInUse, 'errors' => $errors]) ?>
+
+        <?php if ($plant !== null): ?>
+            <?= $this->partial('plants/form-other-names', [
+                'plantName' => PlantName::plain($plant->name), 'rows' => (array) ($old['other_names'] ?? []),
+                'keepOld' => !empty($old['keep_old_name']), 'errors' => $errors,
+            ]) ?>
+        <?php endif; ?>
 
         <?php if ($growout === null): ?>
             <fieldset class="form-field form-field__group<?= $parentError ? ' has-error' : '' ?>">

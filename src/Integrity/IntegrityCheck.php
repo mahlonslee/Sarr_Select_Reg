@@ -13,6 +13,7 @@ use SarrSelectReg\Photos\PhotoSubject;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantMakeup;
+use SarrSelectReg\Plants\PlantName;
 use SarrSelectReg\Plants\Species;
 use SarrSelectReg\Plants\Stage;
 
@@ -93,6 +94,7 @@ final class IntegrityCheck
             new IntegrityFinding('Links between records (every REFERENCES column)', $this->snapshot->brokenLinks()),
             $this->stageValues(),
             $this->plantNames(),
+            $this->otherNames(),
             $this->photoSubjects(),
             $this->photoClones(),
             $this->mainPhotos(),
@@ -130,6 +132,27 @@ final class IntegrityCheck
     private function plantNames(): IntegrityFinding
     {
         return PlantNameCheck::finding($this->rows('SELECT ' . PlantNameCheck::COLUMNS . ' FROM plants ORDER BY id'));
+    }
+
+    /** Other names of plants that hold quotation marks, or whose name_key is not the one of their name (D227). */
+    private function otherNames(): IntegrityFinding
+    {
+        $title = 'Other names of plants';
+        if (!$this->tableExists('plant_other_names')) {
+            return new IntegrityFinding($title, ['migration 0054 is not applied yet: run tools\\migrate.php first']);
+        }
+        $problems = [];
+        foreach ($this->rows('SELECT plant_id, name, name_key FROM plant_other_names ORDER BY plant_id, id') as $row) {
+            $where = RecordCode::format(Plant::CODE_PREFIX, (int) $row['plant_id']) . ": other name '{$row['name']}'";
+            if (PlantName::plain($row['name']) !== $row['name']) {
+                $problems[] = "$where has quotation marks or loose spaces";
+            }
+            if (PlantName::key($row['name']) !== $row['name_key']) {
+                $problems[] = "$where: its name_key is '{$row['name_key']}', not '" . PlantName::key($row['name']) . "'";
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
     }
 
     // ---- Links that are not REFERENCES ---------------------------------------

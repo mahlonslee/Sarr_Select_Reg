@@ -18,6 +18,8 @@
  * @var \SarrSelectReg\Plants\StageChange|null $placedDirectly the change that put it at its present stage without a request, for Cultivar and above (D113)
  * @var list<\SarrSelectReg\Plants\Stage> $stageTargets the stages this viewer may move the plant to by hand, lowest first (Stages\StageRules)
  * @var list<\SarrSelectReg\Plants\Plant> $sameNamed    other plants with the same name
+ * @var list<\SarrSelectReg\Plants\PlantOtherName> $otherNames its other names (D227)
+ * @var list<\SarrSelectReg\Plants\PlantNameClash> $nameClashes other plants that go by one of its names, where one of the two has it as an other name
  * @var list<\SarrSelectReg\Crosses\DirectionalCross> $childCrosses the first crosses with this plant linked as a parent
  * @var list<\SarrSelectReg\Plants\Plant> $childPlants  the first of its offspring: plants with this plant linked as a parent, on their own record or through their cross (D136)
  * @var \SarrSelectReg\Core\ShowMore   $moreCrosses  how many of those crosses are shown, and $morePlants of those plants
@@ -67,10 +69,12 @@ $crumbs = $plant->isFromGrowout()
 
 <?= $this->partial('plants/show/header', [
     'plant' => $plant, 'mainPhoto' => $mainPhoto, 'classification' => ClassificationLine::of($makeup),
-    'traitPills' => $traits->pills(), 'canEdit' => $canEdit,
+    'traitPills' => $traits->pills(), 'canEdit' => $canEdit, 'otherNames' => $otherNames,
 ]) ?>
 
-<?= $this->partial('plants/show/identity', ['plant' => $plant, 'sameNamed' => $sameNamed, 'rows' => $cardRows[PlantCards::IDENTITY]]) ?>
+<?= $this->partial('plants/show/identity', [
+    'plant' => $plant, 'sameNamed' => $sameNamed, 'nameClashes' => $nameClashes, 'rows' => $cardRows[PlantCards::IDENTITY],
+]) ?>
 
 <?php // Makeup and Traits stand side by side on a wide screen; one alone takes the full width (.card-pair). ?>
 <div class="card-pair">

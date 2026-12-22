@@ -122,6 +122,18 @@ final class IntegrityCheckTest extends ControllerTestCase
         $this->assertSame(1, count($found['The species of each trait']));
     }
 
+    public function testAnOtherNameWithMarksOrTheWrongKeyIsFound(): void
+    {
+        $this->db->run("INSERT INTO plant_other_names (plant_id, name, name_key, kind, created_by, created_at)
+            VALUES (1, 'Evedine', 'evedine', 'spelling', 1, '2026-01-01'), (1, '\"Hot Lips\"', 'hot lips', 'label', 1, '2026-01-01'),
+                   (2, 'Big One', 'bigone', 'earlier', 1, '2026-01-01')");
+
+        $problems = $this->check()['Other names of plants'];
+        $this->assertSame(2, count($problems));
+        $this->assertTrue(str_contains($problems[0], 'has quotation marks'));
+        $this->assertTrue(str_contains($problems[1], "'bigone', not 'big one'"));
+    }
+
     public function testAClassThatContradictsTheSharesAndSharesOverAHundredAreFound(): void
     {
         $id = fn (string $key): int => (int) $this->db->fetchValue(

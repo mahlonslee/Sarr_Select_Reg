@@ -44,6 +44,7 @@
  * @var array<int, \SarrSelectReg\Plants\PlantMakeup>    $makeups      plant id => its makeup, for this page's plants
  * @var bool                                             $makeupColumn true when a plant of this page has shares to show (PlantSearch::plantsListed())
  * @var array<int, \SarrSelectReg\Plants\PlantTraits>    $traits       plant id => its traits, for this page's plants
+ * @var array<int, list<string>>                         $foundBy      plant id => the other names it was found by, when its own name does not match (D227)
  * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var \SarrSelectReg\Plants\PlantListFilter            $filter       what the list is narrowed by
  * @var list<\SarrSelectReg\Plants\Species>              $speciesList  the species filter's choices
@@ -54,6 +55,7 @@
  * @var bool                                             $canAdd       true when someone is signed in
  */
 use SarrSelectReg\Core\Text;
+use SarrSelectReg\Crosses\RecordMatch;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Plants\TraitMatch;
@@ -260,11 +262,14 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
                         // screen. In a phone's block the dash would be a line of its own saying
                         // nothing: .plant-list__empty (the whole cell) and .plant-list__none (the
                         // dash before the pills) are hidden there (site.css, phone block).
-                        $nameEmpty = $plant->name === null && $makeup?->class === null && $pills === [];
+                        $nameEmpty = $plant->name === null && $makeup?->class === null && $pills === [] && !isset($foundBy[$plant->id]);
                         $short = $makeup?->shortLine() ?? '';
                         ?>
                         <td class="plant-list__name<?= $nameEmpty ? ' plant-list__empty' : '' ?>">
                             <?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted plant-list__none">—</span>' ?>
+                            <?php if (isset($foundBy[$plant->id])): ?>
+                                <span class="muted small"><?= $this->e(RecordMatch::foundByWords($foundBy[$plant->id])) ?></span>
+                            <?php endif; ?>
                             <?php if ($makeup?->class !== null || $pills !== []): ?>
                                 <?php // The same pills as the header of the plant's page. ?>
                                 <span class="plant-list__pills">

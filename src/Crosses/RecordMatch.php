@@ -25,10 +25,30 @@ final class RecordMatch
     ) {
     }
 
-    /** A plant: its name, or its parents when it has no name. */
-    public static function ofPlant(Plant $plant): self
+    /**
+     * A plant: its name, or its parents when it has no name.
+     *
+     * @param list<string> $foundBy the other names it was found by, when its own name did not match (D227)
+     */
+    public static function ofPlant(Plant $plant, array $foundBy = []): self
     {
-        return new self($plant->code(), 'Plant', $plant->name ?? $plant->parentsTitle() ?? 'No name yet', $plant->path());
+        $label = $plant->name ?? $plant->parentsTitle() ?? 'No name yet';
+        if ($foundBy !== []) {
+            $label .= ' ' . self::foundByWords($foundBy);
+        }
+
+        return new self($plant->code(), 'Plant', $label, $plant->path());
+    }
+
+    /**
+     * Why a search lists a plant whose name does not hold the text:
+     * '(found by its other name "Evedine")'. The Plants list says it in the same words.
+     *
+     * @param list<string> $names
+     */
+    public static function foundByWords(array $names): string
+    {
+        return '(found by its other ' . (count($names) === 1 ? 'name' : 'names') . " \u{201C}" . implode("\u{201D}, \u{201C}", $names) . "\u{201D})";
     }
 
     public static function ofDirectionalCross(DirectionalCross $cross): self
