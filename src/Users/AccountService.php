@@ -33,6 +33,7 @@ final class AccountService
     private const SIGN_IN_WINDOW_SECONDS = 900;      // 15 minutes
     private const TOO_MANY_FAILURES = 'Too many unsuccessful attempts. Please wait 15 minutes and try again.';
     private const REGISTRATIONS_PER_VISITOR = 5;
+    private const REGISTRATION_TRIES_PER_VISITOR = 20;
     private const REGISTRATION_WINDOW_SECONDS = 86400; // 1 day
 
     /**
@@ -71,6 +72,10 @@ final class AccountService
      * Admin approves it (UserAdminService::approve()). The caller must look at
      * the returned account's approval before signing it in.
      *
+     * The form says when an email address already has an account (D202 (5)), so
+     * every try is counted, whatever is wrong with it. Otherwise it could be
+     * asked about one address after another (D210).
+     *
      * @param string $visitorKey identifies the visitor for rate limits (Request::visitorKey())
      */
     public function register(
@@ -83,6 +88,10 @@ final class AccountService
         if ($this->rateLimiter->tooMany('register', $visitorKey, self::REGISTRATIONS_PER_VISITOR, self::REGISTRATION_WINDOW_SECONDS)) {
             throw new ValidationException(['form' => 'Too many new accounts from this connection today. Please try again tomorrow.']);
         }
+        if ($this->rateLimiter->tooMany('register_try', $visitorKey, self::REGISTRATION_TRIES_PER_VISITOR, self::REGISTRATION_WINDOW_SECONDS)) {
+            throw new ValidationException(['form' => 'Too many tries from this connection today. Please try again tomorrow.']);
+        }
+        $this->rateLimiter->hit('register_try', $visitorKey);
 
         $approval = $this->newAccountsWait ? Approval::Waiting : Approval::Approved;
         $id = $this->insertAccount($displayName, $email, $password, $passwordConfirm, Role::Grower, $approval);
