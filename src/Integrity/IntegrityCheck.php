@@ -11,6 +11,7 @@ use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Photos\PhotoSubject;
 use SarrSelectReg\Plants\ClassificationName;
+use SarrSelectReg\Plants\Generation;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantMakeup;
@@ -94,6 +95,7 @@ final class IntegrityCheck
             new IntegrityFinding('The database file (SQLite integrity check)', $this->snapshot->integrityProblems()),
             new IntegrityFinding('Links between records (every REFERENCES column)', $this->snapshot->brokenLinks()),
             $this->stageValues(),
+            $this->generationValues(),
             $this->plantNames(),
             $this->otherNames(),
             $this->classificationNames(),
@@ -128,6 +130,24 @@ final class IntegrityCheck
         }
 
         return new IntegrityFinding('Stage values (Plants\Stage)', $problems);
+    }
+
+    /** Generations that are not one of Plants\Generation, on crosses and plants (D230). */
+    private function generationValues(): IntegrityFinding
+    {
+        $title = 'Generations (Plants\Generation)';
+        if ($this->rows("SELECT 1 FROM pragma_table_info('plants') WHERE name = 'generation'") === []) {
+            return new IntegrityFinding($title, ['migration 0057 is not applied yet: run tools\\migrate.php first']);
+        }
+        $known = array_map(static fn (Generation $generation): string => $generation->value, Generation::cases());
+        $problems = [];
+        foreach (['directional_crosses', 'plants'] as $table) {
+            foreach ($this->rows("SELECT id, generation FROM $table WHERE generation NOT IN (" . $this->marks($known) . ') ORDER BY id', $known) as $row) {
+                $problems[] = sprintf("%s row %d: generation is '%s', not a known generation", $table, $row['id'], $row['generation']);
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
     }
 
     /** Plants whose stored name or name_key is not the one Plants\PlantName gives for their stage (PlantNameCheck). */

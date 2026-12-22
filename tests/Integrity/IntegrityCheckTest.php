@@ -99,6 +99,14 @@ final class IntegrityCheckTest extends ControllerTestCase
         $this->assertSame(1, count(preg_grep('/^copy_receipts row \d+ points at a missing row of grower_copies$/', $problems)));
     }
 
+    public function testAnUnknownGenerationIsFound(): void
+    {
+        $this->db->run('DROP TRIGGER directional_crosses_generation_guard_update');
+        $this->db->run("UPDATE directional_crosses SET generation = 'f9' WHERE id = 1");
+
+        $this->assertSame(["directional_crosses row 1: generation is 'f9', not a known generation"], $this->check()['Generations (Plants\\Generation)']);
+    }
+
     public function testASharesSpeciesAndVarietyAreChecked(): void
     {
         $item = fn (string $list, string $key): int => (int) $this->db->fetchValue(
