@@ -28,9 +28,10 @@ use SarrSelectReg\Users\User;
  *   from Cultivar upward each name is used once (CultivarNameRule, D105).
  * - Merging is for two records of the same plant. The record merged away is
  *   removed and its address forwards to the record that is kept. Parent links
- *   that pointed at it are moved to the kept record. Its own details (name,
- *   the parts of its name, stage history, custom fields) stay with it and
- *   are not copied, so check the kept record first. A merge cannot be undone with Restore, because
+ *   that pointed at it are moved to the kept record, which also takes over its
+ *   name and other names as earlier names, so a search for them still finds the
+ *   plant (D229). Its other details (the parts of its name, stage history,
+ *   custom fields) stay with it and are not copied, so check the kept record first. A merge cannot be undone with Restore, because
  *   the links have moved.
  * - Two plants cannot be merged when one is recorded as an ancestor of the
  *   other.
@@ -52,6 +53,7 @@ final class PlantRemovalService
         private readonly GrowoutRepository $growouts,
         private readonly PlantService $plantService,
         private readonly ParentLinkService $parentLinks,
+        private readonly PlantOtherNameService $otherNames,
         private readonly RequestCloser $requestCloser,
         private readonly CultivarNameRule $nameRule,
         private readonly ChangeLog $changeLog
@@ -133,6 +135,7 @@ final class PlantRemovalService
             $kept = $this->keptFrom($intoCode, $plant);
 
             $this->moveParentLinks($actor, $plant, $kept);
+            $this->otherNames->takeOver($actor, $plant, $kept);
             $this->plants->markRemoved($plant->id, $actor->id, $reason, $kept->id);
             $this->changeLog->record($actor->id, 'merge', self::ENTITY, $plant->id, 'merged_into', null, $kept->code(), $reason);
             $this->changeLog->record($actor->id, 'merge', self::ENTITY, $kept->id, 'merged_from', null, $plant->code(), $reason);

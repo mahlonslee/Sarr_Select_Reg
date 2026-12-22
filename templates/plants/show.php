@@ -200,8 +200,8 @@ if ($mainPhoto !== null) {
     <h3>Merge into another record</h3>
     <p class="muted">
         For two records of the same plant. This record is hidden and its address forwards to the record you name.
-        Parent links that point here move to that record. This record's name and its parts, makeup (hybrid class and
-        species shares), traits, stage history and custom fields are not copied, so check the other record first. A merge cannot be undone with Restore.
+        Parent links that point here move to that record, and it takes over this record's name and other names as earlier names.
+        The parts of the name, makeup (hybrid class and species shares), traits, stage history and custom fields are not copied, so check the other record first. A merge cannot be undone with Restore.
     </p>
     <?php // D64: PHASE6_PLAN.md, "Step 1 as built", choice 3. ?>
     <p>

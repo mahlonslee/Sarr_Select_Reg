@@ -35,6 +35,52 @@ final class PlantOtherNameTest extends ControllerTestCase
         $this->other = $plants->createDirect($this->otherGrower, ['no_cross' => true, 'name' => 'Goldie'], []);
     }
 
+    // ---- A merge -------------------------------------------------------------
+
+    public function testAMergeGivesTheKeptRecordTheNamesItDoesNotHave(): void
+    {
+        $service = $this->app()->plantOtherNameService();
+        $this->edit([
+            ['name' => 'goldie', 'kind' => 'spelling', 'note' => ''],
+            ['name' => 'MK F195', 'kind' => 'label', 'note' => 'sold by Bog Nursery'],
+            ['name' => 'Tray 4', 'kind' => 'label', 'note' => ''],
+        ]);
+        $this->db->transaction(fn () => $service->save($this->otherGrower, $this->other->id, [new PlantOtherName('TRAY 4', OtherNameKind::Label, 'mine')]));
+
+        $this->app()->plantRemovalService()->merge($this->moderator, $this->plant->id, $this->other->code(), 'Same plant');
+
+        // Its own name first; 'goldie' is the kept record's own name, and it has 'Tray 4' already.
+        $this->assertSame([
+            'TRAY 4 (label name, mine)',
+            'Vintners Treasure (earlier name, name of SARR-000001)',
+            'MK F195 (earlier name, sold by Bog Nursery)',
+        ], $this->names($this->other));
+        // The record merged away keeps its names, and the kept one's history says where they came from.
+        $this->assertSame(3, count($this->names()));
+        $this->assertSame(
+            [['entity_id' => $this->other->id, 'new_value' => 'Vintners Treasure (earlier name, name of SARR-000001)', 'note' => 'records merged'],
+             ['entity_id' => $this->other->id, 'new_value' => 'MK F195 (earlier name, sold by Bog Nursery)', 'note' => 'records merged']],
+            $this->db->fetchAll("SELECT entity_id, new_value, note FROM change_log WHERE action = 'merge' AND field = 'other_name' ORDER BY id")
+        );
+        $page = $this->send('GET', '/plants', null, [], ['q' => 'vintners'])->body();
+        $this->assertTrue(str_contains($page, '1 plant matches'), 'The merged name finds the kept plant.');
+    }
+
+    public function testAMergeKeepsEveryNameEvenPastTheFormsLimit(): void
+    {
+        $names = static fn (string $what): array => array_map(
+            static fn (int $n): PlantOtherName => new PlantOtherName("$what $n", OtherNameKind::Label),
+            range(1, PlantOtherNameService::MAX_NAMES)
+        );
+        $service = $this->app()->plantOtherNameService();
+        $service->save($this->grower, $this->plant->id, $names('Tag'));
+        $service->save($this->otherGrower, $this->other->id, $names('Label'));
+
+        $this->app()->plantRemovalService()->merge($this->moderator, $this->plant->id, $this->other->code(), 'Same plant');
+
+        $this->assertSame(2 * PlantOtherNameService::MAX_NAMES + 1, count($this->names($this->other)));
+    }
+
     // ---- The Edit form -------------------------------------------------------
 
     public function testNamesAreAddedChangedAndTakenOffOnTheEditForm(): void
@@ -246,9 +292,9 @@ final class PlantOtherNameTest extends ControllerTestCase
     }
 
     /** @return list<string> */
-    private function names(): array
+    private function names(?Plant $plant = null): array
     {
-        return array_map(static fn (PlantOtherName $name): string => "{$name->name} ({$name->about()})", $this->app()->plantOtherNameService()->of($this->plant->id));
+        return array_map(static fn (PlantOtherName $name): string => "{$name->name} ({$name->about()})", $this->app()->plantOtherNameService()->of(($plant ?? $this->plant)->id));
     }
 
     /** @return list<string> */

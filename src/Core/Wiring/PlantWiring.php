@@ -191,6 +191,7 @@ trait PlantWiring
             $this->growoutRepository(),
             $this->plantService(),
             $this->parentLinkService(),
+            $this->plantOtherNameService(),
             $this->requestCloser(),
             new CultivarNameRule($this->plantRepository()),
             $this->changeLog()

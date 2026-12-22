@@ -29,6 +29,8 @@ use SarrSelectReg\Users\User;
  * - Another plant may have the same name; the person saving is told (D20).
  *   Other names do not count for the rule that a name is used once from
  *   Cultivar upward (CultivarNameRule, D105); a reviewer sees the clash.
+ * - A merge gives the record that is kept the names of the one merged away
+ *   (D229, which amends D30); PlantRemovalService calls takeOver().
  * - A name taken off is deleted; the plant's history keeps what it said.
  */
 final class PlantOtherNameService
@@ -114,6 +116,32 @@ final class PlantOtherNameService
         }
 
         return $changed;
+    }
+
+    /**
+     * Give the record a merge keeps the names of the one merged away, its own
+     * name first, each as an earlier name. A name the kept record goes by
+     * already is passed over. A name without a note says which record it was
+     * of. MAX_NAMES is not asked here: a merge must not lose a name. Call it
+     * inside the transaction of the merge.
+     */
+    public function takeOver(User $actor, Plant $from, Plant $kept): void
+    {
+        $names = $this->names->of($from->id);
+        if ($from->name !== null) {
+            array_unshift($names, new PlantOtherName((string) PlantName::plain($from->name), OtherNameKind::Earlier));
+        }
+        $has = self::byKey($this->names->of($kept->id));
+        foreach ($names as $name) {
+            $key = '=' . $name->key();
+            if (isset($has[$key]) || $name->key() === PlantName::key($kept->name)) {
+                continue;
+            }
+            $taken = new PlantOtherName($name->name, OtherNameKind::Earlier, $name->note ?? "name of {$from->code()}");
+            $this->names->create($kept->id, $taken, $actor->id);
+            $this->log($actor, 'merge', $kept->id, null, $taken, 'records merged');
+            $has[$key] = $taken;
+        }
     }
 
     /**
