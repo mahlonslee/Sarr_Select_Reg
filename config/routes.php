@@ -24,6 +24,7 @@ use SarrSelectReg\Crosses\DirectionalCrossController;
 use SarrSelectReg\Crosses\GrowoutController;
 use SarrSelectReg\Crosses\SearchSuggestController;
 use SarrSelectReg\Crosses\SeedCrossController;
+use SarrSelectReg\Cultivars\CultivarController;
 use SarrSelectReg\Fields\FieldAdminController;
 use SarrSelectReg\Fields\OptionListAdminController;
 use SarrSelectReg\Growers\GrowerController;
@@ -132,6 +133,16 @@ return static function (Router $router): void {
     $router->post('/requests/{id}/take-back', [StageRequestController::class, 'takeBack']);
     $router->get('/reviews', [StageRequestController::class, 'queue']);
     $router->get('/my/requests', [StageRequestController::class, 'mine']);
+
+    // Cultivars: one record for each cultivar name. {code} is a cultivar ID such as CV-000012.
+    // /cultivars/new must come before /cultivars/{code}, or "new" would be read as an ID.
+    $router->get('/cultivars', [CultivarController::class, 'index']);
+    $router->get('/cultivars/new', [CultivarController::class, 'newForm']);
+    $router->post('/cultivars/new', [CultivarController::class, 'create']);
+    $router->get('/cultivars/{code}', [CultivarController::class, 'show']);
+    $router->get('/cultivars/{code}/edit', [CultivarController::class, 'editForm']);
+    $router->post('/cultivars/{code}/edit', [CultivarController::class, 'update']);
+    $router->post('/cultivars/{code}/confirm', [CultivarController::class, 'confirm']);
 
     // Suggested corrections to a Plant or a cross level the member cannot edit (D162).
     // The record is named in the address: /corrections/new?kind=plant&id=17. The review

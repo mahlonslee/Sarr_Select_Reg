@@ -15,6 +15,8 @@ use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Corrections\CorrectionToApply;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Crosses\GrowoutRepository;
+use SarrSelectReg\Cultivars\Cultivar;
+use SarrSelectReg\Cultivars\CultivarLabelService;
 use SarrSelectReg\Cultivars\CultivarLinkService;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
@@ -53,6 +55,8 @@ use SarrSelectReg\Users\User;
  *   takes the new clone name with it (D247).
  * - Its other names (D227) are changed on the edit form, by the rules of
  *   PlantOtherNameService; a new plant has none.
+ * - The cultivar it was received as, "Labelled as cultivar" (D248), is read
+ *   and saved by CultivarLabelService in the same way.
  * - Every new plant starts as an Individual Plant Record.
  * - Picking a plant out of a Growout gives the person a grower copy of it, in
  *   the same transaction. Someone entering a plant directly gets one when
@@ -81,6 +85,7 @@ final class PlantService
         private readonly PlantOtherNameService $otherNames,
         private readonly CultivarNameRule $nameRule,
         private readonly CultivarLinkService $cultivarLinks,
+        private readonly CultivarLabelService $cultivarLabels,
         private readonly ChangeLog $changeLog
     ) {
     }
@@ -124,18 +129,19 @@ final class PlantService
      * Enter a plant directly, with no Growout. With grows_it set, the person
      * entering it gets a grower copy in the same transaction (D37).
      *
-     * @param array<string, mixed> $input     name and its parts, picked_date[], no_cross, pod_parent, pollen_parent, generation, backcross_to, grows_it, makeup[], traits[]
+     * @param array<string, mixed> $input     name and its parts, picked_date[], no_cross, pod_parent, pollen_parent, generation, backcross_to, grows_it, makeup[], traits[], cultivar_label
      * @param array<string, mixed> $customRaw
      * @throws ValidationException
      */
     public function createDirect(User $actor, array $input, array $customRaw): Plant
     {
         $id = $this->db->transaction(function () use ($actor, $input, $customRaw): int {
-            [$columns, $custom, $makeup, $traits] = $this->validated(null, false, Stage::Individual, $input, $customRaw, [], self::noMakeup(), $this->traits->none());
+            [$columns, $custom, $makeup, $traits, , $label] = $this->validated(null, false, Stage::Individual, $input, $customRaw, [], self::noMakeup(), $this->traits->none());
 
             $id = $this->insert($actor, $columns, $custom, 'direct entry');
             $this->makeups->save($actor, $id, $makeup);
             $this->traits->save($actor, $id, $traits);
+            $this->cultivarLabels->save($actor, $this->existing($id), $label);
             if (!empty($input['grows_it'])) {
                 $this->growerCopies->add($actor, $id);
             }
@@ -169,7 +175,7 @@ final class PlantService
             $currentCustom = $this->fieldValues->load(RecordType::Plant, $plant->id);
             $reasonErrors = [];
             $reason = ModeratorReason::read($actor, $plant->createdBy, $input['reason'] ?? '', $reasonErrors);
-            [$columns, $custom, $makeup, $traits, $otherNames] = ModeratorReason::check($reasonErrors, function () use ($plant, $growout, $input, $customRaw, $currentCustom): array {
+            [$columns, $custom, $makeup, $traits, $otherNames, $label] = ModeratorReason::check($reasonErrors, function () use ($plant, $growout, $input, $customRaw, $currentCustom): array {
                 $checked = $this->validated($growout, $plant->isFromGrowout(), $plant->stage, $input, $customRaw, $currentCustom, $this->makeups->of($plant->id), $this->traits->of($plant->id), $plant);
                 $this->guardRename($plant, $checked[0]);
 
@@ -192,12 +198,13 @@ final class PlantService
             $makeupChanged = $this->makeups->save($actor, $plant->id, $makeup);
             $traitsChanged = $this->traits->save($actor, $plant->id, $traits);
             $otherNamesChanged = $this->otherNames->save($actor, $plant->id, $otherNames);
+            $labelChanged = $this->cultivarLabels->save($actor, $this->existing($plant->id), $label);
             if (($makeupChanged || $traitsChanged || $otherNamesChanged) && $changes === []) {
                 // The makeup, the traits and the other names are part of the record, so the page's "last changed" follows them.
                 $this->plants->update($plant->id, [], $actor->id);
             }
 
-            $changed = $changes !== [] || $customChanged || $makeupChanged || $traitsChanged || $otherNamesChanged;
+            $changed = $changes !== [] || $customChanged || $makeupChanged || $traitsChanged || $otherNamesChanged || $labelChanged;
             if ($changed) {
                 ModeratorReason::log($this->changeLog, $actor, self::ENTITY, $plant->id, $reason);
                 $correction?->markApplied($actor, CorrectionTarget::Plant, $plant->id);
@@ -305,7 +312,7 @@ final class PlantService
      * @param array<string, mixed> $currentCustom
      * @param PlantMakeup          $currentMakeup the makeup on record (empty for a new plant)
      * @param PlantTraits          $currentTraits the traits on record (PlantTraitService::none() for a new plant)
-     * @return array{0: array<string, mixed>, 1: array<string, mixed>, 2: PlantMakeup, 3: PlantTraits, 4: list<PlantOtherName>} [table columns, custom values, makeup, traits, other names]
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>, 2: PlantMakeup, 3: PlantTraits, 4: list<PlantOtherName>, 5: Cultivar|null} [table columns, custom values, makeup, traits, other names, the cultivar it is labelled as]
      * @throws ValidationException
      */
     private function validated(?Growout $growout, bool $fromGrowout, Stage $stage, array $input, array $customRaw, array $currentCustom, PlantMakeup $currentMakeup, PlantTraits $currentTraits, ?Plant $edited = null): array
@@ -341,11 +348,18 @@ final class PlantService
             $errors += $error->errors();
         }
 
+        $label = null;
+        try {
+            $label = $this->cultivarLabels->read($input[CultivarLabelService::FIELD] ?? null, $edited, $fromGrowout);
+        } catch (ValidationException $error) {
+            $errors += $error->errors();
+        }
+
         if ($errors !== []) {
             throw new ValidationException($errors);
         }
 
-        return [$columns, $custom, $makeup, $traits, $otherNames];
+        return [$columns, $custom, $makeup, $traits, $otherNames, $label];
     }
 
     /** The makeup of a plant that does not exist yet. */

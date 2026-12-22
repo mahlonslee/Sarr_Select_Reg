@@ -16,6 +16,7 @@ use SarrSelectReg\Corrections\CorrectionSuggestion;
 use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Crosses\DirectionalCross;
 use SarrSelectReg\Crosses\Growout;
+use SarrSelectReg\Cultivars\CultivarLabelService;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
 
@@ -155,6 +156,7 @@ final class PlantFormController extends Controller
                 'other_names'   => PlantOtherNameService::toFormInput($this->app->plantOtherNameService()->of($plant->id)),
                 // Starts ticked: a plant renamed here is still found by the name on people's labels (D227).
                 'keep_old_name' => true,
+                CultivarLabelService::FIELD => CultivarLabelService::toFormInput($plant),
             ], $correction),
             FieldValueService::toFormInput($fieldValues->formFields(self::TYPE), $current),
             [],
@@ -323,6 +325,8 @@ final class PlantFormController extends Controller
             'generationHints'  => $plant === null ? [] : $this->app->generationHints()->forPlant($plant),
             // What other plants have as species and variety, suggested in the Identity group.
             'namePartsInUse'   => $this->app->plantRepository()->namePartsInUse(),
+            // The names "Labelled as cultivar" suggests (D248), or null when the form does not have the box.
+            'cultivarNames'    => CultivarLabelService::isOffered($plant, $growout !== null) ? $this->app->cultivarReader()->names() : null,
             // The species the Makeup group offers; none when picking out, which does not ask for a makeup.
             'species'          => $plant === null && $growout !== null ? [] : $this->speciesOffered($plant),
             // The varieties offered beside them, each under its species (D193).
@@ -347,7 +351,7 @@ final class PlantFormController extends Controller
     {
         // "I grow this plant" starts ticked on a direct entry (D37), but not on the
         // record of a cross's parent (newForm()).
-        return array_fill_keys(array_keys(PlantName::PARTS), '') + ['name' => '', 'picked_date' => [], 'no_cross' => false, 'pod_parent' => '', 'pollen_parent' => '', 'generation' => '', 'backcross_to' => '', 'grows_it' => true, 'makeup' => [], 'traits' => []];
+        return array_fill_keys(array_keys(PlantName::PARTS), '') + ['name' => '', 'picked_date' => [], 'no_cross' => false, 'pod_parent' => '', 'pollen_parent' => '', 'generation' => '', 'backcross_to' => '', 'grows_it' => true, 'makeup' => [], 'traits' => [], CultivarLabelService::FIELD => ''];
     }
 
     /** @return array<string, mixed> the built-in fields as submitted (the date as an array) */
@@ -378,6 +382,8 @@ final class PlantFormController extends Controller
             // Read when a plant is edited only. A form without the group leaves the names as they are.
             'other_names'   => is_array($otherNames) ? $otherNames : null,
             'keep_old_name' => $request->checked('keep_old_name'),
+            // The cultivar it was received as (D248). A form without the box leaves it as it is.
+            CultivarLabelService::FIELD => $request->postValue(CultivarLabelService::FIELD),
             'reason'        => $request->post('reason'),
         ];
     }

@@ -100,13 +100,14 @@ trait CrossWiring
             $this->directionalCrossRepository(),
             $this->seedCrossRepository(),
             $this->growoutRepository(),
-            $this->plantRepository()
+            $this->plantRepository(),
+            $this->cultivarRepository()
         );
     }
 
     /** The records offered under a search box while someone types (D171). */
     public function searchSuggestions(): SearchSuggestions
     {
-        return new SearchSuggestions($this->crossSearch(), $this->plantListRepository(), $this->plantOtherNameService());
+        return new SearchSuggestions($this->crossSearch(), $this->plantListRepository(), $this->plantOtherNameService(), $this->cultivarReader());
     }
 }

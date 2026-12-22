@@ -7,6 +7,7 @@
  * @var string                   $name   e.g. custom[sown]
  * @var string                   $id     id prefix for the inputs
  * @var array<string, string>    $value  year, month, day, approx (as submitted)
+ * @var bool|null                $canBeApproximate optional: false leaves out the Approximate box, for a date that is printed somewhere
  * @var string|null              $error  optional: message shown under the boxes and tied to each of them
  */
 
@@ -20,6 +21,7 @@ $month = $text('month');
 $day = $text('day');
 $approx = !empty($value['approx']);
 $error ??= null;
+$canBeApproximate ??= true;
 $state = $this->fieldState($id, $error);
 ?>
 <div class="date-input">
@@ -46,10 +48,12 @@ $state = $this->fieldState($id, $error);
             <?php endfor; ?>
         </select>
     </label>
-    <label class="form-field__check">
-        <input type="checkbox" name="<?= $this->e($name) ?>[approx]" value="1" <?= $approx ? 'checked' : '' ?>>
-        Approximate
-    </label>
+    <?php if ($canBeApproximate): ?>
+        <label class="form-field__check">
+            <input type="checkbox" name="<?= $this->e($name) ?>[approx]" value="1" <?= $approx ? 'checked' : '' ?>>
+            Approximate
+        </label>
+    <?php endif; ?>
 </div>
-<div class="form-field__help">Year alone is fine. Tick Approximate if you are not sure.</div>
+<div class="form-field__help">Year alone is fine.<?= $canBeApproximate ? ' Tick Approximate if you are not sure.' : '' ?></div>
 <?= $this->partial('partials/field-error', ['id' => $id, 'error' => $error]) ?>

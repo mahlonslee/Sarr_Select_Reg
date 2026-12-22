@@ -9,8 +9,8 @@ namespace SarrSelectReg\Core;
  * padded to six digits.
  *
  * The code is worked out from the id rather than stored, so the two can never
- * disagree. Prefixes (docs/DECISIONS.md, D4): SARR plant, DC directional cross,
- * SC seed cross, GO growout.
+ * disagree. Prefixes (docs/DECISIONS.md, D4, D246): SARR plant, DC directional cross,
+ * SC seed cross, GO growout, CV cultivar.
  */
 final class RecordCode
 {

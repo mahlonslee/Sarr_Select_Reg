@@ -325,7 +325,17 @@ function makeOtherPlants(App $app, array $records, array $users): array
     // Another plant with one of the other names of the plant with everything (D227), and a named hybrid (D228).
     $hybrid = $direct($growerB, ['clone_name' => 'Tray 4 Best Red', 'no_cross' => '1', 'makeup' => mooreiMakeup($app)]);
 
-    foreach ([$registered, $cultivar, $declined, $long] as $plant) {
+    // An ICPS cultivar nobody here has, with every detail, and two plants received under its name (D248, D249).
+    $icpsCultivar = $app->cultivarService()->add($admin, [
+        'name' => 'Browser Test Lantern', 'icps_registered' => true, 'icps_name' => 'Browser Test Lantern of the North',
+        'icps_note' => 'Made up for the browser tests, in a journal with a rather long name, volume 29, number 4.',
+        'originator' => 'Someone who raised it', 'published_in' => 'Carnivorous Plant Newsletter 29(4)',
+        'published_date' => ['year' => '2000', 'month' => '12'], 'note' => "Raised from open-pollinated seed.\nSold widely.",
+    ]);
+    $labelled = $direct($growerA, ['name' => 'Lantern from a nursery', 'no_cross' => '1', 'grows_it' => '1', 'cultivar_label' => $icpsCultivar->code()]);
+    $direct($growerB, ['no_cross' => '1', 'cultivar_label' => $icpsCultivar->code()]);
+
+    foreach ([$registered, $cultivar, $declined, $long, $labelled] as $plant) {
         addPhotoOfPlant($app, $plant === $registered ? $growerB : $growerA, $plant);
     }
 
@@ -339,7 +349,8 @@ function makeOtherPlants(App $app, array $records, array $users): array
         'barePlant' => $bare->code(), 'longPlant' => $long->code(),
         'registeredPlant' => $registered->code(), 'cultivar' => $cultivar->code(), 'declinedPlant' => $declined->code(),
         'decidedRequest' => $decided[1], 'removedPlant' => $removed->code(), 'mergedPlant' => $merged->code(),
-        'namedHybrid' => $hybrid->code(),
+        'namedHybrid' => $hybrid->code(), 'labelledPlant' => $labelled->code(),
+        'icpsCultivar' => $icpsCultivar->code(), 'confirmedCultivar' => (string) $app->plantRepository()->find($cultivar->id)?->cultivarCode(),
     ];
 }
 

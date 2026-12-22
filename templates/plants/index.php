@@ -56,6 +56,7 @@
  * @var list<\SarrSelectReg\Plants\PlantTrait>           $traitList    the trait filter's choices
  * @var \SarrSelectReg\Plants\Species|null               $ancestry     the one species the search text names (PlantSearch::speciesNamedIn()), or null
  * @var array<string, list<\SarrSelectReg\Plants\ClassificationName>> $namedInSearch what the search text is another name of => those names (D228)
+ * @var \SarrSelectReg\Cultivars\Cultivar|null           $cultivar     the cultivar the search text names, or null
  * @var string|null                                      $missingCode  a record ID that was searched for but does not exist
  * @var bool                                             $canAdd       true when someone is signed in
  */
@@ -209,6 +210,12 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
     <button type="submit" class="btn plant-filters__submit--phone">Search</button>
 </form>
 <script src="<?= $this->e($this->asset('js/plant-filters.js')) ?>" defer></script>
+<?php if ($cultivar !== null): ?>
+    <p class="muted small">
+        <?= $this->e($cultivar->quotedName()) ?> is a cultivar on record:
+        <a href="<?= $this->e($this->url($cultivar->path())) ?>"><?= $this->e($cultivar->code()) ?></a>.
+    </p>
+<?php endif; ?>
 <?php if ($namedInSearch !== []): ?>
     <?php foreach ($namedInSearch as $meaning => $names): ?>
         <p class="muted small">

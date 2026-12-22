@@ -223,6 +223,8 @@ abstract class PermissionsTestCase extends ControllerTestCase
         foreach ([2 => 'select', 3 => 'select', 4 => 'cultivar'] as $plantId => $stage) {
             $stages->change($this->admin, $plantId, $stage, 'A well-known plant.');
         }
+        // CV-000001 is SARR-4's; CV-000002 has no plant, and SARR-3 has its name.
+        $this->app()->cultivarService()->add($this->admin, ['name' => 'Third', 'icps_registered' => true, 'icps_name' => 'Third']);
     }
 
     private function addCollectionDetails(): void

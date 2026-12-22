@@ -63,7 +63,7 @@ test.describe('the header', () => {
             await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
             await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
             const links = page.getByRole('navigation', { name: 'Main menu' }).getByRole('link');
-            if (width >= 768) { // an Admin's eight items take two lines just above 700px
+            if (width >= 768) { // an Admin's nine items take two lines just above 700px
                 expect(await inFirstRow(links), `at ${width}px`).toBe(await links.count());
             }
         }

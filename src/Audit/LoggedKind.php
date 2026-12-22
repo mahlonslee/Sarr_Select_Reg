@@ -9,6 +9,7 @@ use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Crosses\DirectionalCross;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Crosses\SeedCross;
+use SarrSelectReg\Cultivars\Cultivar;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Settings\Setting;
 use SarrSelectReg\Users\User;
@@ -27,6 +28,7 @@ enum LoggedKind: string
     case SeedCross = 'seed_cross';
     case Growout = 'growout';
     case Plant = 'plant';
+    case Cultivar = 'cultivar';
     case GrowerCopy = 'grower_copy';
     case GrowerCopyClone = 'grower_copy_clone';
     case Report = 'report';
@@ -48,6 +50,7 @@ enum LoggedKind: string
             self::SeedCross        => 'Seed Cross',
             self::Growout          => 'Growout',
             self::Plant            => 'Plant',
+            self::Cultivar         => 'Cultivar',
             self::GrowerCopy       => 'Collection record',
             self::GrowerCopyClone  => 'Division of a collection record',
             self::Report           => 'Grow report or note',
@@ -119,6 +122,7 @@ enum LoggedKind: string
             self::SeedCross        => RecordCode::format(SeedCross::CODE_PREFIX, $id),
             self::Growout          => RecordCode::format(Growout::CODE_PREFIX, $id),
             self::Plant            => RecordCode::format(Plant::CODE_PREFIX, $id),
+            self::Cultivar         => RecordCode::format(Cultivar::CODE_PREFIX, $id),
             self::Backup           => $this->label() . ' ' . Backup::nameOfNumber($id),
             self::Setting          => Setting::fromNumber($id) === null
                 ? $this->label() . ' ' . $id
@@ -140,6 +144,7 @@ enum LoggedKind: string
             self::SeedCross        => '/seed-crosses/' . $this->nameOf($id),
             self::Growout          => '/growouts/' . $this->nameOf($id),
             self::Plant            => '/plants/' . $this->nameOf($id),
+            self::Cultivar         => '/cultivars/' . $this->nameOf($id),
             self::GrowerCopy       => '/copies/' . $id,
             self::Photo            => '/photos/' . $id . '/view',
             self::StageRequest     => '/requests/' . $id,

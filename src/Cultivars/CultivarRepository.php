@@ -35,6 +35,32 @@ final class CultivarRepository
         return $this->one('c.name_key = ?', $nameKey);
     }
 
+    /** The one cultivar registered under this name with the ICPS (pass a Crosses\ParentName::key()); null for none, or several. */
+    public function withIcpsName(string $icpsNameKey): ?Cultivar
+    {
+        $rows = $this->db->fetchAll(self::SELECT . ' WHERE c.icps_name_key = ? LIMIT 2', [$icpsNameKey]);
+
+        return count($rows) === 1 ? Cultivar::fromRow($rows[0]) : null;
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return array<int, Cultivar> by id
+     */
+    public function findAll(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $marks = implode(', ', array_fill(0, count($ids), '?'));
+        $cultivars = [];
+        foreach ($this->db->fetchAll(self::SELECT . " WHERE c.id IN ($marks)", $ids) as $row) {
+            $cultivars[(int) $row['id']] = Cultivar::fromRow($row);
+        }
+
+        return $cultivars;
+    }
+
     /** The plant that is confirmed as the cultivar, by its number; removed plants do not count. */
     public function confirmedPlantId(int $cultivarId): ?int
     {

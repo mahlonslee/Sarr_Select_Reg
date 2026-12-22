@@ -16,6 +16,7 @@
  * @var array<string, mixed>                                 $old      built-in values in form shape, with makeup[class], makeup[rows][…], traits[…], and on an edit other_names[…] and keep_old_name
  * @var list<\SarrSelectReg\Plants\GenerationHint>          $generationHints what the records suggest as the generation of a direct entry
  * @var array{species_or_hybrid: list<string>, variety: list<string>} $namePartsInUse what other plants have, suggested in the Identity group
+ * @var list<string>|null                                    $cultivarNames the names "Labelled as cultivar" suggests; null leaves the box out (D248)
  * @var list<\SarrSelectReg\Fields\FieldDefinition>          $fields
  * @var array<int, list<\SarrSelectReg\Fields\OptionItem>>   $options
  * @var array<string, mixed>                                 $custom
@@ -33,6 +34,7 @@
  */
 
 use SarrSelectReg\Crosses\ParentName;
+use SarrSelectReg\Cultivars\CultivarLabelService;
 use SarrSelectReg\Plants\PlantName;
 
 $parentOf ??= null;
@@ -102,6 +104,15 @@ if ($plant !== null) {
         <?php endif; ?>
 
         <?= $this->partial('plants/form-identity', ['old' => $old, 'inUse' => $namePartsInUse, 'errors' => $errors]) ?>
+
+        <?php if ($cultivarNames !== null): ?>
+            <?= $this->partial('partials/form-field', [
+                'name' => CultivarLabelService::FIELD, 'label' => 'Labelled as cultivar (optional)',
+                'value' => is_string($old[CultivarLabelService::FIELD] ?? null) ? $old[CultivarLabelService::FIELD] : '',
+                'maxlength' => ParentName::MAX_LENGTH, 'error' => $errors[CultivarLabelService::FIELD] ?? null, 'suggestions' => $cultivarNames,
+                'help' => 'Received under this cultivar\'s name (see Cultivars). Not for its seedlings.',
+            ]) ?>
+        <?php endif; ?>
 
         <?php if ($plant !== null): ?>
             <?= $this->partial('plants/form-other-names', [

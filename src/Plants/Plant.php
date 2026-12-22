@@ -277,6 +277,12 @@ final class Plant
         return $this->cultivarId === null ? null : RecordCode::format(Cultivar::CODE_PREFIX, $this->cultivarId);
     }
 
+    /** The address of its cultivar's page, or null. */
+    public function cultivarPath(): ?string
+    {
+        return $this->cultivarId === null ? null : '/cultivars/' . $this->cultivarCode();
+    }
+
     /** Its cultivar in words, "Confirmed as 'Bris' (CV-000004)", or null. */
     public function cultivarLine(): ?string
     {

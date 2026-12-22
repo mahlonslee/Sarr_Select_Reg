@@ -9,6 +9,9 @@
  * name ("Not named"). A name put together from the parts is not repeated
  * here: the parts say it, and the page's heading shows it whole.
  *
+ * "Cultivar" says that the plant is the plant of a cultivar, or was received
+ * under that cultivar's name (D246, D248), and links to the cultivar's page.
+ *
  * Always shown.
  *
  * @var \SarrSelectReg\Core\View              $this
@@ -17,6 +20,8 @@
  * @var list<\SarrSelectReg\Plants\PlantNameClash> $nameClashes
  * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $rows custom fields of the section "Identity" (Plants\PlantCards)
  */
+
+use SarrSelectReg\Cultivars\Cultivar;
 ?>
 <section class="card">
     <h2>Identity</h2>
@@ -29,6 +34,13 @@
             <dt><?= $this->e($label) ?></dt>
             <dd><?= $this->e($part) ?></dd>
         <?php endforeach; ?>
+        <?php if ($plant->cultivarLink !== null): ?>
+            <dt><?= $this->e($plant->cultivarLink->label()) ?></dt>
+            <dd>
+                <a href="<?= $this->e($this->url((string) $plant->cultivarPath())) ?>"><?= $this->e(Cultivar::quoted((string) $plant->cultivarName)) ?></a>
+                <span class="muted"><?= $plant->isConfirmed() ? '(the plant of this cultivar)' : '(received under this name; not confirmed as this clone)' ?></span>
+            </dd>
+        <?php endif; ?>
         <?= $this->partial('partials/custom-field-rows', ['rows' => $rows]) ?>
         <?php if ($sameNamed !== []): ?>
             <dt>Same name</dt>

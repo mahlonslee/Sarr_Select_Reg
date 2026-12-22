@@ -1,7 +1,7 @@
 /*
  * Suggestions under a search box (D171).
  *
- * Any <input data-suggest="records|plants|crosses"> gets a list of matching
+ * Any <input data-suggest="records|plants|crosses|cultivars"> gets a list of matching
  * records under it while the visitor types, read from /search/suggest (the
  * address is on this script's own tag, data-suggest-url, so the base URL of
  * the site is never guessed). Choosing one opens that record's page; the box

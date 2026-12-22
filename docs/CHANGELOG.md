@@ -10,6 +10,22 @@ link in its Origin card: its parents, their parents and so on as indented text, 
 first and up to six. Whoever may edit a plant is led to the parents that are missing or not linked.
 Tests: `PedigreeTest`, and two pages in the browser tests.
 
+## 2026-12-22 — Cultivar records (D246 to D249)
+
+Each cultivar name has a record with an ID of its own, CV-000001. **Migration `0065`**, which moves the
+ICPS names and publications from the plants to their cultivars. Run `tools\check-cultivar-move.php`
+first: it changes nothing and lists the plants that would stop the migration.
+
+- **Cultivars** in the menu lists them, with a search. A cultivar's page has its registrations, what is
+  published, the plant that is the cultivar, and the plants received under its name.
+- **A plant's page** says "Confirmed as" or "Labelled as", with a link. The plant form has
+  "Labelled as cultivar", which suggests the names on record.
+- **A clone name is used once from Cultivar upward**, whatever the rest of the name.
+- **An Admin** can add a cultivar nobody here has, such as one registered with the ICPS, and a Moderator
+  can confirm its plant later.
+- `CV-12` works in the search boxes, which suggest cultivars too. The history of a cultivar is logged.
+- `tools/check-integrity.php` has two more checks (20 in all).
+
 ## 2026-12-22 — A merge keeps the holders' records (D211)
 
 Merging two plants moves the collection records, with their notes, grow reports, photos and clones,

@@ -117,7 +117,8 @@ $count = static fn (int $number, string $one, string $many): string => $number .
         <dd>
             Any member can ask for a Select to become a Cultivar, and gives a reason. One Moderator
             or Admin, who is neither the person asking nor the person who added the plant, approves
-            or declines the request with a note. The plant needs a name that no other Cultivar or Registered Cultivar has.
+            or declines the request with a note. The plant needs a clone name that no
+            other Cultivar or Registered Cultivar has, whatever the rest of the name.
             The reviewer looks at what is on record, with three guidelines beside it:
             held in at least <?= $this->e($count($guidelines['collections'], 'collection', 'collections')) ?>,
             public grow reports from at least <?= $this->e($count($guidelines['reportGrowers'], 'grower', 'growers')) ?>,
@@ -147,6 +148,13 @@ $count = static fn (int $number, string $one, string $many): string => $number .
         <dd>A long-established clone that is already a cultivar when it is entered can be placed at
             its stage directly by a Moderator or Admin, who gives a reason. A plant can also be
             moved down a stage, with a reason.</dd>
+
+        <?php /* D246 to D249: a record for each cultivar name; labelled is not confirmed. */ ?>
+        <dt>The cultivar's own record</dt>
+        <dd>Each cultivar name has one record on the <a href="<?= $this->e($this->url('/cultivars')) ?>">Cultivars</a> page, with an ID of its own (CV-…).
+            One plant is confirmed as the cultivar, because a cultivar here is one clone. Any number of
+            plants can be labelled as it: they were received under that name. A seedling of a cultivar does
+            not take its name.</dd>
 
         <?php /* D100: only an Admin sets the ICPS designation; Moderators suggest. */ ?>
         <dt>ICPS Registered Cultivars</dt>

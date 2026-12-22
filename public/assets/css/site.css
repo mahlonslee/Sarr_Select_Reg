@@ -912,6 +912,11 @@ select.input--short {
     margin: 0;
 }
 
+/* A list's card under its search box. */
+.inline-form + .card {
+    margin-top: 14px;
+}
+
 /* "Show all" beside a search box stays on one line, and so does the button's
    text ("Strike out" beside its reason box). */
 .inline-form a,
@@ -1289,6 +1294,18 @@ select.input--short {
 
 /* The foot line of a plant's page: "Added by ..., last changed by ..." with
    the history link beside it; the two wrap onto separate lines when narrow. */
+/* One plant on a cultivar's page: its photo beside its ID, name and stage. */
+.cultivar-plant {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 12px;
+}
+
+.cultivar-plant__stage {
+    display: inline-block;
+}
+
 .record-foot {
     display: flex;
     flex-wrap: wrap;
@@ -2213,6 +2230,16 @@ select.input--short {
 
     .suggestion-list .suggestion-list__note {
         min-width: 10em;
+    }
+
+    /* The main menu: an Admin's nine items stay on one line from 768 px. */
+    .main-nav {
+        gap: 2px;
+    }
+
+    .main-nav__link {
+        padding-left: 9px;
+        padding-right: 9px;
     }
 }
 

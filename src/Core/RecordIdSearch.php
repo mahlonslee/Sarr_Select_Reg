@@ -20,8 +20,8 @@ namespace SarrSelectReg\Core;
  */
 final class RecordIdSearch
 {
-    /** The prefixes of RecordCode (D4): plant, Directional Cross, Seed Cross, Growout. */
-    public const PREFIXES = ['SARR', 'DC', 'SC', 'GO'];
+    /** The prefixes of RecordCode (D4, D246): plant, Directional Cross, Seed Cross, Growout, cultivar. */
+    public const PREFIXES = ['SARR', 'DC', 'SC', 'GO', 'CV'];
 
     /**
      * @param string|null $prefix one of PREFIXES, upper case, or null when only digits were typed

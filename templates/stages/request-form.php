@@ -11,6 +11,7 @@
  * @var 'edit'|'suggest'|null                    $nameFix  when the name stands in the way: the member can edit the plant,
  *                                                         or can suggest a correction; null otherwise
  * @var bool                                     $nameTaken true when that is because another plant has the name already
+ * @var array{cultivar: ?\SarrSelectReg\Cultivars\Cultivar, plants: list<\SarrSelectReg\Plants\Plant>, label: ?\SarrSelectReg\Cultivars\Cultivar}|null $cultivarNote CultivarReader::aboutProposal()
  * @var \SarrSelectReg\Stages\StageRequest|null  $declined the earlier decline this request must answer (D108)
  * @var array<string, mixed>                     $evidence EvidenceService::summary()
  * @var array{reason: string, changed_since: string} $old
@@ -75,6 +76,8 @@ $plantLabel = $plant->code() . ($plant->name !== null && !$plant->isRemoved() ? 
         <p class="muted">As it stands today. These numbers are kept with your request.</p>
         <?= $this->partial('partials/evidence-summary', ['evidence' => $evidence]) ?>
     </section>
+
+    <?= $this->partial('stages/cultivar-note', ['plant' => $plant, 'note' => $cultivarNote]) ?>
 
     <?php if ($declined !== null): ?>
         <section class="card">

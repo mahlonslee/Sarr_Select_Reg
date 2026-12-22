@@ -9,6 +9,7 @@
  * @var array<string, mixed>|null                $evidenceNow  today's evidence summary while the request is open, else null
  * @var list<\SarrSelectReg\Plants\Plant>         $sameNamed    while it is open, other plants with the plant's name
  * @var list<\SarrSelectReg\Plants\PlantNameClash> $nameClashes while it is open, plants that share a name with it through an other name (D227)
+ * @var array{cultivar: ?\SarrSelectReg\Cultivars\Cultivar, plants: list<\SarrSelectReg\Plants\Plant>, label: ?\SarrSelectReg\Cultivars\Cultivar}|null $cultivarNote CultivarReader::aboutProposal()
  * @var list<\SarrSelectReg\Stages\StageRequest> $others       the plant's other requests, newest first
  * @var bool                                     $canWithdraw  true for the member who asked, while it is open
  * @var bool                                     $canDecide    true for a Moderator or Admin who may decide it (D83), while it is open
@@ -19,6 +20,7 @@
  * @var array<string, string>                    $errors
  */
 use SarrSelectReg\Plants\IcpsService;
+use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Stages\EvidenceService;
 use SarrSelectReg\Stages\RequestStatus;
 use SarrSelectReg\Stages\StageRequestService;
@@ -132,7 +134,7 @@ $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow,
                     It also makes the plant a <?= $this->e($stageRequest->to->label()) ?>.
                 <?php endif; ?>
             <?php elseif ($approvalSettles): ?>
-                Approving makes <?= $this->e($plant->code()) ?> a <?= $this->e($stageRequest->to->label()) ?> at once.
+                Approving makes <?= $this->e($plant->code()) ?> a <?= $this->e(($cultivarNote['cultivar'] ?? null)?->icpsRegistered ? Stage::RegisteredCultivar->label() : $stageRequest->to->label()) ?> at once.
             <?php else: ?>
                 A <?= $this->e($stageRequest->to->label()) ?> needs two approvals. Yours would be the first:
                 <?= $this->e($plant->code()) ?> stays a <?= $this->e($stageRequest->from->label()) ?> until another
@@ -189,11 +191,13 @@ $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow,
     </section>
 <?php endif; ?>
 
+<?= $this->partial('stages/cultivar-note', ['plant' => $plant, 'note' => $cultivarNote]) ?>
+
 <?php if ($sameNamed !== [] || $nameClashes !== []): ?>
     <section class="card">
         <h2>Other plants with this name</h2>
         <p class="muted">
-            From Cultivar upward no two plants may have the same name. An other name is not held to that, so look
+            From Cultivar upward no two plants may have the same name or the same clone name. An other name is not held to that, so look
             whether these are the same plant, or whether the name would confuse growers.
         </p>
         <?php foreach ($sameNamed as $other): ?>

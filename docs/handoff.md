@@ -20,7 +20,8 @@ number or a date instead of reading them whole.
 - **Database:** migrations up to **`0052`** are applied to the real database. **`0053`** (D210) is
   written and must be run on the PC, after a backup; so are wave 4's `0054` and `0055` (other names,
   D227, D228), `0057` (generation, D230) and `0059` (spreadsheet import, D233). `0056` and `0058` were
-  not needed. The next new one is `0060`.
+  not needed. Wave 5's `0065` (cultivar records, D246) moves the ICPS names: run
+  `tools\check-cultivar-move.php` before it. `0060` to `0064` belong to the pedigree view. The next new one is `0066`.
   The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
 - **GitHub** is back after a suspension from 2026-12-13 to 2026-12-16. The repository is public,
   and the automatic test run is on again (`README.md`, "The code on GitHub"). Secret scanning,
@@ -91,7 +92,7 @@ Larger work not built: email of any kind and the other launch items
 - **Two older test pages**, `tests/Browser/photo-selection.html` and `search-suggestions.html`, are
   run by hand in a browser, from a local web server that serves the whole project folder;
   `tests/run.php` does not run them.
-- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 18
+- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 20
   checks. On a test copy it reports the photo files as missing.
 - **The test site:** `tools\test-env.php beside`, then `serve`; switch it `off` afterwards
   (`config\test-site.local.php` must be gone). It needs `app.debug` on. To seed it, set

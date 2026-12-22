@@ -6,6 +6,7 @@ namespace SarrSelectReg\Cultivars;
 
 use SarrSelectReg\Core\PartialDate;
 use SarrSelectReg\Core\RecordCode;
+use SarrSelectReg\Crosses\ParentName;
 
 /**
  * One cultivar record, as read from the database: a cultivar name with a
@@ -33,6 +34,7 @@ final class Cultivar
         public readonly ?string $publishedIn,
         public readonly ?PartialDate $publishedDate,
         public readonly ?string $note,
+        public readonly int $createdBy,
         public readonly string $createdByName,
         public readonly string $createdAt,
         public readonly ?string $updatedByName,
@@ -56,6 +58,7 @@ final class Cultivar
             $text('published_in'),
             $row['published_date'] === null ? null : PartialDate::fromStored((string) $row['published_date'], false),
             $text('note'),
+            (int) $row['created_by'],
             (string) $row['created_by_name'],
             (string) $row['created_at'],
             $text('updated_by_name'),
@@ -84,6 +87,12 @@ final class Cultivar
     public static function quoted(string $name): string
     {
         return "'" . $name . "'";
+    }
+
+    /** True when the ICPS has it under another name than its name here; marks and capitals do not count. */
+    public function icpsNameDiffers(): bool
+    {
+        return $this->icpsName !== null && ParentName::key($this->icpsName) !== $this->nameKey;
     }
 
     /** Where and when the name was published, on one line; null when neither is recorded. */

@@ -126,6 +126,7 @@ trait PlantWiring
             $this->plantOtherNameService(),
             $this->cultivarNameRule(),
             $this->cultivarLinkService(),
+            $this->cultivarLabelService(),
             $this->changeLog()
         );
     }
