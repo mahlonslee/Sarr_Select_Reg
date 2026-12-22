@@ -177,7 +177,7 @@ final class PhotoReader
      *
      * @param list<Photo> $photos
      * @param list<int>   $voted  from votedAmong()
-     * @return list<array<string, mixed>>
+     * @return list<array{photo: Photo, uploader: ?string, canChange: bool, canVote: bool, voted: bool, isNew: bool}>
      */
     private function items(?User $viewer, array $photos, array $voted): array
     {

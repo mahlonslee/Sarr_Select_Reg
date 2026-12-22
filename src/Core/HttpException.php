@@ -16,6 +16,7 @@ namespace SarrSelectReg\Core;
  */
 final class HttpException extends \RuntimeException
 {
+    /** @param array<string, string> $headers more headers for the answer, such as 'Allow' */
     public function __construct(
         private readonly int $status,
         string $message,

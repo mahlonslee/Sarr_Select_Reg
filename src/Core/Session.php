@@ -27,7 +27,7 @@ final class Session
     /** Where the time of the session's last page is kept (a Unix time). */
     private const LAST_ACTIVE_KEY = '_last_active';
 
-    /** The values when this is an in-memory session; null for the real PHP session. */
+    /** @var array<string, mixed>|null the values when this is an in-memory session; null for the real PHP session */
     private ?array $memory = null;
 
     /**

@@ -102,20 +102,8 @@ final class PlantListFilter
     public static function fromQuery(array $values, array $species, array $traits, array $varieties = []): self
     {
         $value = static fn (string $name): string => trim($values[$name] ?? '');
-        $byId = static function (array $choices, string $id): ?object {
-            foreach ($choices as $choice) {
-                if ((string) $choice->id === $id) {
-                    return $choice;
-                }
-            }
-
-            return null;
-        };
-
-        /** @var Species|null $chosenSpecies */
-        $chosenSpecies = $byId($species, $value('species'));
-        /** @var Variety|null $variety */
-        $variety = $byId($varieties, $value('variety'));
+        $chosenSpecies = self::withId($species, $value('species'));
+        $variety = self::withId($varieties, $value('variety'));
         if ($variety === null && $chosenSpecies !== null && $chosenSpecies->becameVariety()) {
             $varietyKey = Species::FORMS_MOVED_TO_VARIETIES[(string) $chosenSpecies->key];
             foreach ($varieties as $one) {
@@ -127,7 +115,7 @@ final class PlantListFilter
             }
         }
         if ($variety !== null && $chosenSpecies === null) {
-            $chosenSpecies = $byId($species, (string) $variety->speciesId);
+            $chosenSpecies = self::withId($species, (string) $variety->speciesId);
         }
         $dropped = null;
         if ($variety !== null && $variety->speciesId !== $chosenSpecies?->id) {
@@ -139,12 +127,30 @@ final class PlantListFilter
             Stage::tryFrom($value('stage')),
             HybridClass::tryFrom($value('class')),
             $chosenSpecies,
-            $byId($traits, $value('trait')),
+            self::withId($traits, $value('trait')),
             TraitMatch::tryFrom($value('trait_is')) ?? TraitMatch::Either,
             self::sortFrom($value('sort')),
             $variety,
             $dropped
         );
+    }
+
+    /**
+     * The choice with this id, as the address writes it; null when there is none.
+     *
+     * @template T of Species|PlantTrait|Variety
+     * @param list<T> $choices
+     * @return T|null
+     */
+    private static function withId(array $choices, string $id): Species|PlantTrait|Variety|null
+    {
+        foreach ($choices as $choice) {
+            if ((string) $choice->id === $id) {
+                return $choice;
+            }
+        }
+
+        return null;
     }
 
     /**

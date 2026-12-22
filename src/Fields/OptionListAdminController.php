@@ -106,7 +106,11 @@ final class OptionListAdminController extends Controller
         return $this->redirect('/admin/lists/' . $list->id);
     }
 
-    /** Add choices, one per line. @param array<string, string> $params */
+    /**
+     * Add choices, one per line.
+     *
+     * @param array<string, string> $params
+     */
     public function addItems(Request $request, array $params): Response
     {
         $admin = $this->requireAdmin($request);
@@ -194,7 +198,11 @@ final class OptionListAdminController extends Controller
 
     // ---- Single choices -----------------------------------------------------
 
-    /** Rename a choice, or move it under another parent. @param array<string, string> $params */
+    /**
+     * Rename a choice, or move it under another parent.
+     *
+     * @param array<string, string> $params
+     */
     public function updateItem(Request $request, array $params): Response
     {
         return $this->itemAction($request, $params, function (User $admin, OptionItem $item) use ($request): string {
@@ -208,7 +216,7 @@ final class OptionListAdminController extends Controller
                 $request->post('label'),
                 self::optionalId($request->post('parent_item_id')),
                 $request->post('inheritance'),
-                $traitDetails ? array_map('intval', array_filter(is_array($species) ? $species : [], 'is_string')) : null,
+                $traitDetails ? array_map('intval', array_values(array_filter(is_array($species) ? $species : [], 'is_string'))) : null,
                 $traitDetails ? $request->post('description') : null
             );
 
