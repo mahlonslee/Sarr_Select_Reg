@@ -106,7 +106,7 @@ user admin, backups, the settings page, the change-log pages), `CollectionWiring
 (grower copies, clones, later receipts, the Growers pages), `CorrectionWiring`
 (suggested corrections), `CrossWiring`
 (Directional Cross, Seed Cross, Growout), `FieldWiring` (custom fields and dropdown
-lists), `PhotoReportWiring` (photos, notes and grow reports), `PlantWiring`
+lists), `GrowerSheetWiring` (importing a member's own spreadsheet), `PhotoReportWiring` (photos, notes and grow reports), `PlantWiring`
 (plants, their services and search, the Home page) and `StageWiring` (stage
 requests, evidence, votes, ICPS suggestions). Callers do not see the traits: every
 factory is still a method of `App`. `App` and these traits are the only `Core`
@@ -1111,6 +1111,31 @@ The importer never writes a table itself: it calls `PlantService`, `GrowerCopySe
 same as for a record typed by hand. The one table it writes itself is its own,
 `import_ledger`. A change to the mapping belongs in `SheetRowMapper`; to which rows are one
 plant in `RowJoiner`; to the sheet's columns in `SarraceniaSheet` (any sheet name, `--sheet`).
+
+### Importing a member's spreadsheet: `src/GrowerSheets/` (D233 to D235)
+
+My collection > Import a spreadsheet: a member brings a sheet with any columns, matches them to
+the site's fields, checks every row, and confirms. Unlike the tool above it is part of the site,
+knows no particular sheet, and writes only in the member's own name. It shares with the tool what
+is not about one sheet: `XlsxReader`, `ZipFile`, `SheetSource` and `ImportLedger` of `src/Import/`.
+
+| Class | Its one job |
+|---|---|
+| `SheetImportController` | The pages, one a step. A step whose earlier one is not done leads back to it. |
+| `ImportAccess` | Who may import (`Setting::MembersMayImport`). |
+| `SheetImportService` | The steps and their promises: rehearse and undo, all or nothing, only what was confirmed. |
+| `SheetFileReader`, `CsvReader`, `SheetTable`, `UnreadableSheet` | An uploaded file, within limits, as headings and cells of text. |
+| `ColumnTargets`, `ColumnTarget`, `SheetAnswers` | What a column can be, what its heading proposes, and what the member answered. |
+| `RowReader`, `CellReader`, `ReadRow` | What a row says, in the shape the site's forms send it. A cell that is not clear goes in the note; nothing is guessed. |
+| `PlantNameRepository`, `PlantMatcher`, `KnownPlant` | Plants on the site with the name of a row. |
+| `SheetPlan`, `CheckedRow`, `RowChoice` | Every row with its problem, possible duplicates and choice; `SheetPlan::mark()` stands for exactly that. |
+| `RowWriter`, `RowNotImported`, `RehearsalOver` | Writes one row through the services, for the rehearsal and the import alike. |
+| `SheetDraft`, `SheetDraftRepository` | The import in progress between the pages (table `sheet_drafts`). |
+
+The rehearsal writes every row for real inside a transaction and undoes it by throwing
+`RehearsalOver`, so there is no second set of rules to keep in step. **To let a column be something
+new**, add it to `ColumnTargets` and read it in `RowReader`. **A new kind of name a plant can have**
+is one more column in `PlantNameRepository`.
 
 ### Checking in the browser: the test copy
 

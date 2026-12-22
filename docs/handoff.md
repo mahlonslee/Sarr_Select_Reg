@@ -44,7 +44,8 @@ number or a date instead of reading them whole.
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220 and D225 to D235.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220 and D225 to D234.
+- **Who may import a spreadsheet** (D235): Admins only as built; a switch in Admin > Settings opens it to members.
 - **Whether a merge should move holders' collection records** to the kept plant. D64 says no, and the
   merge form now says so; a finished change that moves them is
   `plans/holiday/combined-wave4/optional-merge-moves.patch` in the project's shared folder.
