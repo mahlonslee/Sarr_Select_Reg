@@ -70,7 +70,8 @@ $filesDescribedBy = 'field-photos-help' . ($datesError !== null ? ' field-photo_
             </label>
             <div class="form-field__help">
                 Your name is drawn into the corner of the picture. It cannot be taken off later, or added later,
-                without uploading the photo again. Whether this box starts ticked is set on
+                without uploading the photo again. Everyone who sees the photo can read it, also where a
+                collection record keeps its holder's name hidden. Whether this box starts ticked is set on
                 <a href="<?= $this->e($this->url('/account')) ?>">My account</a>.
             </div>
         </div>
