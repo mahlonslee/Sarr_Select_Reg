@@ -80,6 +80,13 @@ final class ImageResizer
             );
         }
 
+        if (!PictureMemory::allows($width * $height, $info[2])) {
+            throw new \InvalidArgumentException(
+                'is too large for this server to open: ' . number_format($width * $height / 1_000_000, 1)
+                . ' megapixels. Make it smaller and add it again.'
+            );
+        }
+
         if (PictureEnd::extraBytes((string) file_get_contents($path), $info[2]) > 0) {
             throw new \InvalidArgumentException(
                 'has something added after the picture, so it is not accepted. (Some phones store a short video'

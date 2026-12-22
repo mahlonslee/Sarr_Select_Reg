@@ -12,6 +12,9 @@ namespace SarrSelectReg\Core;
  * - Every uncaught error is written to storage/logs/php-errors.log. The file
  *   has a size cap ('logs.max_bytes'): past it, it is set aside as
  *   php-errors.log.1 and a new one is started (Core\LogFile).
+ * - An error PHP cannot turn into an exception (out of memory, out of time)
+ *   ends the request at once; PHP logs it, and the visitor still gets the
+ *   error page instead of an empty one (handleShutdown()).
  * - Visitors see full details only when app.debug is true on a development PC;
  *   on a public host ('app.environment' => 'production') they always see a
  *   plain "something went wrong" page.
@@ -43,6 +46,7 @@ final class ErrorHandler
 
         set_error_handler([self::class, 'handleError']);
         set_exception_handler([self::class, 'handleException']);
+        register_shutdown_function([self::class, 'handleShutdown']);
     }
 
     /**
@@ -76,6 +80,31 @@ final class ErrorHandler
             exit(1);
         }
 
+        self::sendErrorPage($error);
+    }
+
+    /**
+     * Runs at the end of every request: when it ended in an error that PHP does
+     * not hand to handleException(), show the error page. PHP has logged it.
+     */
+    public static function handleShutdown(): void
+    {
+        $last = error_get_last();
+        if ($last === null || PHP_SAPI === 'cli' || !self::endsRequest($last['type'])) {
+            return;
+        }
+
+        self::sendErrorPage(new \ErrorException($last['message'], 0, $last['type'], $last['file'], $last['line']));
+    }
+
+    /** True for the kinds of error that stop PHP at once. */
+    public static function endsRequest(int $type): bool
+    {
+        return in_array($type, [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true);
+    }
+
+    private static function sendErrorPage(\Throwable $error): void
+    {
         // Throw away any half-built page so the error page is not mixed into it.
         while (ob_get_level() > 0) {
             ob_end_clean();

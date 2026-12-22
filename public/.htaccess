@@ -13,17 +13,20 @@ Options -Indexes
 
 # Photo uploads (DECISIONS D46): each file at most 20 MB, at most 10 files in
 # one form. post_max_size is the whole form: ten 20 MB files and a little more.
+# memory_limit lets the largest picture allowed (50 megapixels) be opened.
 # These lines work where PHP runs inside Apache (XAMPP); .user.ini in this
 # folder says the same for hosts that run PHP another way.
 <IfModule mod_php.c>
     php_value upload_max_filesize 20M
     php_value post_max_size 210M
     php_value max_file_uploads 10
+    php_value memory_limit 512M
 </IfModule>
 <IfModule php_module>
     php_value upload_max_filesize 20M
     php_value post_max_size 210M
     php_value max_file_uploads 10
+    php_value memory_limit 512M
 </IfModule>
 
 # Settings files are not for visitors.
