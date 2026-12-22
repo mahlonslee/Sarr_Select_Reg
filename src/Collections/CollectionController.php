@@ -51,6 +51,7 @@ final class CollectionController extends Controller
 
         return $this->render('collections/mine', [
             'copies'     => $copies,
+            'canImport'  => $this->app->importAccess()->allows($user),
             'pagination' => $found['pagination'],
             // Each plant's main photo, for the first column.
             'thumbs' => $this->app->photoReader()->mainOfPlants(

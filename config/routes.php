@@ -27,6 +27,7 @@ use SarrSelectReg\Crosses\SeedCrossController;
 use SarrSelectReg\Fields\FieldAdminController;
 use SarrSelectReg\Fields\OptionListAdminController;
 use SarrSelectReg\Growers\GrowerController;
+use SarrSelectReg\GrowerSheets\SheetImportController;
 use SarrSelectReg\Pages\PageController;
 use SarrSelectReg\Photos\PhotoController;
 use SarrSelectReg\Photos\PhotoUploadController;
@@ -152,6 +153,20 @@ return static function (Router $router): void {
     // public ID of its own. A copy is added from the plant's page.
     $router->get('/my/collection', [CollectionController::class, 'mine']);
     $router->post('/plants/{code}/copies/new', [CollectionController::class, 'add']);
+
+    // Importing a spreadsheet into one's own collection (D233), one page a step. Nothing is
+    // made before the last: upload, match the columns, check the rows, confirm.
+    $router->get('/my/collection/import', [SheetImportController::class, 'uploadForm']);
+    $router->post('/my/collection/import', [SheetImportController::class, 'upload']);
+    $router->post('/my/collection/import/cancel', [SheetImportController::class, 'cancel']);
+    $router->post('/my/collection/import/sheet', [SheetImportController::class, 'useSheet']);
+    $router->get('/my/collection/import/columns', [SheetImportController::class, 'columnsForm']);
+    $router->post('/my/collection/import/columns', [SheetImportController::class, 'matchColumns']);
+    $router->get('/my/collection/import/check', [SheetImportController::class, 'checkForm']);
+    $router->post('/my/collection/import/check', [SheetImportController::class, 'choose']);
+    $router->get('/my/collection/import/confirm', [SheetImportController::class, 'confirmForm']);
+    $router->post('/my/collection/import/confirm', [SheetImportController::class, 'import']);
+
     $router->get('/copies/{id}', [CollectionController::class, 'show']);
     $router->get('/copies/{id}/edit', [CollectionController::class, 'editForm']);
     $router->post('/copies/{id}/edit', [CollectionController::class, 'update']);

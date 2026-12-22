@@ -2100,6 +2100,23 @@ select.input--short {
     gap: 6px 14px;
 }
 
+/* Import a spreadsheet: the file's name with "Cancel this import" beside it,
+   and the dropdown of a column or a row, in a table cell. */
+.sheet-import__file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+}
+
+.sheet-import__choice select {
+    min-width: 14rem;
+    max-width: 100%;
+}
+
+
 
 /* 6. Screen widths --------------------------------------------------------- */
 

@@ -16,7 +16,8 @@ declare(strict_types=1);
  * (evidence.registered_cultivar.*), the Registered Cultivar approval rule
  * (review.registered_cultivar.*), whether new accounts wait for an Admin's
  * approval (accounts.approve_new) and how to reach an Admin
- * (app.admin_contact). Each is marked "Admin > Settings" below.
+ * (app.admin_contact), and whether members may import a spreadsheet
+ * (import.open_to_members). Each is marked "Admin > Settings" below.
  * For those, the value here (or in config.local.php) is the DEFAULT: a value
  * an Admin saved on the page wins over both files until "Back to the default"
  * is pressed there. Every other setting is changed only in the files.
@@ -172,6 +173,13 @@ return [
         // Accounts made with tools\create-user.php never wait.
         // Admin > Settings: this is the default.
         'approve_new' => true,
+    ],
+
+    'import' => [
+        // true: every member may import a spreadsheet of their own plants (My collection).
+        // false: only Admins may (DECISIONS D235).
+        // Admin > Settings: this is the default.
+        'open_to_members' => false,
     ],
 
     'session' => [

@@ -5,6 +5,7 @@
  *
  * @var \SarrSelectReg\Core\View                          $this
  * @var list<\SarrSelectReg\Collections\GrowerCopy>       $copies     this page's copies
+ * @var bool                                             $canImport  may the member import a spreadsheet (D235)?
  * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var array<int, \SarrSelectReg\Photos\Photo>           $thumbs plant id => its main photo, for the plants that have one
  */
@@ -17,6 +18,11 @@ use SarrSelectReg\Core\Text;
     <a href="<?= $this->e($this->url('/plants')) ?>">Plants</a> and choose "I grow this plant".
     A plant you pick out of your own Growout is added for you.
 </p>
+<?php if ($canImport): ?>
+    <p>
+        <a class="btn btn--outline" href="<?= $this->e($this->url('/my/collection/import')) ?>">Import a spreadsheet</a>
+    </p>
+<?php endif; ?>
 
 <section class="card">
     <?php if ($copies === []): ?>

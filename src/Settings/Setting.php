@@ -29,6 +29,7 @@ enum Setting: string
     case RegisteredReportGrowers = 'evidence.registered_cultivar.report_growers';
     case RegisteredPhotos = 'evidence.registered_cultivar.photos';
     case AdminContact = 'app.admin_contact';
+    case MembersMayImport = 'import.open_to_members';
 
     /** The longest site name, in characters: it has to fit the page header and a browser tab. */
     public const SITE_NAME_MAX_LENGTH = 80;
@@ -59,6 +60,7 @@ enum Setting: string
             self::RegisteredReportGrowers => 9,
             self::RegisteredPhotos        => 10,
             self::AdminContact            => 11,
+            self::MembersMayImport        => 12,
         };
     }
 
@@ -89,6 +91,7 @@ enum Setting: string
             self::RegisteredReportGrowers => 'Growers with a public grow report, for Registered Cultivar',
             self::RegisteredPhotos        => 'Public photos, for Registered Cultivar',
             self::AdminContact            => 'How to reach an Admin',
+            self::MembersMayImport        => 'Members may import a spreadsheet',
         };
     }
 
@@ -105,15 +108,16 @@ enum Setting: string
             self::ApproveNewAccounts => 'With Yes, someone who registers cannot sign in until an Admin approves the account on Admin > Users. With No, they are signed in at once.',
             self::AdminContact => 'Shown to everyone on the Privacy page, for questions and for asking to close an account. Plain text, no links; '
                 . 'anything you write here is public, so put an email address only if it may be seen by anyone.',
+            self::MembersMayImport => 'With Yes, every member sees "Import a spreadsheet" on My collection and can add their own plants from a file. With No, only Admins can.',
         };
     }
 
     public function kind(): SettingKind
     {
         return match ($this) {
-            self::SiteName, self::AdminContact         => SettingKind::Text,
-            self::AdminAlone, self::ApproveNewAccounts => SettingKind::YesNo,
-            default                                    => SettingKind::WholeNumber,
+            self::SiteName, self::AdminContact => SettingKind::Text,
+            self::AdminAlone, self::ApproveNewAccounts, self::MembersMayImport => SettingKind::YesNo,
+            default => SettingKind::WholeNumber,
         };
     }
 
@@ -157,14 +161,14 @@ enum Setting: string
     {
         return match ($this) {
             self::ModeratorApprovals => ['1' => 'One Moderator', '2' => 'Two different Moderators'],
-            self::AdminAlone, self::ApproveNewAccounts => ['1' => 'Yes', '0' => 'No'],
+            self::AdminAlone, self::ApproveNewAccounts, self::MembersMayImport => ['1' => 'Yes', '0' => 'No'],
             default => [],
         };
     }
 
     /**
      * The value used when the config files name none: the same as in
-     * config/config.php (D84, D86, D147, D184).
+     * config/config.php (D84, D86, D147, D184, D235).
      */
     public function builtIn(): int|bool|string
     {
@@ -182,6 +186,8 @@ enum Setting: string
             self::RegisteredPhotos        => 10,
             // No address: the owner gives none (D192); the Admins put the real way here.
             self::AdminContact            => 'Ask any Moderator or Admin of the registry.',
+            // Off until the owner opens it (D235).
+            self::MembersMayImport        => false,
         };
     }
 

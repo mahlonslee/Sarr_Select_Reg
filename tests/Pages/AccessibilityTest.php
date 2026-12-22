@@ -10,6 +10,7 @@ use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
+use SarrSelectReg\Tests\GrowerSheets\MadeUpSheet;
 
 /**
  * What a keyboard or a screen reader needs from every page (D149 choices 15
@@ -67,6 +68,8 @@ final class AccessibilityTest extends ControllerTestCase
     private const ADMIN_PAGES = [
         '/admin', '/admin/users', '/admin/change-log', '/admin/backups', '/admin/settings', '/admin/fields',
         '/admin/fields/plant', '/admin/fields/plant/new', '/admin/lists', '/admin/classification-names', '/admin/classification-names/1',
+        // An import in progress, from setUp(); importing is for Admins until one opens it (D235).
+        '/my/collection/import', '/my/collection/import/columns', '/my/collection/import/check', '/my/collection/import/confirm',
     ];
 
     public function setUp(): void
@@ -100,6 +103,24 @@ final class AccessibilityTest extends ControllerTestCase
         $this->app()->correctionService()->suggest(
             $this->otherGrower, CorrectionTarget::Plant, $plant->id, 'name', 'Big Red Sunset', 'The label on the pot says so.'
         );
+        $this->startImport();
+    }
+
+    public function tearDown(): void
+    {
+        MadeUpSheet::cleanUp();
+        parent::tearDown();
+    }
+
+    /** An Admin's import with a row of each kind: ready, a possible duplicate, one with a problem and one with a remark. */
+    private function startImport(): void
+    {
+        $imports = $this->app()->sheetImportService();
+        $imports->upload($this->admin, MadeUpSheet::upload(MadeUpSheet::csv([
+            ['Name', 'Date', 'Notes'], ['Bog Star', '2024', 'Tall.'], ['Big Red', '', ''], ['', '2024', ''], ['Fen Light', 'last spring', ''],
+        ])));
+        $draft = $imports->draftOf($this->admin) ?? $this->fail('The import did not start.');
+        $imports->matchColumns($this->admin, $draft, ['A' => 'name', 'B' => 'acquired_date', 'C' => 'notes'], false, 'public');
     }
 
     public function testEveryPageAVisitorSeesIsBuiltForKeyboardAndScreenReader(): void

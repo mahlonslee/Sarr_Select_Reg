@@ -171,7 +171,7 @@ final class RoutePermissionsTest extends PermissionsTestCase
         $endedCopy = ['{id}' => '3'];
         $clone = ['{id}' => '1', '{clone_id}' => '1'];
         $receipt = ['{id}' => '1', '{receipt_id}' => '1'];
-        $photo = ['photos' => true];
+        $photo = $this->uploadedPhoto();
         $member = self::SIGNED_IN;
 
         return [
@@ -216,6 +216,19 @@ final class RoutePermissionsTest extends PermissionsTestCase
             'GET /account/new-password'  => [$member],
             'POST /account/new-password' => [$member],
             'GET /my/collection'     => [$member],
+
+            // Importing a spreadsheet: Admins, until an Admin opens it to members (D235).
+            'GET /my/collection/import'          => [[self::ADMIN]],
+            'POST /my/collection/import'         => [[self::ADMIN], [], [], [], $this->uploadedSheet()],
+            'POST /my/collection/import/cancel'  => [[self::ADMIN]],
+            'POST /my/collection/import/sheet'   => [[self::ADMIN], [], ['sheet_name' => 'CSV']],
+            'GET /my/collection/import/columns'  => [[self::ADMIN]],
+            'POST /my/collection/import/columns' => [[self::ADMIN], [], ['match' => ['A' => 'name', 'B' => 'from_name'], 'notes' => 'private']],
+            'GET /my/collection/import/check'    => [[self::ADMIN]],
+            'POST /my/collection/import/check'   => [[self::ADMIN], [], ['choice' => ['2' => 'skip']]],
+            'GET /my/collection/import/confirm'  => [[self::ADMIN]],
+            'POST /my/collection/import/confirm' => [[self::ADMIN], [], ['mark' => $this->importMark()]],
+
             'GET /my/requests'       => [$member],
             'GET /my/suggestions'    => [$member],
 
@@ -366,7 +379,7 @@ final class RoutePermissionsTest extends PermissionsTestCase
         $path = strtr($route['pattern'], $values);
         $this->assertFalse(str_contains($path, '{'), "Fill in the placeholder in $name.");
 
-        return [$allowed, $path, $post, $query, $files === [] ? [] : $this->uploadedPhoto()];
+        return [$allowed, $path, $post, $query, $files];
     }
 
     /**

@@ -10,6 +10,7 @@ use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Crosses\Growout;
+use SarrSelectReg\GrowerSheets\SheetDraftRepository;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Settings\Setting;
 use SarrSelectReg\Stages\ApprovalRule;
@@ -111,6 +112,7 @@ final class PageController extends Controller
             // The periods the page quotes are the code's own, so the page cannot drift from them.
             'declinedKept' => AccountRetention::DECLINED_KEPT,
             'waitingKept'  => AccountRetention::WAITING_KEPT,
+            'sheetKept'    => SheetDraftRepository::KEPT_DAYS,
             'backupsKept'  => $this->app->backupService()->keep(),
             'closedName'   => UserAdminService::CLOSED_NAME,
             'adminContact' => $this->app->settings()->string(Setting::AdminContact),

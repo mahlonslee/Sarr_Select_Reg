@@ -197,7 +197,7 @@ final class UserRepository
      * bytes nobody knows; where they grow, their zone and time zone are
      * emptied; the account is taken off the Growers list; and every
      * sign-in it has ends (session_epoch). The time is kept in erased_at.
-     * When the member last visited is deleted too.
+     * When the member last visited, and a spreadsheet they were importing, are deleted too.
      *
      * The caller decides what else changes (approval, blocked) and logs it.
      */
@@ -220,6 +220,7 @@ final class UserRepository
             ]
         );
         $this->db->run('DELETE FROM member_visits WHERE user_id = ?', [$id]);
+        $this->db->run('DELETE FROM sheet_drafts WHERE user_id = ?', [$id]);
     }
 
     public function recordSignIn(int $id): void
