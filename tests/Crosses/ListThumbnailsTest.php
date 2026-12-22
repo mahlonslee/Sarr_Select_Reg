@@ -40,7 +40,7 @@ final class ListThumbnailsTest extends ControllerTestCase
         $growouts = $this->growoutsCard($this->send('GET', '/')->body());
         $this->assertTrue(str_contains($growouts, 'GO-000001'), 'The Growout is listed.');
         $this->assertFalse(str_contains($growouts, 'class="list-thumb'), 'No thumbnail.');
-        $this->assertTrue(str_contains($growouts, '<th class="table__thumb"><span class="visually-hidden">Photo</span></th>'), 'The column is there.');
+        $this->assertTrue(str_contains($growouts, '<th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th>'), 'The column is there.');
     }
 
     // ---- Crosses list: parent thumbnails ----------------------------------------------

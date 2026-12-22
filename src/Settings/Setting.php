@@ -133,6 +133,21 @@ enum Setting: string
     }
 
     /**
+     * The guideline this one may not be set below, or null when there is
+     * none: a Registered Cultivar never needs less than a Cultivar does.
+     * SettingsAdminService checks it.
+     */
+    public function notBelow(): ?self
+    {
+        return match ($this) {
+            self::RegisteredCollections   => self::EvidenceCollections,
+            self::RegisteredReportGrowers => self::EvidenceReportGrowers,
+            self::RegisteredPhotos        => self::EvidencePhotos,
+            default                       => null,
+        };
+    }
+
+    /**
      * The answers offered as a dropdown, by the text the form sends; empty
      * for a setting that is typed into a box.
      *

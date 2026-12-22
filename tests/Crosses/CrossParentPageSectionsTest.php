@@ -98,7 +98,7 @@ final class CrossParentPageSectionsTest extends ControllerTestCase
         foreach (['/crosses/DC-000001', '/seed-crosses/SC-000001'] as $path) {
             $page = $this->send('GET', $path)->body();
             $this->assertSame(0, substr_count($page, 'class="list-thumb"'), "$path: no thumbnail.");
-            $this->assertSame(1, substr_count($page, '<th class="table__thumb"><span class="visually-hidden">Photo</span></th>'), "$path: the column is there.");
+            $this->assertSame(1, substr_count($page, '<th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th>'), "$path: the column is there.");
         }
     }
 

@@ -6,6 +6,7 @@ namespace SarrSelectReg\Core;
 
 use PDO;
 use PDOStatement;
+use Pdo\Sqlite;
 
 /**
  * The database connection and a few safe helpers around PDO.
@@ -21,7 +22,7 @@ use PDOStatement;
  */
 final class Database
 {
-    private readonly PDO $pdo;
+    private readonly Sqlite $pdo;
 
     /**
      * True while transaction() has a transaction open. Kept here rather than
@@ -43,7 +44,7 @@ final class Database
             }
         }
 
-        $this->pdo = new PDO('sqlite:' . $path, null, null, [
+        $this->pdo = new Sqlite('sqlite:' . $path, null, null, [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
@@ -53,6 +54,9 @@ final class Database
         $this->pdo->exec('PRAGMA foreign_keys = ON');
         // Wait up to 5 s for another request's write instead of failing at once.
         $this->pdo->exec('PRAGMA busy_timeout = 5000');
+
+        // Names in the order a person counts them: ORDER BY … COLLATE natural_nocase.
+        $this->pdo->createCollation(NaturalOrder::NAME, NaturalOrder::compare(...));
 
         if ($path !== ':memory:') {
             // Write-ahead logging: readers are not blocked while someone saves.

@@ -39,7 +39,7 @@ final class CollectionBlocksAndTrailTest extends ControllerTestCase
     /** The breadcrumb line of a page as text, e.g. "My collection › SARR-000001", and its links. */
     private static function trail(string $page): array
     {
-        if (preg_match('~<p class="breadcrumb">(.*?)</p>~s', $page, $match) !== 1) {
+        if (preg_match('~<nav class="breadcrumb" aria-label="Breadcrumb">(.*?)</nav>~s', $page, $match) !== 1) {
             return ['text' => '', 'links' => []];
         }
         preg_match_all('~<a href="([^"]+)">~', $match[1], $links);

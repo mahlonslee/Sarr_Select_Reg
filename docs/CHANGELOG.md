@@ -56,6 +56,22 @@ Tests: `BackupServiceTest`. No migration.
 - `tools/check-integrity.php` checks classes against shares, and shares over 100.
 
 No migration.
+## 2026-12-22 — Small fixes and accessibility gaps (D206)
+
+The list of small things noted and not done, and what `ACCESSIBILITY.md` had open.
+
+- **Forms.** An error is read with its field by a screen reader on every form. Add and Edit a
+  plant use the card's whole width, two fields to a row where there is room.
+- **Pages.** The breadcrumb is a named `<nav>`; every table heading has a `scope`; checkboxes
+  and dropdown lists follow the dark theme; the page numbers under a list have commas.
+- **"Not allowed" pages** lead back to the record they are about.
+- **Names** sort by one rule on the Growers list and on Admin > Users (`Core\NaturalOrder`).
+- **Admin > Settings** refuses a guideline for a Registered Cultivar that is below the same one
+  for a Cultivar.
+- **The test runner** goes on when a test's `setUp()` and `tearDown()` both fail.
+
+New tests: `NaturalOrderTest`, `FormErrorTest`, `TestRunnerTest`, and cases in
+`ErrorPageBackLinkTest`, `SettingsPageTest`, `UserListOrderTest` and `PaginationTest`. No migration.
 
 ## 2026-12-14 — Security choices before launch (D202)
 

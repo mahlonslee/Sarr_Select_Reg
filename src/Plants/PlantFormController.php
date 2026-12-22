@@ -138,11 +138,7 @@ final class PlantFormController extends Controller
     {
         $user = $this->requireUser($request);
         $plant = $this->plantFrom($params);
-        try {
-            $this->app->plantService()->guardEditable($user, $plant);
-        } catch (HttpException $notAllowed) {
-            throw $notAllowed->withBackLink($plant->path(), $plant->code());
-        }
+        $this->app->plantService()->guardEditable($user, $plant);
         $correction = $this->correctionFor($request, CorrectionTarget::Plant, $plant->id);
 
         $fieldValues = $this->app->fieldValueService();

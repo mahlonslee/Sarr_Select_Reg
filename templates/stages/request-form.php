@@ -90,20 +90,16 @@ $plantLabel = $plant->code() . ($plant->name !== null ? ' · ' . $plant->name : 
                 <div class="form-field__help" id="field-reason-help">
                     For example how it differs from similar plants, who grows it, and how it has done in their conditions.
                 </div>
-                <textarea id="field-reason" name="reason" rows="8" required aria-describedby="field-reason-help"
+                <textarea id="field-reason" name="reason" rows="8" required <?= $this->fieldState('field-reason', $errors['reason'] ?? null, hasHelp: true) ?>
                           maxlength="<?= StageRequestService::REASON_MAX ?>"><?= $this->e($old['reason']) ?></textarea>
-                <?php if (isset($errors['reason'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['reason']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-reason', 'error' => $errors['reason'] ?? null]) ?>
             </div>
             <?php if ($declined !== null): ?>
                 <div class="form-field<?= isset($errors['changed_since']) ? ' has-error' : '' ?>">
                     <label for="field-changed_since">What has changed since the earlier request was declined? (required)</label>
-                    <textarea id="field-changed_since" name="changed_since" rows="5" required
+                    <textarea id="field-changed_since" name="changed_since" rows="5" required <?= $this->fieldState('field-changed_since', $errors['changed_since'] ?? null) ?>
                               maxlength="<?= StageRequestService::REASON_MAX ?>"><?= $this->e($old['changed_since']) ?></textarea>
-                    <?php if (isset($errors['changed_since'])): ?>
-                        <div class="form-field__error"><?= $this->e($errors['changed_since']) ?></div>
-                    <?php endif; ?>
+                    <?= $this->partial('partials/field-error', ['id' => 'field-changed_since', 'error' => $errors['changed_since'] ?? null]) ?>
                 </div>
             <?php endif; ?>
             <div class="button-row">

@@ -75,7 +75,7 @@ foreach ($items as $item) {
             <?php if ($parentList !== null): ?>
                 <div class="form-field<?= isset($errors['parent_item_id']) ? ' has-error' : '' ?>">
                     <label for="add-parent">Under which <?= $this->e($parentList->name) ?></label>
-                    <select id="add-parent" name="parent_item_id" required>
+                    <select id="add-parent" name="parent_item_id" required <?= $this->fieldState('add-parent', $errors['parent_item_id'] ?? null) ?>>
                         <option value="">Choose…</option>
                         <?php foreach ($parentItems as $parentItem): ?>
                             <option value="<?= $parentItem->id ?>" <?= $old['parent_item_id'] === (string) $parentItem->id ? 'selected' : '' ?>>
@@ -83,18 +83,14 @@ foreach ($items as $item) {
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <?php if (isset($errors['parent_item_id'])): ?>
-                        <div class="form-field__error"><?= $this->e($errors['parent_item_id']) ?></div>
-                    <?php endif; ?>
+                    <?= $this->partial('partials/field-error', ['id' => 'add-parent', 'error' => $errors['parent_item_id'] ?? null]) ?>
                 </div>
             <?php endif; ?>
             <div class="form-field<?= isset($errors['labels']) ? ' has-error' : '' ?>">
                 <label for="add-labels">Choices, one per line</label>
                 <div class="form-field__help" id="add-labels-help">Paste or type as many as you like. Ones already in the list are skipped.</div>
-                <textarea id="add-labels" name="labels" rows="5" required aria-describedby="add-labels-help"><?= $this->e($old['labels']) ?></textarea>
-                <?php if (isset($errors['labels'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['labels']) ?></div>
-                <?php endif; ?>
+                <textarea id="add-labels" name="labels" rows="5" required <?= $this->fieldState('add-labels', $errors['labels'] ?? null, hasHelp: true) ?>><?= $this->e($old['labels']) ?></textarea>
+                <?= $this->partial('partials/field-error', ['id' => 'add-labels', 'error' => $errors['labels'] ?? null]) ?>
             </div>
             <?php if ($isTraitList): ?>
                 <?= $this->partial('admin/lists/inheritance-select', [

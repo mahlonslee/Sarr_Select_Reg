@@ -231,11 +231,11 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
                             ['sort' => $sort, 'column' => $column, 'path' => '/plants', 'query' => $filters] + $more
                         );
                         ?>
-                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th>
                         <?= $heading('id') ?>
                         <?= $heading('name') ?>
                         <?php if ($makeupColumn): ?>
-                            <th>Makeup</th>
+                            <th scope="col">Makeup</th>
                         <?php endif; ?>
                         <?php // The one long heading may wrap, so it does not set the column's width (site.css, D187). ?>
                         <?= $heading('parents', ['label' => 'Pod parent × pollen parent', 'class' => 'table__wrap-heading']) ?>

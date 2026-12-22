@@ -114,8 +114,10 @@ final class DirectionalCrossService
      */
     public function update(User $actor, int $id, array $input, array $customRaw, ?CorrectionToApply $correction = null): bool
     {
-        if (!$this->canEdit($actor, $this->existing($id))) {
-            throw HttpException::forbidden('Only the person who added this cross, Moderators and Admins can edit it.');
+        $cross = $this->existing($id);
+        if (!$this->canEdit($actor, $cross)) {
+            throw HttpException::forbidden('Only the person who added this cross, Moderators and Admins can edit it.')
+                ->withBackLink($cross->path(), $cross->code());
         }
 
         return $this->db->transaction(function () use ($actor, $id, $input, $customRaw, $correction): bool {

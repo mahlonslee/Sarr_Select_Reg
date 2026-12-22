@@ -18,6 +18,7 @@
  * @var list<\SarrSelectReg\Users\Role>  $roles
  */
 use SarrSelectReg\Audit\LoggedKind;
+use SarrSelectReg\Core\Text;
 use SarrSelectReg\Users\AccountRetention;
 use SarrSelectReg\Users\UserAdminService;
 
@@ -48,7 +49,7 @@ use SarrSelectReg\Users\UserAdminService;
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>Name</th><th>Email</th><th>Registered</th><th>Cleared on</th><th>Decision</th></tr>
+                    <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Registered</th><th scope="col">Cleared on</th><th scope="col">Decision</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($waiting as $user): ?>
@@ -88,7 +89,7 @@ use SarrSelectReg\Users\UserAdminService;
     <div class="table-scroll">
         <table class="table">
             <thead>
-                <tr><th>Name</th><th>Email</th><th>Registered</th><th>Cleared on</th><th>Decision</th></tr>
+                <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Registered</th><th scope="col">Cleared on</th><th scope="col">Decision</th></tr>
             </thead>
             <tbody>
             <?php foreach ($declined as $user): ?>
@@ -147,18 +148,18 @@ use SarrSelectReg\Users\UserAdminService;
         <p><?= $query !== '' ? 'No account has a name or email matching “' . $this->e($query) . '”.' : 'No accounts yet.' ?></p>
     <?php else: ?>
     <?php if ($query !== ''): ?>
-        <p class="muted"><?= $this->e((string) $pagination->total) ?> <?= $pagination->total === 1 ? 'account matches' : 'accounts match' ?> “<?= $this->e($query) ?>”.</p>
+        <p class="muted"><?= $this->e(Text::number($pagination->total)) ?> <?= $pagination->total === 1 ? 'account matches' : 'accounts match' ?> “<?= $this->e($query) ?>”.</p>
     <?php endif; ?>
     <div class="table-scroll">
         <table class="table">
             <thead>
                 <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Joined</th>
-                    <th>Last sign-in</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Joined</th>
+                    <th scope="col">Last sign-in</th>
                 </tr>
             </thead>
             <tbody>

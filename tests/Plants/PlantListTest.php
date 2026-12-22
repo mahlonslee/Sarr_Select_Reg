@@ -409,9 +409,9 @@ final class PlantListTest extends ControllerTestCase
     public function testFromIsALesserColumnAndTheParentsAreNot(): void
     {
         $body = $this->list([]);
-        $this->assertTrue(str_contains($body, '<th class="table__sortable table__lesser">'));
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__lesser">\s*<a class="sort-link" href="[^"]*">From</a>#', $body));
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
+        $this->assertTrue(str_contains($body, '<th scope="col" class="table__sortable table__lesser">'));
+        $this->assertTrue((bool) preg_match('#<th scope="col" class="table__sortable table__lesser">\s*<a class="sort-link" href="[^"]*">From</a>#', $body));
+        $this->assertTrue((bool) preg_match('#<th scope="col" class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
     }
 
     public function testARetiredSpeciesStaysAChoiceMarkedRetired(): void
@@ -454,7 +454,7 @@ final class PlantListTest extends ControllerTestCase
     {
         $body = $this->list([]);
 
-        $this->assertTrue(str_contains($body, '<th>Makeup</th>'));
+        $this->assertTrue(str_contains($body, '<th scope="col">Makeup</th>'));
         $this->assertTrue(str_contains($body, '>Flava 50, Leuco. 50</span>'));
         $this->assertTrue(str_contains($body, 'title="Primary Hybrid: Flava 50%, Leucophylla 50%"'), 'The full line as a tooltip.');
         $this->assertTrue(str_contains($body, '>Flava 25, Purp. 50, Unknown 25</span>'));
@@ -466,7 +466,7 @@ final class PlantListTest extends ControllerTestCase
         // hide at phone width. "Added by" was left out so the table fits a desktop page (D180).
         $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => ' table__wrap-heading', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
         foreach ($headings as $heading => $lesser) {
-            $pattern = '#<th class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
+            $pattern = '#<th scope="col" class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
             $this->assertTrue((bool) preg_match($pattern, $body), $heading);
         }
         $this->assertFalse(str_contains($body, '">Added by</a>'), 'No "Added by" heading.');
@@ -524,14 +524,14 @@ final class PlantListTest extends ControllerTestCase
         // Delta alone has no shares: a page of Delta only has no Makeup column at all, not a column of dashes.
         $body = $this->list(['q' => 'Delta']);
         $this->assertTrue(str_contains($body, $this->delta->code()));
-        $this->assertFalse(str_contains($body, '<th>Makeup</th>'));
+        $this->assertFalse(str_contains($body, '<th scope="col">Makeup</th>'));
         $row = explode('</tr>', explode($this->delta->code(), $body, 2)[1], 2)[0];
         $this->assertFalse(str_contains($row, 'plant-list__empty'), 'No Makeup cell, so no empty one.');
         $this->assertSame(8 - 1, substr_count(explode('</tr>', explode('<thead>', $body, 2)[1], 2)[0], '<th'), 'Seven headings.');
 
         // One plant with shares on the page brings the column back, and the others show a dash in it.
         $body = $this->list([]);
-        $this->assertTrue(str_contains($body, '<th>Makeup</th>'));
+        $this->assertTrue(str_contains($body, '<th scope="col">Makeup</th>'));
         $row = explode('</tr>', explode($this->delta->code(), $body, 2)[1], 2)[0];
         $this->assertTrue(str_contains($row, '<td class="plant-list__empty">'), "Delta's Makeup cell is there, marked empty.");
 

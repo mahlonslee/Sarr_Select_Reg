@@ -25,15 +25,13 @@ $fromError = $errors['from_user_id'] ?? null;
     </div>
     <div class="form-field<?= $fromError !== null ? ' has-error' : '' ?>">
         <label for="field-from_user_id">A member of this site</label>
-        <select id="field-from_user_id" name="from_user_id">
+        <select id="field-from_user_id" name="from_user_id" <?= $this->fieldState('field-from_user_id', $fromError) ?>>
             <option value="">—</option>
             <?php foreach ($members as $member): ?>
                 <option value="<?= $member->id ?>" <?= (string) ($old['from_user_id'] ?? '') === (string) $member->id ? 'selected' : '' ?>><?= $this->e($member->displayName) ?></option>
             <?php endforeach; ?>
         </select>
-        <?php if ($fromError !== null): ?>
-            <div class="form-field__error"><?= $this->e($fromError) ?></div>
-        <?php endif; ?>
+        <?= $this->partial('partials/field-error', ['id' => 'field-from_user_id', 'error' => $fromError]) ?>
     </div>
     <?= $this->partial('partials/form-field', [
         'name' => 'from_name', 'label' => 'Or someone else', 'value' => (string) ($old['from_name'] ?? ''),
@@ -56,24 +54,20 @@ $fromError = $errors['from_user_id'] ?? null;
 
 <div class="form-field<?= isset($errors['received_as']) ? ' has-error' : '' ?>">
     <label for="field-received_as">Received as (optional)</label>
-    <select id="field-received_as" name="received_as" aria-describedby="help-received_as">
+    <select id="field-received_as" name="received_as" <?= $this->fieldState('field-received_as', $errors['received_as'] ?? null, hasHelp: true) ?>>
         <option value="">Not recorded</option>
         <?php foreach ($receivedAsChoices as $key => $label): ?>
             <option value="<?= $this->e($key) ?>" <?= (string) ($old['received_as'] ?? '') === $key ? 'selected' : '' ?>><?= $this->e($label) ?></option>
         <?php endforeach; ?>
     </select>
-    <div class="form-field__help" id="help-received_as">What arrived: a division of the plant, a seedling, seed, or a unique plant (one individual with no divisions taken, the only one of its kind, held by its owner).</div>
-    <?php if (isset($errors['received_as'])): ?>
-        <div class="form-field__error"><?= $this->e($errors['received_as']) ?></div>
-    <?php endif; ?>
+    <div class="form-field__help" id="field-received_as-help">What arrived: a division of the plant, a seedling, seed, or a unique plant (one individual with no divisions taken, the only one of its kind, held by its owner).</div>
+    <?= $this->partial('partials/field-error', ['id' => 'field-received_as', 'error' => $errors['received_as'] ?? null]) ?>
 </div>
 
 <div class="form-field<?= isset($errors['number_received']) ? ' has-error' : '' ?>">
     <label for="field-number_received">Number received (optional)</label>
     <input type="number" id="field-number_received" name="number_received" min="1" max="<?= CopyReceipt::NUMBER_MAX ?>" step="1"
-           value="<?= $this->e((string) ($old['number_received'] ?? '')) ?>" aria-describedby="help-number_received">
-    <div class="form-field__help" id="help-number_received">How many you received then, not how many are alive now.</div>
-    <?php if (isset($errors['number_received'])): ?>
-        <div class="form-field__error"><?= $this->e($errors['number_received']) ?></div>
-    <?php endif; ?>
+           value="<?= $this->e((string) ($old['number_received'] ?? '')) ?>" <?= $this->fieldState('field-number_received', $errors['number_received'] ?? null, hasHelp: true) ?>>
+    <div class="form-field__help" id="field-number_received-help">How many you received then, not how many are alive now.</div>
+    <?= $this->partial('partials/field-error', ['id' => 'field-number_received', 'error' => $errors['number_received'] ?? null]) ?>
 </div>

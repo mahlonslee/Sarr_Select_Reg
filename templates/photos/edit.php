@@ -55,20 +55,19 @@
             <img data-frame-picture src="<?= $this->e($this->url($photo->path())) ?>" alt="" draggable="false">
             <div class="photo-frame__square" data-frame-square></div>
         </div>
-        <?php if (isset($errors['frame'])): ?>
-            <p class="form-field__error"><?= $this->e($errors['frame']) ?></p>
-        <?php endif; ?>
+        <?php $frameState = $this->fieldState('field-frame', $errors['frame'] ?? null); ?>
+        <?= $this->partial('partials/field-error', ['id' => 'field-frame', 'error' => $errors['frame'] ?? null]) ?>
         <div class="form-field">
             <label for="field-frame-x">Across: left to right</label>
-            <input type="range" id="field-frame-x" name="frame_x" min="0" max="1" step="0.01" value="<?= $this->e((string) ($photo->frameX ?? 0.5)) ?>">
+            <input type="range" id="field-frame-x" name="frame_x" min="0" max="1" step="0.01" value="<?= $this->e((string) ($photo->frameX ?? 0.5)) ?>" <?= $frameState ?>>
         </div>
         <div class="form-field">
             <label for="field-frame-y">Down: top to bottom</label>
-            <input type="range" id="field-frame-y" name="frame_y" min="0" max="1" step="0.01" value="<?= $this->e((string) ($photo->frameY ?? 0.5)) ?>">
+            <input type="range" id="field-frame-y" name="frame_y" min="0" max="1" step="0.01" value="<?= $this->e((string) ($photo->frameY ?? 0.5)) ?>" <?= $frameState ?>>
         </div>
         <div class="form-field">
             <label for="field-frame-zoom">Zoom: whole width to four times closer</label>
-            <input type="range" id="field-frame-zoom" name="frame_zoom" min="1" max="4" step="0.05" value="<?= $this->e((string) ($photo->frameZoom ?? 1)) ?>">
+            <input type="range" id="field-frame-zoom" name="frame_zoom" min="1" max="4" step="0.05" value="<?= $this->e((string) ($photo->frameZoom ?? 1)) ?>" <?= $frameState ?>>
         </div>
         <?= $this->partial('partials/moderator-reason', [
             'needed' => $needsReason, 'id' => 'field-frame-reason', 'error' => $errors['frame_reason'] ?? null,

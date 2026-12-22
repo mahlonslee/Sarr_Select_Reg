@@ -154,7 +154,8 @@ final class GrowoutController extends Controller
         $user = $this->requireUser($request);
         $growout = $this->growoutFrom($params);
         if (!$this->app->growoutService()->canEdit($user, $growout)) {
-            throw HttpException::forbidden('Only the person who added this growout, Moderators and Admins can edit it.');
+            throw HttpException::forbidden('Only the person who added this growout, Moderators and Admins can edit it.')
+                ->withBackLink($growout->path(), $growout->code());
         }
 
         $correction = $this->correctionFor($request, CorrectionTarget::Growout, $growout->id);

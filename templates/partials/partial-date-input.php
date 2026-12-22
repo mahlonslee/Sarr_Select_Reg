@@ -7,6 +7,7 @@
  * @var string                   $name   e.g. custom[sown]
  * @var string                   $id     id prefix for the inputs
  * @var array<string, string>    $value  year, month, day, approx (as submitted)
+ * @var string|null              $error  optional: message shown under the boxes and tied to each of them
  */
 
 use SarrSelectReg\Core\PartialDate;
@@ -18,16 +19,18 @@ $year = $text('year');
 $month = $text('month');
 $day = $text('day');
 $approx = !empty($value['approx']);
+$error ??= null;
+$state = $this->fieldState($id, $error);
 ?>
 <div class="date-input">
     <label>
         <span class="small">Year</span>
         <input type="text" name="<?= $this->e($name) ?>[year]" id="<?= $this->e($id) ?>-year" value="<?= $this->e($year) ?>"
-               inputmode="numeric" maxlength="4" size="4" placeholder="YYYY" class="date-input__year">
+               inputmode="numeric" maxlength="4" size="4" placeholder="YYYY" class="date-input__year" <?= $state ?>>
     </label>
     <label>
         <span class="small">Month</span>
-        <select name="<?= $this->e($name) ?>[month]">
+        <select name="<?= $this->e($name) ?>[month]" <?= $state ?>>
             <option value="">—</option>
             <?php foreach (PartialDate::monthNames() as $index => $monthName): ?>
                 <option value="<?= $index + 1 ?>" <?= $month === (string) ($index + 1) ? 'selected' : '' ?>><?= $monthName ?></option>
@@ -36,7 +39,7 @@ $approx = !empty($value['approx']);
     </label>
     <label>
         <span class="small">Day</span>
-        <select name="<?= $this->e($name) ?>[day]">
+        <select name="<?= $this->e($name) ?>[day]" <?= $state ?>>
             <option value="">—</option>
             <?php for ($d = 1; $d <= 31; $d++): ?>
                 <option value="<?= $d ?>" <?= $day === (string) $d ? 'selected' : '' ?>><?= $d ?></option>
@@ -49,3 +52,4 @@ $approx = !empty($value['approx']);
     </label>
 </div>
 <div class="form-field__help">Year alone is fine. Tick Approximate if you are not sure.</div>
+<?= $this->partial('partials/field-error', ['id' => $id, 'error' => $error]) ?>

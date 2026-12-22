@@ -94,16 +94,16 @@ final class CrossListSortTest extends ControllerTestCase
     {
         $body = $this->page([]);
         // Newest first: the ID column is the main sort, descending.
-        $this->assertTrue(str_contains($body, '<th class="table__sortable" aria-sort="descending">'));
+        $this->assertTrue(str_contains($body, '<th scope="col" class="table__sortable" aria-sort="descending">'));
         $this->assertTrue(str_contains($body, 'href="/crosses?sort=id">ID<span class="sort-link__arrow" aria-hidden="true">▼</span></a>'));
         $this->assertTrue(str_contains($body, 'href="/crosses?sort=parents%2C-id">Pod parent × pollen parent</a>'));
         $this->assertTrue(str_contains($body, 'href="/crosses?sort=-growouts%2C-id">Growouts</a>'));
         // The photo and Reciprocal columns are not sortable.
-        $this->assertTrue(str_contains($body, '<th>Reciprocal</th>'));
+        $this->assertTrue(str_contains($body, '<th scope="col">Reciprocal</th>'));
         $this->assertTrue((bool) preg_match('#Newest first\.\s*<span class="sort-line__hint">Click a column heading to sort by it, and again to reverse it\.</span>#', $body));
 
         $body = $this->page(['sort' => '-seed_crosses,added_by']);
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable" aria-sort="descending">\s*<a class="sort-link" href="/crosses\?sort=seed_crosses%2Cadded_by">Seed Crosses<span class="sort-link__arrow" aria-hidden="true">▼</span>#u', $body));
+        $this->assertTrue((bool) preg_match('#<th scope="col" class="table__sortable" aria-sort="descending">\s*<a class="sort-link" href="/crosses\?sort=seed_crosses%2Cadded_by">Seed Crosses<span class="sort-link__arrow" aria-hidden="true">▼</span>#u', $body));
         $this->assertTrue(str_contains($body, 'Added by<span class="sort-link__arrow sort-link__arrow--tie" aria-hidden="true">▲</span>'));
         $this->assertSame(1, substr_count($body, 'aria-sort='));
         $this->assertTrue(str_contains($body, 'Sorted by Seed Crosses (most first), then Added by (A to Z).'));

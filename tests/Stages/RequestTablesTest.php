@@ -36,11 +36,11 @@ final class RequestTablesTest extends ControllerTestCase
 
         $page = $this->send('GET', '/reviews', $this->moderator)->body();
         $corrections = substr($page, (int) strpos($page, '<h2>Suggested corrections</h2>'));
-        $this->assertTrue(str_contains($corrections, '<th>Status</th>'), 'Status marks the ones the creator declined.');
-        $this->assertFalse(str_contains($corrections, '<th>Note</th>'), 'Empty until a suggestion is decided.');
+        $this->assertTrue(str_contains($corrections, '<th scope="col">Status</th>'), 'Status marks the ones the creator declined.');
+        $this->assertFalse(str_contains($corrections, '<th scope="col">Note</th>'), 'Empty until a suggestion is decided.');
 
         // The member's own page still shows the note, where a decision is read.
-        $this->assertTrue(str_contains($this->send('GET', '/my/suggestions', $this->otherGrower)->body(), '<th>Note</th>'));
+        $this->assertTrue(str_contains($this->send('GET', '/my/suggestions', $this->otherGrower)->body(), '<th scope="col">Note</th>'));
     }
 
     public function testMyRequestsHasNoByColumn(): void
@@ -49,11 +49,11 @@ final class RequestTablesTest extends ControllerTestCase
 
         $mine = $this->send('GET', '/my/requests', $this->otherGrower)->body();
         $this->assertTrue(str_contains($mine, '>Request 1</a>'));
-        $this->assertFalse(str_contains($mine, '<th>By</th>'), 'It would always name the member.');
+        $this->assertFalse(str_contains($mine, '<th scope="col">By</th>'), 'It would always name the member.');
 
         // Elsewhere (a plant's page, beside another request) the table still says who asked.
         $table = $this->app()->view()->partial('partials/request-table', ['requests' => [$made]]);
-        $this->assertTrue(str_contains($table, '<th>By</th>') && str_contains($table, '<td>' . $this->otherGrower->displayName . '</td>'));
+        $this->assertTrue(str_contains($table, '<th scope="col">By</th>') && str_contains($table, '<td>' . $this->otherGrower->displayName . '</td>'));
     }
 
     public function testAPlantBelowSelectSaysWhoMovesItOn(): void

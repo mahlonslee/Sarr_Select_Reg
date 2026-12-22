@@ -89,7 +89,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
         </details>
     </div>
 
-    <fieldset class="form-field form-field__group<?= $totalError !== null ? ' has-error' : '' ?>">
+    <fieldset class="form-field form-field__group<?= $totalError !== null ? ' has-error' : '' ?>" <?= $this->groupState('field-makeup-total', $totalError) ?>>
         <legend>Species shares, in percent</legend>
         <div class="form-field__help" id="field-makeup-shares-help">
             One row per species and variety; leave a row empty for none.
@@ -150,9 +150,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
         </div>
         <?php // Filled in and shown by makeup-total.js as the shares are typed; read out when it changes. ?>
         <p class="makeup-total" id="field-makeup-total" role="status" hidden></p>
-        <?php if ($totalError !== null): ?>
-            <div class="form-field__error"><?= $this->e($totalError) ?></div>
-        <?php endif; ?>
+        <?= $this->partial('partials/field-error', ['id' => 'field-makeup-total', 'error' => $totalError]) ?>
     </fieldset>
 </fieldset>
 <script src="<?= $this->e($this->asset('js/makeup-total.js')) ?>" defer></script>

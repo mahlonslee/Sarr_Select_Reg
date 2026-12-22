@@ -12,14 +12,14 @@
     <table class="table change-log">
         <thead>
             <tr>
-                <th>When</th>
-                <th>Who</th>
-                <th>Action</th>
-                <?php if ($showRecord): ?><th>Record</th><?php endif; ?>
-                <th>Field</th>
-                <th>Old value</th>
-                <th>New value</th>
-                <th>Note</th>
+                <th scope="col">When</th>
+                <th scope="col">Who</th>
+                <th scope="col">Action</th>
+                <?php if ($showRecord): ?><th scope="col">Record</th><?php endif; ?>
+                <th scope="col">Field</th>
+                <th scope="col">Old value</th>
+                <th scope="col">New value</th>
+                <th scope="col">Note</th>
             </tr>
         </thead>
         <tbody>

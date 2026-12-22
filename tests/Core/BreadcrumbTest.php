@@ -31,7 +31,7 @@ final class BreadcrumbTest extends TestCase
         ]);
 
         $this->assertSame(1, preg_match(
-            '~\A<p class="breadcrumb">\s*<a href="/crosses">Crosses</a> ›\s*<a href="/crosses/DC-000001">DC-000001</a>\s*</p>\s*\z~',
+            '~\A<nav class="breadcrumb" aria-label="Breadcrumb">\s*<a href="/crosses">Crosses</a> ›\s*<a href="/crosses/DC-000001">DC-000001</a>\s*</nav>\s*\z~',
             $html
         ), $html);
         $this->assertSame(1, substr_count($html, '›'), 'One mark between two items.');

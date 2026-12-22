@@ -45,11 +45,9 @@ if ($seedCross !== null) {
     <form method="post" action="<?= $this->e($this->url($action, isset($correction) ? ['suggestion' => $correction->id] : [])) ?>" class="form-stack">
         <?= $this->csrfField() ?>
 
-        <fieldset class="form-field form-field__group<?= isset($errors['made_by_name']) || isset($errors['made_by']) ? ' has-error' : '' ?>">
+        <fieldset class="form-field form-field__group<?= isset($errors['made_by_name']) || isset($errors['made_by']) ? ' has-error' : '' ?>" <?= $this->groupState('field-made_by', $errors['made_by'] ?? null) ?>>
             <legend>Made by</legend>
-            <?php if (isset($errors['made_by'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['made_by']) ?></div>
-            <?php endif; ?>
+            <?= $this->partial('partials/field-error', ['id' => 'field-made_by', 'error' => $errors['made_by'] ?? null]) ?>
             <label class="form-field__check">
                 <input type="radio" name="made_by" value="<?= SeedCrossService::MADE_BY_MEMBER ?>" <?= $byOther ? '' : 'checked' ?>>
                 <?= $this->e($memberName) ?><?= $seedCross === null ? ' (you)' : '' ?>
@@ -60,30 +58,24 @@ if ($seedCross !== null) {
             </label>
             <label class="visually-hidden" for="field-made_by_name">Name of the person who made the cross</label>
             <input type="text" id="field-made_by_name" name="made_by_name" value="<?= $this->e((string) ($old['made_by_name'] ?? '')) ?>"
-                   maxlength="<?= SeedCrossService::MAKER_NAME_MAX ?>" placeholder="Their name">
-            <?php if (isset($errors['made_by_name'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['made_by_name']) ?></div>
-            <?php endif; ?>
+                   maxlength="<?= SeedCrossService::MAKER_NAME_MAX ?>" placeholder="Their name" <?= $this->fieldState('field-made_by_name', $errors['made_by_name'] ?? null) ?>>
+            <?= $this->partial('partials/field-error', ['id' => 'field-made_by_name', 'error' => $errors['made_by_name'] ?? null]) ?>
         </fieldset>
 
         <fieldset class="form-field form-field__group<?= isset($errors['cross_date']) ? ' has-error' : '' ?>">
             <legend>Cross date (required)</legend>
             <?= $this->partial('partials/partial-date-input', [
                 'name' => 'cross_date', 'id' => 'field-cross_date', 'value' => (array) ($old['cross_date'] ?? []),
+                'error' => $errors['cross_date'] ?? null,
             ]) ?>
-            <?php if (isset($errors['cross_date'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['cross_date']) ?></div>
-            <?php endif; ?>
         </fieldset>
 
         <fieldset class="form-field form-field__group<?= isset($errors['harvest_date']) ? ' has-error' : '' ?>">
             <legend>Seed harvest date</legend>
             <?= $this->partial('partials/partial-date-input', [
                 'name' => 'harvest_date', 'id' => 'field-harvest_date', 'value' => (array) ($old['harvest_date'] ?? []),
+                'error' => $errors['harvest_date'] ?? null,
             ]) ?>
-            <?php if (isset($errors['harvest_date'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['harvest_date']) ?></div>
-            <?php endif; ?>
         </fieldset>
 
         <?= $this->partial('partials/form-field', [

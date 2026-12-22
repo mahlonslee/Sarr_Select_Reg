@@ -59,20 +59,16 @@ if ($growout !== null) {
             </label>
             <label class="visually-hidden" for="field-grower_name">Name of the person who grew the seed</label>
             <input type="text" id="field-grower_name" name="grower_name" value="<?= $this->e((string) ($old['grower_name'] ?? '')) ?>"
-                   maxlength="<?= GrowoutService::GROWER_NAME_MAX ?>" placeholder="Their name">
-            <?php if (isset($errors['grower_name'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['grower_name']) ?></div>
-            <?php endif; ?>
+                   maxlength="<?= GrowoutService::GROWER_NAME_MAX ?>" placeholder="Their name" <?= $this->fieldState('field-grower_name', $errors['grower_name'] ?? null) ?>>
+            <?= $this->partial('partials/field-error', ['id' => 'field-grower_name', 'error' => $errors['grower_name'] ?? null]) ?>
         </fieldset>
 
         <fieldset class="form-field form-field__group<?= isset($errors['sown_date']) ? ' has-error' : '' ?>">
             <legend>Sown date (required)</legend>
             <?= $this->partial('partials/partial-date-input', [
                 'name' => 'sown_date', 'id' => 'field-sown_date', 'value' => (array) ($old['sown_date'] ?? []),
+                'error' => $errors['sown_date'] ?? null,
             ]) ?>
-            <?php if (isset($errors['sown_date'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['sown_date']) ?></div>
-            <?php endif; ?>
         </fieldset>
 
         <?= $this->partial('partials/form-field', [

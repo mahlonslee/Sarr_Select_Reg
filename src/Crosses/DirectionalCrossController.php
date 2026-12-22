@@ -189,7 +189,8 @@ final class DirectionalCrossController extends Controller
         $user = $this->requireUser($request);
         $cross = $this->crossFrom($params);
         if (!$this->app->directionalCrossService()->canEdit($user, $cross)) {
-            throw HttpException::forbidden('Only the person who added this cross, Moderators and Admins can edit it.');
+            throw HttpException::forbidden('Only the person who added this cross, Moderators and Admins can edit it.')
+                ->withBackLink($cross->path(), $cross->code());
         }
         $correction = $this->correctionFor($request, CorrectionTarget::DirectionalCross, $cross->id);
 

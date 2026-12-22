@@ -88,7 +88,8 @@ final class SeedCrossService
     {
         $seedCross = $this->existing($id);
         if (!$this->canEdit($actor, $seedCross)) {
-            throw HttpException::forbidden('Only the person who added this seed cross, Moderators and Admins can edit it.');
+            throw HttpException::forbidden('Only the person who added this seed cross, Moderators and Admins can edit it.')
+                ->withBackLink($seedCross->path(), $seedCross->code());
         }
 
         return $this->db->transaction(function () use ($actor, $seedCross, $input, $customRaw, $correction): bool {

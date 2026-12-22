@@ -33,9 +33,9 @@ $groups = [
     [
         'title'    => 'Guidelines for a Registered Cultivar',
         'intro'    => 'The same three, for a Cultivar that is asked to become a Registered Cultivar: a Registered Cultivar '
-            . 'is meant to be in many collections and well documented, so these are usually higher. Shown on every '
-            . 'Cultivar and Registered Cultivar and on a request for Registered Cultivar; like the ones above, they '
-            . 'are advice and stop nothing.',
+            . 'is meant to be in many collections and well documented, so these are usually higher; they cannot be '
+            . 'set lower than the ones above. Shown on every Cultivar and Registered Cultivar and on a request for '
+            . 'Registered Cultivar; like the ones above, they are advice and stop nothing.',
         'settings' => [Setting::RegisteredCollections, Setting::RegisteredReportGrowers, Setting::RegisteredPhotos],
     ],
     [
@@ -91,8 +91,7 @@ $groups = [
                     <div class="form-field__help" id="<?= $this->e($id) ?>-help"><?= $this->e($setting->help()) ?></div>
 
                     <?php if ($setting->choices() !== []): ?>
-                        <select id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>" aria-describedby="<?= $this->e($id) ?>-help"
-                                <?= $row['error'] !== null ? 'aria-invalid="true"' : '' ?>>
+                        <select id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>" <?= $this->fieldState($id, $row['error'], hasHelp: true) ?>>
                             <?php foreach ($setting->choices() as $choice => $words): ?>
                                 <option value="<?= $this->e((string) $choice) ?>" <?= (string) $choice === $row['value'] ? 'selected' : '' ?>>
                                     <?= $this->e($words) ?>
@@ -103,16 +102,14 @@ $groups = [
                         <input type="number" id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>"
                                class="input--short" value="<?= $this->e($row['value']) ?>"
                                min="<?= $setting->lowest() ?>" max="<?= $setting->highest() ?>" step="1" inputmode="numeric"
-                               aria-describedby="<?= $this->e($id) ?>-help" <?= $row['error'] !== null ? 'aria-invalid="true"' : '' ?>>
+                               <?= $this->fieldState($id, $row['error'], hasHelp: true) ?>>
                     <?php else: ?>
                         <input type="text" id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>"
                                value="<?= $this->e($row['value']) ?>" maxlength="<?= $setting->maxLength() ?>"
-                               aria-describedby="<?= $this->e($id) ?>-help" <?= $row['error'] !== null ? 'aria-invalid="true"' : '' ?>>
+                               <?= $this->fieldState($id, $row['error'], hasHelp: true) ?>>
                     <?php endif; ?>
 
-                    <?php if ($row['error'] !== null): ?>
-                        <div class="form-field__error"><?= $this->e($row['error']) ?></div>
-                    <?php endif; ?>
+                    <?= $this->partial('partials/field-error', ['id' => $id, 'error' => $row['error']]) ?>
 
                     <p class="muted small setting-default">
                         Default: <?= $this->e($row['default']) ?>.

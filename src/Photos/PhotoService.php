@@ -250,7 +250,8 @@ final class PhotoService
         $this->db->transaction(function () use ($actor, $plantId, $photoId, $reason): void {
             $plant = $this->plants->find($plantId) ?? throw HttpException::notFound('That plant record does not exist.');
             if (!$this->reader->canPinMain($actor, $plant)) {
-                throw HttpException::forbidden('Only the person who added this plant, Moderators and Admins can choose its main photo.');
+                throw HttpException::forbidden('Only the person who added this plant, Moderators and Admins can choose its main photo.')
+                    ->withBackLink($plant->path(), $plant->code());
             }
             $errors = [];
             $reason = ModeratorReason::read($actor, $plant->createdBy, $reason, $errors);
@@ -294,7 +295,8 @@ final class PhotoService
             throw HttpException::notFound('There is no photo at that address.');
         }
         if (!$this->reader->canChange($user, $photo)) {
-            throw HttpException::forbidden('Only the person who uploaded this photo, Moderators and Admins can change it or take it down.');
+            throw HttpException::forbidden('Only the person who uploaded this photo, Moderators and Admins can change it or take it down.')
+                ->withBackLink($photo->viewPath(), 'the photo');
         }
     }
 

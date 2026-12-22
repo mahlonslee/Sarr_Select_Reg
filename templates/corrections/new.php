@@ -51,7 +51,7 @@ $short = static fn (string $value): string => mb_strlen($value) > 60 ? mb_substr
             <div class="form-field<?= isset($errors['field_key']) ? ' has-error' : '' ?>">
                 <label for="field-field_key">Which field is wrong (required)</label>
                 <div class="form-field__help" id="field-field_key-help">Each choice shows what the record says now.</div>
-                <select id="field-field_key" name="field_key" required aria-describedby="field-field_key-help">
+                <select id="field-field_key" name="field_key" required <?= $this->fieldState('field-field_key', $errors['field_key'] ?? null, hasHelp: true) ?>>
                     <option value="">Choose a field</option>
                     <?php foreach ($fields as $field): ?>
                         <option value="<?= $this->e($field['key']) ?>"<?= $old['field_key'] === $field['key'] ? ' selected' : '' ?>>
@@ -60,9 +60,7 @@ $short = static fn (string $value): string => mb_strlen($value) > 60 ? mb_substr
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <?php if (isset($errors['field_key'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['field_key']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-field_key', 'error' => $errors['field_key'] ?? null]) ?>
             </div>
 
             <div class="form-field<?= isset($errors['suggested_value']) ? ' has-error' : '' ?>">
@@ -72,11 +70,9 @@ $short = static fn (string $value): string => mb_strlen($value) > 60 ? mb_substr
                     it should be. A date or a number may be written as you would say it; whoever makes the change checks it.
                 </div>
                 <textarea id="field-suggested_value" name="suggested_value" rows="3" required
-                          aria-describedby="field-suggested_value-help"
+                          <?= $this->fieldState('field-suggested_value', $errors['suggested_value'] ?? null, hasHelp: true) ?>
                           maxlength="<?= CorrectionFields::OTHER_MAX ?>"><?= $this->e($old['suggested_value']) ?></textarea>
-                <?php if (isset($errors['suggested_value'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['suggested_value']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-suggested_value', 'error' => $errors['suggested_value'] ?? null]) ?>
             </div>
 
             <div class="form-field<?= isset($errors['reason']) ? ' has-error' : '' ?>">
@@ -85,12 +81,10 @@ $short = static fn (string $value): string => mb_strlen($value) > 60 ? mb_substr
                     How you know: a label, a note, a photo on your own record (say where).
                     <?= CorrectionService::REASON_MIN ?> to <?= CorrectionService::REASON_MAX ?> characters.
                 </div>
-                <textarea id="field-reason" name="reason" rows="5" required aria-describedby="field-reason-help"
+                <textarea id="field-reason" name="reason" rows="5" required <?= $this->fieldState('field-reason', $errors['reason'] ?? null, hasHelp: true) ?>
                           minlength="<?= CorrectionService::REASON_MIN ?>"
                           maxlength="<?= CorrectionService::REASON_MAX ?>"><?= $this->e($old['reason']) ?></textarea>
-                <?php if (isset($errors['reason'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['reason']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-reason', 'error' => $errors['reason'] ?? null]) ?>
             </div>
 
             <p>

@@ -16,13 +16,11 @@ use SarrSelectReg\Plants\TraitInheritance;
 <div class="form-field<?= $error !== null ? ' has-error' : '' ?>">
     <label for="<?= $this->e($id) ?>">Inheritance</label>
     <select id="<?= $this->e($id) ?>" name="<?= TraitInheritance::FIELD ?>" required
-            <?= $error !== null ? 'aria-invalid="true" aria-describedby="' . $this->e($id) . '-error"' : '' ?>>
+            <?= $this->fieldState($id, $error) ?>>
         <option value="">Choose…</option>
         <?php foreach (TraitInheritance::cases() as $type): ?>
             <option value="<?= $this->e($type->value) ?>" <?= $selected === $type->value ? 'selected' : '' ?>><?= $this->e($type->label()) ?></option>
         <?php endforeach; ?>
     </select>
-    <?php if ($error !== null): ?>
-        <div class="form-field__error" id="<?= $this->e($id) ?>-error"><?= $this->e($error) ?></div>
-    <?php endif; ?>
+    <?= $this->partial('partials/field-error', ['id' => $id, 'error' => $error]) ?>
 </div>

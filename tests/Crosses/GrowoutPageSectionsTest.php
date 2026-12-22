@@ -133,7 +133,7 @@ final class GrowoutPageSectionsTest extends ControllerTestCase
         $this->assertTrue(str_contains($page, '<table class="table list-blocks list-blocks--thumb">'), 'Plants picked out.');
         $this->assertTrue(str_contains($page, '<td class="nowrap list-blocks__title"><a href="/plants/SARR-000001">SARR-000001</a></td>'));
         $this->assertSame(50, substr_count($page, '<td class="list-blocks__lesser">'), 'Who added each plant is on its own page.');
-        $this->assertTrue(str_contains($page, '<th class="list-blocks__lesser">Added by</th>'));
+        $this->assertTrue(str_contains($page, '<th scope="col" class="list-blocks__lesser">Added by</th>'));
 
         $this->assertTrue(str_contains($page, '<table class="table list-blocks">'), 'Losses.');
         $this->assertTrue(str_contains($page, '<td class="nowrap loss-row__value list-blocks__title">Feb 1, 2026</td>'));

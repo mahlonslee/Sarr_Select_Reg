@@ -184,10 +184,12 @@ final class CorrectionReader
             throw HttpException::badRequest("Suggested correction {$suggestion->id} is about {$record->code()}, not this record.");
         }
         if (!$suggestion->isOpen() || $suggestion->hasLapsed(Clock::now())) {
-            throw HttpException::forbidden("Suggested correction {$suggestion->id} is no longer open: see its page.");
+            throw HttpException::forbidden("Suggested correction {$suggestion->id} is no longer open: see its page.")
+                ->withBackLink($suggestion->path(), 'the suggestion');
         }
         if (!$this->canAccept($user, $suggestion, $record)) {
-            throw HttpException::forbidden("You cannot decide suggested correction {$suggestion->id}.");
+            throw HttpException::forbidden("You cannot decide suggested correction {$suggestion->id}.")
+                ->withBackLink($suggestion->path(), 'the suggestion');
         }
     }
 

@@ -14,6 +14,8 @@
  * @var \SarrSelectReg\Core\SortOrder                    $sort        the order the list is in (GrowerListOrder)
  */
 
+use SarrSelectReg\Core\Text;
+
 // The search and the order each stay in the address when the other changes.
 $searchQuery = $query === '' ? [] : ['q' => $query];
 $sortText = $sort->toText();
@@ -84,7 +86,7 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
                         <td class="nowrap" data-label="<?= $this->e($label('joined')) ?>"><?= $this->e($grower->joinedMonth()) ?></td>
                         <?php // The four numbers share one line in a phone's block. ?>
                         <?php foreach (['records' => $grower->records, 'holdings' => $grower->holdings, 'reports' => $grower->reports, 'photos' => $grower->photos] as $column => $count): ?>
-                            <td class="list-blocks__count" data-label="<?= $this->e($label($column)) ?>"><?= $this->e((string) $count) ?></td>
+                            <td class="list-blocks__count" data-label="<?= $this->e($label($column)) ?>"><?= $this->e(Text::number($count)) ?></td>
                         <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>

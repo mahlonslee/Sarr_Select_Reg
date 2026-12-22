@@ -117,8 +117,8 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
             <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
-                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
-                        <th>ID</th><th>Name</th><th>Stage</th><th>Picked out</th><th class="list-blocks__lesser">Added by</th>
+                        <th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th scope="col">ID</th><th scope="col">Name</th><th scope="col">Stage</th><th scope="col">Picked out</th><th scope="col" class="list-blocks__lesser">Added by</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -156,7 +156,7 @@ $noteMax = \SarrSelectReg\Crosses\GrowoutLossService::LOSS_NOTE_MAX;
             <?php // .list-blocks: on a phone each entry is a block, the strike-out form across its width (R2-7, D188). ?>
             <table class="table list-blocks">
                 <thead>
-                    <tr><th>Date</th><th>Lost</th><th>Note</th><th>Added by</th><th>Struck out</th></tr>
+                    <tr><th scope="col">Date</th><th scope="col">Lost</th><th scope="col">Note</th><th scope="col">Added by</th><th scope="col">Struck out</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($losses as $loss): ?>

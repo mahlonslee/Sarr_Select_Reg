@@ -58,13 +58,15 @@ $hasError = array_intersect_key($errors, $labels + ['name' => true]) !== [];
             </p>
         </div>
     </details>
-    <?php foreach ($labels as $part => $label): ?>
-        <?= $this->partial('partials/form-field', [
-            'name' => $part, 'label' => $label, 'value' => (string) ($old[$part] ?? ''),
-            'help' => $help[$part], 'error' => $errors[$part] ?? null, 'maxlength' => PlantName::PART_MAX,
-            'suggestions' => $inUse[$part] ?? [],
-        ]) ?>
-    <?php endforeach; ?>
+    <div class="form-columns">
+        <?php foreach ($labels as $part => $label): ?>
+            <?= $this->partial('partials/form-field', [
+                'name' => $part, 'label' => $label, 'value' => (string) ($old[$part] ?? ''),
+                'help' => $help[$part], 'error' => $errors[$part] ?? null, 'maxlength' => PlantName::PART_MAX,
+                'suggestions' => $inUse[$part] ?? [],
+            ]) ?>
+        <?php endforeach; ?>
+    </div>
     <?= $this->partial('partials/form-field', [
         'name' => 'name', 'label' => 'Full name (leave empty to have it made from the parts)',
         'value' => (string) ($old['name'] ?? ''),

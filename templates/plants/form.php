@@ -92,7 +92,7 @@ if ($plant !== null) {
     <?= $this->partial('partials/form-message', [
         'message' => $errors === [] ? null : ($errors['form'] ?? 'Please fix the problems marked below.'),
     ]) ?>
-    <form method="post" action="<?= $this->e($this->url($action, isset($correction) ? ['suggestion' => $correction->id] : [])) ?>" class="form-stack">
+    <form method="post" action="<?= $this->e($this->url($action, isset($correction) ? ['suggestion' => $correction->id] : [])) ?>" class="form-stack form-stack--wide">
         <?= $this->csrfField() ?>
         <?php if ($parentOf !== null): ?>
             <input type="hidden" name="parent_of" value="<?= $this->e($parentOf['cross']->code()) ?>">
@@ -108,16 +108,18 @@ if ($plant !== null) {
                     <input type="checkbox" name="no_cross" value="1" <?= !empty($old['no_cross']) ? 'checked' : '' ?>>
                     Not from a recorded cross (a species clone, or a plant whose parents are not a cross)
                 </label>
-                <?= $this->partial('partials/form-field', [
-                    'name' => 'pod_parent', 'label' => 'Pod parent (seed parent)', 'value' => (string) ($old['pod_parent'] ?? ''),
-                    'help' => 'Its name as you know it, or "unknown". Empty if the box above is ticked.',
-                    'error' => $errors['pod_parent'] ?? null, 'maxlength' => ParentName::MAX_LENGTH,
-                ]) ?>
-                <?= $this->partial('partials/form-field', [
-                    'name' => 'pollen_parent', 'label' => 'Pollen parent', 'value' => (string) ($old['pollen_parent'] ?? ''),
-                    'help' => 'Type its name, "unknown", or "open pollinated".',
-                    'error' => $errors['pollen_parent'] ?? null, 'maxlength' => ParentName::MAX_LENGTH,
-                ]) ?>
+                <div class="form-columns">
+                    <?= $this->partial('partials/form-field', [
+                        'name' => 'pod_parent', 'label' => 'Pod parent (seed parent)', 'value' => (string) ($old['pod_parent'] ?? ''),
+                        'help' => 'Its name as you know it, or "unknown". Empty if the box above is ticked.',
+                        'error' => $errors['pod_parent'] ?? null, 'maxlength' => ParentName::MAX_LENGTH,
+                    ]) ?>
+                    <?= $this->partial('partials/form-field', [
+                        'name' => 'pollen_parent', 'label' => 'Pollen parent', 'value' => (string) ($old['pollen_parent'] ?? ''),
+                        'help' => 'Type its name, "unknown", or "open pollinated".',
+                        'error' => $errors['pollen_parent'] ?? null, 'maxlength' => ParentName::MAX_LENGTH,
+                    ]) ?>
+                </div>
             </fieldset>
         <?php endif; ?>
 
@@ -125,10 +127,8 @@ if ($plant !== null) {
             <legend><?= $growout !== null ? 'Date picked out' : 'Date picked out or acquired' ?> (optional)</legend>
             <?= $this->partial('partials/partial-date-input', [
                 'name' => 'picked_date', 'id' => 'field-picked_date', 'value' => (array) ($old['picked_date'] ?? []),
+                'error' => $errors['picked_date'] ?? null,
             ]) ?>
-            <?php if (isset($errors['picked_date'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['picked_date']) ?></div>
-            <?php endif; ?>
         </fieldset>
 
         <?php if ($plant === null && $growout === null): ?>

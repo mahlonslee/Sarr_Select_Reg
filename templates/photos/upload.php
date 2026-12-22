@@ -21,6 +21,10 @@
  * @var int                      $dailyLimit the limit of photos a day (D202)
  */
 $megabytes = (int) ($maxBytes / 1024 / 1024);
+// The file box can have two messages: about the files, and about the dates sent beside them.
+$datesError = isset($errors['photo_dates']) ? $errors['photo_dates'] . ' Please choose the photos again.' : null;
+$filesError = $errors['photos'] ?? null;
+$filesDescribedBy = 'field-photos-help' . ($datesError !== null ? ' field-photo_dates-error' : '') . ($filesError !== null ? ' field-photos-error' : '');
 ?>
 <?php // A collection record's photos: the trail of its other pages (R2-19). ?>
 <?= $this->partial('partials/breadcrumb', ['crumbs' => $copy !== null
@@ -46,17 +50,13 @@ $megabytes = (int) ($maxBytes / 1024 / 1024);
                     A member can add up to <?= $dailyLimit ?> photos in 24 hours; you can add <?= $leftToday ?> more now.
                 <?php endif; ?>
             </div>
-            <input type="file" name="photos[]" id="field-photos" multiple required aria-describedby="field-photos-help"
+            <input type="file" name="photos[]" id="field-photos" multiple required aria-describedby="<?= $filesDescribedBy ?>"
                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
-                   <?= isset($errors['photos']) ? 'aria-invalid="true"' : '' ?>>
+                   <?= $datesError !== null || $filesError !== null ? 'aria-invalid="true"' : '' ?>>
             <div class="form-field__status" data-photo-status role="status" hidden></div>
-            <?php if (isset($errors['photo_dates'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['photo_dates']) ?> Please choose the photos again.</div>
-            <?php endif; ?>
+            <?= $this->partial('partials/field-error', ['id' => 'field-photo_dates', 'error' => $datesError]) ?>
             <ul class="photo-dates" data-photo-dates hidden></ul>
-            <?php if (isset($errors['photos'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['photos']) ?></div>
-            <?php endif; ?>
+            <?= $this->partial('partials/field-error', ['id' => 'field-photos', 'error' => $filesError]) ?>
         </div>
 
         <?= $this->partial('partials/photo-details-fields', [

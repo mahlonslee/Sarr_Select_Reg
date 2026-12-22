@@ -100,7 +100,8 @@ final class IcpsController extends Controller
         $canSet = $this->app->icpsService()->canSet($user);
         $suggestions = $this->app->icpsSuggestionService();
         if (!$canSet && !$suggestions->canSuggest($user)) {
-            throw HttpException::forbidden('Only an Admin changes the ICPS designation, and only a Moderator suggests a change.');
+            throw HttpException::forbidden('Only an Admin changes the ICPS designation, and only a Moderator suggests a change.')
+                ->withBackLink($plant->path(), $plant->code());
         }
 
         return $this->render('plants/icps', [

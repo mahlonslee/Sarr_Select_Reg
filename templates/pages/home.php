@@ -133,7 +133,7 @@ use SarrSelectReg\Core\Text;
             <?php // On a phone each cell names its column (data-label), since the headings are hidden there. ?>
             <table class="table list-blocks list-blocks--thumb home-growouts">
                 <thead>
-                <tr><th class="table__thumb"><span class="visually-hidden">Photo</span></th><th>ID</th><th>Grower</th><th>Sown</th><th>Added</th></tr>
+                <tr><th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th><th scope="col">ID</th><th scope="col">Grower</th><th scope="col">Sown</th><th scope="col">Added</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($newestGrowouts as $growout): ?>

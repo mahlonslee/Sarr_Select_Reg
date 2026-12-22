@@ -74,8 +74,7 @@
             <div class="form-field__help" id="field-time_zone-help">
                 Dates are saved the same for everyone; this only changes how they are shown to you.
             </div>
-            <select name="time_zone" id="field-time_zone" aria-describedby="field-time_zone-help"
-                    <?= isset($errors['time_zone']) ? 'aria-invalid="true"' : '' ?>>
+            <select name="time_zone" id="field-time_zone" <?= $this->fieldState('field-time_zone', $errors['time_zone'] ?? null, hasHelp: true) ?>>
                 <option value="" <?= $user->timeZone === null ? 'selected' : '' ?>>
                     Site default (<?= $this->e($siteTimeZone) ?>)
                 </option>
@@ -89,9 +88,7 @@
                     </optgroup>
                 <?php endforeach ?>
             </select>
-            <?php if (isset($errors['time_zone'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['time_zone']) ?></div>
-            <?php endif ?>
+            <?= $this->partial('partials/field-error', ['id' => 'field-time_zone', 'error' => $errors['time_zone'] ?? null]) ?>
         </div>
 
         <button type="submit" class="btn">Save time zone</button>

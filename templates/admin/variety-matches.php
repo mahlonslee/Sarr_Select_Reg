@@ -65,7 +65,7 @@ $choices = [VarietyMatchService::SET => 'Set', VarietyMatchService::STRIKE => 'S
                     <div class="table-scroll">
                         <table class="table list-blocks">
                             <thead>
-                                <tr><th>Plant</th><th>Share now</th><th>Proposed</th><th>Read from</th><th>Your choice</th></tr>
+                                <tr><th scope="col">Plant</th><th scope="col">Share now</th><th scope="col">Proposed</th><th scope="col">Read from</th><th scope="col">Your choice</th></tr>
                             </thead>
                             <tbody>
                             <?php foreach ($rows as $row): ?>
@@ -116,7 +116,7 @@ $choices = [VarietyMatchService::SET => 'Set', VarietyMatchService::STRIKE => 'S
         <div class="table-scroll">
             <table class="table list-blocks">
                 <thead>
-                    <tr><th>Plant</th><th>Share now</th><th>Why not proposed</th><th>Read from</th></tr>
+                    <tr><th scope="col">Plant</th><th scope="col">Share now</th><th scope="col">Why not proposed</th><th scope="col">Read from</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($unclear as $row): ?>
@@ -141,7 +141,7 @@ $choices = [VarietyMatchService::SET => 'Set', VarietyMatchService::STRIKE => 'S
         <div class="table-scroll">
             <table class="table list-blocks">
                 <thead>
-                    <tr><th>Plant</th><th>Proposal struck</th><th>Struck by</th><th><span class="visually-hidden">Propose again</span></th></tr>
+                    <tr><th scope="col">Plant</th><th scope="col">Proposal struck</th><th scope="col">Struck by</th><th scope="col"><span class="visually-hidden">Propose again</span></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($struck as $one): ?>

@@ -385,7 +385,8 @@ final class GrowoutService
     public function requireCanEdit(User $actor, Growout $growout): void
     {
         if (!$this->canEdit($actor, $growout)) {
-            throw HttpException::forbidden('Only the person who added this growout, Moderators and Admins can change it.');
+            throw HttpException::forbidden('Only the person who added this growout, Moderators and Admins can change it.')
+                ->withBackLink($growout->path(), $growout->code());
         }
     }
 

@@ -73,7 +73,7 @@ use SarrSelectReg\Core\Text;
             <?php // .list-blocks: on a phone each record is a block, its ID first (R2-7, D188). ?>
             <table class="table list-blocks">
                 <thead>
-                    <tr><th>Kind</th><th>ID</th><th>What</th><th>Added</th></tr>
+                    <tr><th scope="col">Kind</th><th scope="col">ID</th><th scope="col">What</th><th scope="col">Added</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($records as $record): ?>
@@ -99,7 +99,7 @@ use SarrSelectReg\Core\Text;
             <?php // .list-blocks: on a phone each plant is a block, "Their record" beside its ID (R2-7, D188). ?>
             <table class="table list-blocks">
                 <thead>
-                    <tr><th>Plant</th><th>Name</th><th>Stage</th><th>In their collection</th></tr>
+                    <tr><th scope="col">Plant</th><th scope="col">Name</th><th scope="col">Stage</th><th scope="col">In their collection</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($plants as $copy): ?>

@@ -103,7 +103,8 @@ final class CorrectionService
             if (!$this->reader->canSuggest($actor, $record)) {
                 throw HttpException::forbidden($this->reader->canEditRecord($actor, $record)
                     ? 'You can edit this record yourself.'
-                    : 'You cannot suggest a correction to this record.');
+                    : 'You cannot suggest a correction to this record.')
+                    ->withBackLink($record->path(), $record->code());
             }
             $field = $this->fields->field($record, $fieldKey)
                 ?? throw new ValidationException(['field_key' => 'Choose the field that is wrong.']);
@@ -143,7 +144,8 @@ final class CorrectionService
                 return;
             }
             if (!$this->reader->canWithdraw($actor, $suggestion)) {
-                throw HttpException::forbidden('Only the member who made an open suggestion can withdraw it.');
+                throw HttpException::forbidden('Only the member who made an open suggestion can withdraw it.')
+                    ->withBackLink($suggestion->path(), 'the suggestion');
             }
             $this->end($actor, $suggestion, RequestStatus::Withdrawn, 'withdraw', null);
         });
@@ -166,7 +168,8 @@ final class CorrectionService
             $suggestion = $this->existing($id);
             $record = $this->recordOf($suggestion);
             if (!$this->reader->canDecideAsCreator($actor, $suggestion, $record)) {
-                throw HttpException::forbidden('Only the member who added the record can decline this as its creator.');
+                throw HttpException::forbidden('Only the member who added the record can decline this as its creator.')
+                    ->withBackLink($suggestion->path(), 'the suggestion');
             }
             $this->suggestions->addCreatorDecline($suggestion->id, $actor->id, $note);
             $this->changeLog->record($actor->id, 'creator_decline', self::ENTITY, $suggestion->id, 'status', null, 'creator_declined', $note);
@@ -188,7 +191,8 @@ final class CorrectionService
             $this->settleLapsedDeclines();
             $suggestion = $this->existing($id);
             if (!$this->reader->canModerate($actor, $suggestion)) {
-                throw HttpException::forbidden('Only a Moderator or Admin can decline this suggestion.');
+                throw HttpException::forbidden('Only a Moderator or Admin can decline this suggestion.')
+                    ->withBackLink($suggestion->path(), 'the suggestion');
             }
             $this->end($actor, $suggestion, RequestStatus::Declined, 'decline', $note);
         });
@@ -213,7 +217,8 @@ final class CorrectionService
             $this->settleLapsedDeclines();
             $suggestion = $this->existing($id);
             if (!$this->reader->canAccept($actor, $suggestion, $this->recordOf($suggestion))) {
-                throw HttpException::forbidden('You cannot accept this suggestion.');
+                throw HttpException::forbidden('You cannot accept this suggestion.')
+                    ->withBackLink($suggestion->path(), 'the suggestion');
             }
             $this->end($actor, $suggestion, RequestStatus::Approved, 'accept', $note === '' ? null : $note);
         });
@@ -235,7 +240,8 @@ final class CorrectionService
             $this->settleLapsedDeclines();
             $suggestion = $this->existing($id);
             if (!$this->reader->canModerate($actor, $suggestion)) {
-                throw HttpException::forbidden('Only a Moderator or Admin can close this suggestion.');
+                throw HttpException::forbidden('Only a Moderator or Admin can close this suggestion.')
+                    ->withBackLink($suggestion->path(), 'the suggestion');
             }
             $this->end($actor, $suggestion, RequestStatus::Closed, 'close', $note);
         });

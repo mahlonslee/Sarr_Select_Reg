@@ -362,9 +362,12 @@ to the trait of its area, rather than creating services inside controllers.
   list that says its order. On a phone a sorted list sorts from a "Sort by" dropdown,
   `templates/partials/sort-select.php`, a GET form that keeps the list's other values; give the
   table `table--sort-select` and its headings are hidden there (D180, D187). The Plants,
-  Crosses and Growers lists use it. `GrowerRepository::orderBy()` sorts names in natural order for a
-  trailing number (`nameTerms()`, D181); Admin > Users does the same in
-  `UserRepository::inListOrder()` (D185).
+  Crosses and Growers lists use it.
+- **Members' names sort the way a person counts them** ("User 2" before "User 10"; D181, D185,
+  D206), by one rule, `Core\NaturalOrder`. `Core\Database` gives it to SQLite as the collation
+  `natural_nocase`, so a query says `ORDER BY u.display_name COLLATE natural_nocase`; the
+  Growers list and Admin > Users both do. Only in an ORDER BY, never in an index or a table: it
+  exists only while the site has the database open.
 - **A list in blocks on a phone** (D181). A table with `class="table list-blocks"` (and
   `list-blocks--thumb` when its first cell is a photo) becomes one block per row up to 700 px.
   Mark the cell that names the row `list-blocks__title`, numbers that may share a line
@@ -375,7 +378,7 @@ to the trait of its area, rather than creating services inside controllers.
   pages' tables and My collection (D188) and a plant's stage history (D189) use it; the Plants
   list has its own `.plant-list` rules.
 - **The breadcrumb line** above a page's heading is one partial,
-  `templates/partials/breadcrumb.php`, given `crumbs` (label and path, in order); a template
+  `templates/partials/breadcrumb.php` (a `<nav aria-label="Breadcrumb">`), given `crumbs` (label and path, in order); a template
   never writes its own, and nothing follows the last item (D191). A collection record's is
   `Collections\CopyBreadcrumb::toRecord()` on the record's page and `throughRecord()` on every
   page under it (edit, receipts, photos, notes) (D188).
@@ -405,7 +408,8 @@ to the trait of its area, rather than creating services inside controllers.
   on a phone `.holders-table` writes each value after its column's name.
 - **A refusal that knows where the visitor came from** adds
   `->withBackLink($record->path(), $record->code())`; the error page then offers "Back to …"
-  as well as Home (D184).
+  as well as Home (D184). Every refusal about a record in hand does (D206). Leave it off where
+  the link would tell the visitor something they may not see, as for a private report.
 - **Guidelines for a stage** (D184): the three `evidence.registered_cultivar.*` settings join
   `evidence.cultivar.*`. `Stages\EvidenceService` takes both sets (wired in
   `Core\Wiring\StageWiring::evidenceService()`) and picks one with `guidelinesFor(Plant)`.
@@ -543,6 +547,21 @@ A service throws `ValidationException(['field' => 'message', 'form' => 'message'
 The controller catches it and renders the same form again with status 422, the typed
 values and the messages. Use `templates/partials/form-field.php` for inputs and
 `partials/form-message.php` for whole-form messages.
+
+A field that `form-field` does not draw (a dropdown, a text area) ties its error to itself in
+the same way, so that a screen reader reads the two together (D206):
+
+```php
+<select id="field-status" name="status" <?= $this->fieldState('field-status', $errors['status'] ?? null) ?>>...</select>
+<?= $this->partial('partials/field-error', ['id' => 'field-status', 'error' => $errors['status'] ?? null]) ?>
+```
+
+`View::groupState()` does it for a `<fieldset>` whose answer is several boxes, and
+`partials/partial-date-input` takes the date's `error` itself. `FormErrorTest` fails on an error
+that no field names.
+
+A form is 520 px wide (`.form-stack`). A long one adds `form-stack--wide`, takes the whole card
+and puts its fields two to a row with `.form-columns` (Add and Edit a plant, D206).
 
 ### Custom fields (the Field Builder)
 
@@ -845,7 +864,8 @@ can also be changed on Admin > Settings (`/admin/settings`):
 - **Saving** is `Settings\SettingsAdminService` (`App::settingsAdminService()`): an Admin
   only, every value checked before any is saved, only changed values written, each logged
   with its old and new value (`Audit\LoggedKind::Setting`, under `Setting::number()`,
-  because the table has no numeric id). "Back to the default" deletes the row; a setting at
+  because the table has no numeric id). A guideline for a Registered Cultivar may not be set
+  below the same one for a Cultivar (`Setting::notBelow()`, D206). "Back to the default" deletes the row; a setting at
   its default has no row.
 - **To add a setting:** a case in `Setting` with the next free number (a number is never
   reused), described in each of its methods; a default in `config/config.php`; the reader
@@ -1004,7 +1024,8 @@ New code that needs either asks `App::connection()` or the `Request`; it does no
 Run `C:\xampp\php\php.exe tests\run.php`. Test files are `tests/<Area>/<Name>Test.php`,
 extend `SarrSelectReg\Tests\TestCase`, and have methods starting with `test`.
 Add tests for every business rule (parent matching, stage approval, permissions)
-as it is built. Run the whole suite before and after every change.
+as it is built. Run the whole suite before and after every change. `tests/TestRunner.php` runs
+one test; a `setUp()` or `tearDown()` that throws fails that test and the run goes on.
 
 Test accounts whose password is never checked use `self::unusedPasswordHash()`; a real
 `password_hash()` in every set-up makes the suite take minutes instead of seconds.

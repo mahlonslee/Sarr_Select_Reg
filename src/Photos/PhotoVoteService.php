@@ -49,7 +49,8 @@ final class PhotoVoteService
             if (!$this->reader->canVote($actor, $photo)) {
                 throw HttpException::forbidden($actor->id === $photo->uploadedBy
                     ? 'You cannot vote for your own photo.'
-                    : 'This photo cannot be voted for while its plant record is removed.');
+                    : 'This photo cannot be voted for while its plant record is removed.')
+                    ->withBackLink($photo->viewPath(), 'the photo');
             }
             $has = $this->votes->votedBy($actor->id, [$photo->id]) !== [];
             if ($wanted && !$has) {

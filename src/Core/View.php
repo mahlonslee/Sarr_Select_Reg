@@ -172,6 +172,30 @@ final class View
         return $this->baseUrl . '/assets/' . $path . '?v=' . $version;
     }
 
+    /**
+     * The attributes that tell a screen reader what belongs to a form field:
+     * its hint (the element with the id "<id>-help"), its error message
+     * ("<id>-error", drawn by partials/field-error) and that its value was
+     * refused. Put inside the field's own tag:
+     *
+     *     <select id="field-stage" <?= $this->fieldState('field-stage', $errors['stage'] ?? null) ?>>
+     *
+     * On the <fieldset> of a group of radio buttons or checkboxes use
+     * groupState() instead.
+     */
+    public function fieldState(string $id, ?string $error, bool $hasHelp = false): string
+    {
+        return $this->groupState($id, $error, $hasHelp) . ($error !== null ? ' aria-invalid="true"' : '');
+    }
+
+    /** As fieldState(), for a <fieldset>: a group has a description, but cannot itself be marked invalid. */
+    public function groupState(string $id, ?string $error, bool $hasHelp = false): string
+    {
+        $describedBy = trim(($hasHelp ? $id . '-help ' : '') . ($error !== null ? $id . '-error' : ''));
+
+        return $describedBy === '' ? '' : 'aria-describedby="' . $this->e($describedBy) . '"';
+    }
+
     /** The hidden CSRF field that must be inside every <form method="post">. */
     public function csrfField(): string
     {

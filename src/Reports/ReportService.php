@@ -252,10 +252,12 @@ final class ReportService
     public function guardWritableCopy(?User $user, GrowerCopy $copy): void
     {
         if ($copy->plantRemoved) {
-            throw HttpException::forbidden("{$copy->plantCode()} has been removed, so notes and reports cannot be added.");
+            throw HttpException::forbidden("{$copy->plantCode()} has been removed, so notes and reports cannot be added.")
+                ->withBackLink($copy->path(), 'the collection record');
         }
         if (!$this->reader->canWriteOnCopy($user, $copy)) {
-            throw HttpException::forbidden('Only the member who holds this plant can add a note or grow report to it.');
+            throw HttpException::forbidden('Only the member who holds this plant can add a note or grow report to it.')
+                ->withBackLink($copy->path(), 'the collection record');
         }
     }
 
@@ -263,22 +265,27 @@ final class ReportService
     public function guardWritableGrowout(?User $user, Growout $growout): void
     {
         if (!$this->reader->canWriteOnGrowout($user, $growout)) {
-            throw HttpException::forbidden('Only the person who added this growout, Moderators and Admins can add a note or grow report to it.');
+            throw HttpException::forbidden('Only the person who added this growout, Moderators and Admins can add a note or grow report to it.')
+                ->withBackLink($growout->path(), $growout->code());
         }
     }
 
     /** @throws HttpException 403 */
     public function guardEditable(?User $user, Report $report): void
     {
-        if ($report->plantRemoved) {
-            throw HttpException::forbidden("{$report->plantCode()} has been removed, so its notes and reports cannot be changed.");
+        $refusal = match (true) {
+            $report->plantRemoved => "{$report->plantCode()} has been removed, so its notes and reports cannot be changed.",
+            $report->isStruck()   => 'This entry has been struck out, so it cannot be changed.',
+            !$this->reader->canEdit($user, $report) => 'Only the person who wrote this, Moderators and Admins can change it.',
+            default               => null,
+        };
+        if ($refusal === null) {
+            return;
         }
-        if ($report->isStruck()) {
-            throw HttpException::forbidden('This entry has been struck out, so it cannot be changed.');
-        }
-        if (!$this->reader->canEdit($user, $report)) {
-            throw HttpException::forbidden('Only the person who wrote this, Moderators and Admins can change it.');
-        }
+
+        $error = HttpException::forbidden($refusal);
+        // Where a private report belongs is not told to someone who may not read it.
+        throw $this->reader->canSee($user, $report) ? $error->withBackLink($report->parentPath(), $report->subjectCode()) : $error;
     }
 
     /**

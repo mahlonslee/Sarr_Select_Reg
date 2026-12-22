@@ -28,7 +28,7 @@ final class CrossListBlocksTest extends ControllerTestCase
         // DC-1 has no reciprocal: its dash is left out of the block.
         $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__empty" data-label="Reciprocal">'));
         // Who added it and when: on its own page, not in a phone's block.
-        $this->assertSame(2, substr_count($body, '<th class="table__sortable list-blocks__lesser"'));
+        $this->assertSame(2, substr_count($body, '<th scope="col" class="table__sortable list-blocks__lesser"'));
         $this->assertSame(2, substr_count($body, '<td class="nowrap list-blocks__lesser">'));
     }
 
@@ -39,7 +39,7 @@ final class CrossListBlocksTest extends ControllerTestCase
         $this->db->run("UPDATE directional_crosses SET created_at = '2026-12-05 20:00:00' WHERE id = 1");
         $body = $this->send('GET', '/crosses')->body();
 
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
+        $this->assertTrue((bool) preg_match('#<th scope="col" class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
         $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__lesser">Dec 2026</td>'), 'Added: the month only.');
         $this->assertFalse(str_contains($body, 'Dec 5, 2026'), 'Not the full date: that is on the cross\'s own page.');
     }

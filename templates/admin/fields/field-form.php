@@ -52,15 +52,13 @@ foreach ($lists as $list) {
             <label for="field-section">Section heading (optional)</label>
             <div class="form-field__help" id="field-section-help">Fields with the same heading are grouped together on the form, e.g. "Pitchers" or "Flowers".</div>
             <input type="text" id="field-section" name="section" value="<?= $this->e((string) $old['section']) ?>"
-                   maxlength="60" list="known-sections" aria-describedby="field-section-help">
+                   maxlength="60" list="known-sections" <?= $this->fieldState('field-section', $errors['section'] ?? null, hasHelp: true) ?>>
             <datalist id="known-sections">
                 <?php foreach ($sections as $section): ?>
                     <option value="<?= $this->e($section) ?>">
                 <?php endforeach; ?>
             </datalist>
-            <?php if (isset($errors['section'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['section']) ?></div>
-            <?php endif; ?>
+            <?= $this->partial('partials/field-error', ['id' => 'field-section', 'error' => $errors['section'] ?? null]) ?>
         </div>
 
         <?php if ($isLocked && $field !== null): ?>
@@ -80,7 +78,7 @@ foreach ($lists as $list) {
         <?php else: ?>
             <div class="form-field<?= isset($errors['input_type']) ? ' has-error' : '' ?>">
                 <label for="field-input_type">Kind of input</label>
-                <select id="field-input_type" name="input_type" required>
+                <select id="field-input_type" name="input_type" required <?= $this->fieldState('field-input_type', $errors['input_type'] ?? null) ?>>
                     <option value="">Choose…</option>
                     <?php foreach ($inputTypes as $inputType): ?>
                         <option value="<?= $this->e($inputType->value) ?>" <?= $old['input_type'] === $inputType->value ? 'selected' : '' ?>>
@@ -88,16 +86,14 @@ foreach ($lists as $list) {
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <?php if (isset($errors['input_type'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['input_type']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-input_type', 'error' => $errors['input_type'] ?? null]) ?>
             </div>
 
             <div class="form-field<?= isset($errors['option_list_id']) ? ' has-error' : '' ?>">
                 <label for="field-option_list_id">Dropdown list</label>
-                <div class="form-field__help">Only for <em>Dropdown</em> and <em>Tick boxes</em>: where the choices come from.
+                <div class="form-field__help" id="field-option_list_id-help">Only for <em>Dropdown</em> and <em>Tick boxes</em>: where the choices come from.
                     <a href="<?= $this->e($this->url('/admin/lists')) ?>">Manage lists</a></div>
-                <select id="field-option_list_id" name="option_list_id">
+                <select id="field-option_list_id" name="option_list_id" <?= $this->fieldState('field-option_list_id', $errors['option_list_id'] ?? null, hasHelp: true) ?>>
                     <option value="">—</option>
                     <?php foreach ($lists as $list): ?>
                         <?php if (!$list->isActive && (string) $list->id !== (string) $old['option_list_id']) {
@@ -108,17 +104,15 @@ foreach ($lists as $list) {
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <?php if (isset($errors['option_list_id'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['option_list_id']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-option_list_id', 'error' => $errors['option_list_id'] ?? null]) ?>
             </div>
         <?php endif; ?>
 
         <div class="form-field<?= isset($errors['depends_on_field_id']) ? ' has-error' : '' ?>">
             <label for="field-depends_on_field_id">Depends on</label>
-            <div class="form-field__help">Only when the list depends on another list (e.g. Variety on Species):
+            <div class="form-field__help" id="field-depends_on_field_id-help">Only when the list depends on another list (e.g. Variety on Species):
                 the dropdown on this form that supplies the parent choice. Otherwise leave it empty.</div>
-            <select id="field-depends_on_field_id" name="depends_on_field_id">
+            <select id="field-depends_on_field_id" name="depends_on_field_id" <?= $this->fieldState('field-depends_on_field_id', $errors['depends_on_field_id'] ?? null, hasHelp: true) ?>>
                 <option value="">—</option>
                 <?php foreach ($parentCandidates as $candidate): ?>
                     <option value="<?= $candidate->id ?>" <?= (string) $candidate->id === (string) $old['depends_on_field_id'] ? 'selected' : '' ?>>
@@ -126,9 +120,7 @@ foreach ($lists as $list) {
                     </option>
                 <?php endforeach; ?>
             </select>
-            <?php if (isset($errors['depends_on_field_id'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['depends_on_field_id']) ?></div>
-            <?php endif; ?>
+            <?= $this->partial('partials/field-error', ['id' => 'field-depends_on_field_id', 'error' => $errors['depends_on_field_id'] ?? null]) ?>
         </div>
 
         <div class="form-field">
