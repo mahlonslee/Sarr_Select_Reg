@@ -123,6 +123,16 @@ final class RealRunGuardTest extends FieldsTestCase
         $this->assertSame(null, $records->find(new SheetSource(str_repeat('ab', 32), 'DB Sample.xlsx', 'Other')));
     }
 
+    /** The name is only for people to read; the rehearsal is known by the file's fingerprint. */
+    public function testARehearsalOfAFileWhoseNameIsNotUtf8IsFoundToo(): void
+    {
+        $records = new RehearsalRecords($this->folder . '/rehearsals');
+        $source = new SheetSource(str_repeat('ab', 32), "Pla\xF1ts.xlsx", 'Sarracenia');
+        $records->save($source, self::ROWS, 498, 'report.txt', self::NOW);
+
+        $this->assertSame(498, $records->find($source)['plants'] ?? null);
+    }
+
     /**
      * The guard's answer with everything right except what is named.
      *
