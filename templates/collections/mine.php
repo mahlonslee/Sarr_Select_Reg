@@ -29,7 +29,7 @@ use SarrSelectReg\Core\Text;
             ?>
             <table class="table list-blocks list-blocks--thumb">
                 <thead>
-                    <tr><th class="table__thumb"><span class="visually-hidden">Photo</span></th><th>Plant</th><th>Name</th><th>Stage</th><th>Status</th><th>Acquired</th><th>Clones listed</th><th><span class="visually-hidden">Actions</span></th></tr>
+                    <tr><th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th><th scope="col">Plant</th><th scope="col">Name</th><th scope="col">Stage</th><th scope="col">Status</th><th scope="col">Acquired</th><th scope="col">Clones listed</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($copies as $copy): ?>

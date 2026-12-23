@@ -16,7 +16,7 @@ declare(strict_types=1);
  * seed makes every run produce the same data.
  *
  * At both sizes the new plants get a makeup, so the classification pages have something to
- * show (R3-21): a class (30% Pure Species, 30% Primary Hybrid, 25% Complex Hybrid, 15% none),
+ * show (R3-21): a class (30% Pure Species, 30% Two-species hybrid, 25% Complex Hybrid, 15% none),
  * species shares that fit it, a variety on about half the shares of a pure species and a
  * quarter of a hybrid's (only for species with varieties), a shown or carried trait on about
  * 12% of the plants (only a trait that occurs in one of the plant's species, trait_species),
@@ -888,7 +888,7 @@ function largePlants(\SarrSelectReg\Core\Database $db, array $users, array $grow
             $roll = mt_rand(1, 100);
             $level = $i < POPULAR_PLANT_COUNT ? 3 : ($roll <= 70 ? 0 : ($roll <= 85 ? 1 : ($roll <= 93 ? 2 : ($roll <= 97 ? 3 : 4))));
             // From Cultivar upward a plant needs a clone name its name holds, shown in
-            // quotation marks by stage (D166): "Load 'Cultivar 7'", "Load \"Cultivar 7\"".
+            // single quotation marks (D166, D207): "Load 'Cultivar 7'".
             $cloneName = $level >= 3 ? "Cultivar $i" : null;
             $plain = $level >= 3 ? "Load Cultivar $i" : (chance(35) ? 'Seedling ' . pick(['red', 'green', 'tall', 'veined', 'dark']) . " $i" : null);
             $row = [

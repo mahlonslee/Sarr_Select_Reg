@@ -17,9 +17,14 @@ was last tried, with what was found, is `docs/agent-reports/2026-12-08-P9-access
 - **Colours** are set only in section 1 of `site.css`. Text is at least 4.5 to 1 against what
   it is written on; the edge of a form field and the focus outline are at least 3 to 1.
 - **Form fields** have a visible `<label>`, or a hidden one (`.visually-hidden`) where the
-  layout has no room; `partials/form-field.php` ties the hint and the error to the field
-  (`aria-describedby`, `aria-invalid`). A group of radio buttons or checkboxes is a
-  `<fieldset>` with a `<legend>`.
+  layout has no room. The hint and the error of every field are tied to it (`aria-describedby`,
+  `aria-invalid`): by `partials/form-field.php`, or by `View::fieldState()` with
+  `partials/field-error.php` for any other field (D206). A group of radio buttons or checkboxes
+  is a `<fieldset>` with a `<legend>`, and its error is tied to the group.
+- **Table headings** say which way they read (`scope="col"`), and a column of buttons has a
+  hidden name ("Actions").
+- **The browser's own parts** (checkboxes, radio buttons, the list of a dropdown, scroll bars)
+  follow the site's theme (`color-scheme` in section 1 of `site.css`).
 - **Pictures:** a photo's `alt` is its caption, or "Photo by <name>" when it has none
   (`Photo::altText()`). A picture that only repeats the text beside it has `alt=""`
   (`partials/list-thumb.php`).
@@ -38,7 +43,7 @@ was last tried, with what was found, is `docs/agent-reports/2026-12-08-P9-access
 
 ## What keeps it so
 
-Two test files fail when a change breaks a rule above:
+Three test files fail when a change breaks a rule above:
 
 - `tests/Pages/ThemeContrastTest.php` reads the colours of both themes from `site.css` and
   works out the contrast of every pair listed in it. **A new pair of colours used together
@@ -47,6 +52,9 @@ Two test files fail when a change breaks a rule above:
   Moderator and an Admin) and checks the skip link, the one `<main>` and one `<h1>`, the order
   of the headings, an `alt` on every picture, a label on every field, a name on every link and
   button, and that no `id` is used twice. **A new page goes in one of its lists.**
+- `tests/Pages/FormErrorTest.php` sends a dozen forms with wrong answers and checks that a field
+  names every error shown; it also fails when a template writes an error without an `id`, or a
+  `<th>` without a `scope`.
 
 What only a person can judge is on the checklist in the report: the focus outline to the eye,
 the order of the Tab key, the page at 200% zoom and at 375 px, and how a screen reader reads it.
@@ -59,15 +67,9 @@ the order of the Tab key, the page at 200% zoom and at 375 px, and how a screen 
 - **200% zoom** was not tried by hand; the 375 px check covers the same layout rules.
 - **A photo with no caption** is described only as "Photo by <name>". The caption is the
   description: the upload form could say so. The owner's call.
-- **An error under a field** is tied to its field only by `partials/form-field.php`. The
-  date boxes, dropdowns, text areas and custom fields show their error under the field, but
-  a screen reader is not told it belongs to that field.
-- **Table headings** have no `scope`. Every table is a plain grid with one row of headings,
-  which screen readers read correctly without it.
 - **Retired fields and list choices** (Admin pages) are faded to 60%, which takes their text
   under 4.5 to 1. They are out of use, and still readable; a "Retired" word beside them would
   be the full mend.
-- **Checkboxes and radio buttons** are the browser's own and stay light in the dark theme.
 - Safari, a real phone and real photos were not tried (the built-in browser is Chromium).
 
 **Added 2026-12-13 (D190):** `tests/Pages/AccessibilityTest.php` also checks that every `<th>` on

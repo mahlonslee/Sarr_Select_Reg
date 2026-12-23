@@ -22,6 +22,8 @@
  * @var bool        $canAdd       true when someone is signed in
  */
 
+use SarrSelectReg\Core\Text;
+
 // The search and the order each stay in the address when the other changes.
 $searchQuery = $query === '' ? [] : ['q' => $query];
 $sortText = $sort->toText();
@@ -92,7 +94,7 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
     <?php // After an ID that does not exist, the crosses whose ID contains its number are still listed (D171). ?>
     <?php if ($rows !== []): ?>
         <?php if ($query !== ''): ?>
-            <p class="muted"><?= $this->e((string) $pagination->total) ?> <?= $pagination->total === 1 ? 'cross matches' : 'crosses match' ?> “<?= $this->e($query) ?>”.</p>
+            <p class="muted"><?= $this->e(Text::number($pagination->total)) ?> <?= $pagination->total === 1 ? 'cross matches' : 'crosses match' ?> “<?= $this->e($query) ?>”.</p>
         <?php endif; ?>
         <?= $this->partial('partials/sort-line', [
             'sort' => $sort, 'path' => '/crosses', 'query' => $searchQuery, 'defaultWords' => 'Newest first',
@@ -114,10 +116,10 @@ $sortQuery = $sortText === '' ? [] : ['sort' => $sortText];
                             ['sort' => $sort, 'column' => $column, 'path' => '/crosses', 'query' => $searchQuery] + $more
                         );
                         ?>
-                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th>
                         <?= $heading('id') ?>
                         <?= $heading('parents', ['label' => 'Pod parent × pollen parent', 'class' => 'table__wrap-heading']) ?>
-                        <th>Reciprocal</th>
+                        <th scope="col">Reciprocal</th>
                         <?= $heading('seed_crosses') ?>
                         <?= $heading('growouts') ?>
                         <?php // Who added a cross and when are on its own page; a phone's block leaves them out. ?>

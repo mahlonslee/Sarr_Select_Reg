@@ -138,7 +138,8 @@ final class StageRequestService
         $this->db->transaction(function () use ($actor, $requestId): void {
             $request = $this->existing($requestId);
             if ($request->requestedBy !== $actor->id) {
-                throw HttpException::forbidden('Only the member who made a request can withdraw it.');
+                throw HttpException::forbidden('Only the member who made a request can withdraw it.')
+                    ->withBackLink($request->path(), 'the request');
             }
             if ($request->status === RequestStatus::Withdrawn) {
                 return;
@@ -243,7 +244,8 @@ final class StageRequestService
             throw new ValidationException(['form' => 'This request is no longer open, so it cannot be decided.']);
         }
         if (!StageRules::canDecide($actor, $request)) {
-            throw HttpException::forbidden($this->reader->whyNotDeciding($actor, $request) ?? 'You cannot decide this request.');
+            throw HttpException::forbidden($this->reader->whyNotDeciding($actor, $request) ?? 'You cannot decide this request.')
+                ->withBackLink($request->path(), 'the request');
         }
 
         $plant = $this->plants->find($request->plantId) ?? throw HttpException::notFound('That plant does not exist.');
@@ -283,7 +285,8 @@ final class StageRequestService
                 return;
             }
             if (!StageRules::canTakeBack($actor, $request)) {
-                throw HttpException::forbidden('Only the person who gave the first approval can take it back.');
+                throw HttpException::forbidden('Only the person who gave the first approval can take it back.')
+                    ->withBackLink($request->path(), 'the request');
             }
 
             $this->requests->clearFirstApproval($request->id);

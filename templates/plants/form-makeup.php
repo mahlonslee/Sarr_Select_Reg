@@ -25,6 +25,7 @@
  * @var list<\SarrSelectReg\Plants\Species>   $species   the species offered, in list order
  * @var list<\SarrSelectReg\Plants\Variety>   $varieties the varieties offered, in list order
  * @var array<string, mixed>                  $input     class, rows[n][species|variety|percent], as typed or as stored
+ * @var string|null                           $warning   how the class and shares on record contradict each other (PlantMakeup::classContradiction()), or null
  * @var array<string, string>                 $errors    keys makeup.class, makeup.row.<n>.species|variety|percent, makeup.total
  */
 
@@ -53,16 +54,20 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
     <div class="form-field<?= $classError !== null ? ' has-error' : '' ?>">
         <label for="field-makeup-class">Hybrid class</label>
         <div class="form-field__help" id="field-makeup-class-help">
-            Pure Species: one species; Primary Hybrid: two; Complex Hybrid: three or more.
+            Pure Species: one species; Two-species hybrid: two; Complex Hybrid: three or more.
         </div>
         <select id="field-makeup-class" name="makeup[class]"
-                aria-describedby="field-makeup-class-help<?= $classError !== null ? ' field-makeup-class-error' : '' ?>"
+                aria-describedby="field-makeup-class-help<?= $warning !== null ? ' field-makeup-class-warning' : '' ?><?= $classError !== null ? ' field-makeup-class-error' : '' ?>"
                 <?= $classError !== null ? 'aria-invalid="true"' : '' ?>>
             <option value="">Not recorded</option>
             <?php foreach (HybridClass::cases() as $class): ?>
                 <option value="<?= $this->e($class->value) ?>" <?= $chosen === $class->value ? 'selected' : '' ?>><?= $this->e($class->label()) ?></option>
             <?php endforeach; ?>
         </select>
+        <?php if ($warning !== null): ?>
+            <?php // A warning, not an error: the plant can be saved as it is (D205). ?>
+            <div class="form-field__warning" id="field-makeup-class-warning">On record now: <?= $this->e($warning) ?> It can stay so; change either if it is a slip.</div>
+        <?php endif; ?>
         <?php if ($classError !== null): ?>
             <div class="form-field__error" id="field-makeup-class-error"><?= $this->e($classError) ?></div>
         <?php endif; ?>
@@ -70,8 +75,8 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
             <summary>More about makeup</summary>
             <div class="form-field__help">
                 <p>
-                    Pure Species: one species only. Primary Hybrid: made from two species only, in any proportion;
-                    (flava × leucophylla) × leucophylla is still a primary hybrid (× moorei), at 75% leucophylla and
+                    Pure Species: one species only. Two-species hybrid: made from two species only, in any
+                    proportion; (flava × leucophylla) × leucophylla is still one (× moorei), at 75% leucophylla and
                     25% flava. Complex Hybrid: three or more species. Choose what you know it to be; it is not
                     worked out from the shares below.
                 </p>
@@ -84,10 +89,10 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
         </details>
     </div>
 
-    <fieldset class="form-field form-field__group<?= $totalError !== null ? ' has-error' : '' ?>">
+    <fieldset class="form-field form-field__group<?= $totalError !== null ? ' has-error' : '' ?>" <?= $this->groupState('field-makeup-total', $totalError) ?>>
         <legend>Species shares, in percent</legend>
         <div class="form-field__help" id="field-makeup-shares-help">
-            One row per species, with its variety if known; leave a row empty for none.
+            One row per species and variety; leave a row empty for none.
         </div>
         <div class="makeup-rows">
             <?php for ($n = 0; $n < $rowCount; $n++): ?>
@@ -145,9 +150,7 @@ $hasError = $totalError !== null || array_filter(array_keys($errors), static fn 
         </div>
         <?php // Filled in and shown by makeup-total.js as the shares are typed; read out when it changes. ?>
         <p class="makeup-total" id="field-makeup-total" role="status" hidden></p>
-        <?php if ($totalError !== null): ?>
-            <div class="form-field__error"><?= $this->e($totalError) ?></div>
-        <?php endif; ?>
+        <?= $this->partial('partials/field-error', ['id' => 'field-makeup-total', 'error' => $totalError]) ?>
     </fieldset>
 </fieldset>
 <script src="<?= $this->e($this->asset('js/makeup-total.js')) ?>" defer></script>

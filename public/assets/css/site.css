@@ -23,6 +23,7 @@
 
 :root,
 [data-theme="light"] {
+    color-scheme: light;              /* the browser's own parts: checkboxes, lists, scroll bars */
     --color-background: #f7f3ea;
     --color-surface: #ffffff;
     --color-text: #2a2a24;
@@ -89,6 +90,7 @@
 }
 
 [data-theme="dark"] {
+    color-scheme: dark;
     --color-background: #141a15;
     --color-surface: #1e261f;
     --color-text: #e8e4d8;
@@ -896,8 +898,8 @@ p:last-child { margin-bottom: 0; }
     color: var(--color-error);
 }
 
-/* The ICPS designation, shown directly after the stage pill (not a stage, so not a pill colour). */
-.icps-label {
+/* Where a cultivar is registered, directly after the stage pill: "Registered here", "ICPS" (not stages, so not pill colours). */
+.registration-label {
     display: inline-block;
     padding: 1px 8px;
     border: 1px solid currentColor;
@@ -929,6 +931,13 @@ p:last-child { margin-bottom: 0; }
 
 .form-field__help {
     color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+/* Something to look at that does not stop the save (D205). */
+.form-field__warning {
+    margin: 4px 0;
+    color: var(--color-warning);
     font-size: 0.85rem;
 }
 
@@ -966,6 +975,27 @@ p:last-child { margin-bottom: 0; }
 
 .form-stack {
     max-width: 520px;
+}
+
+/* A long form uses the card's whole width (Add and Edit a plant). Its groups
+   set their fields side by side with .form-columns; a field on its own keeps
+   the width of an ordinary form. */
+.form-stack--wide {
+    max-width: none;
+}
+
+.form-stack--wide > .form-field:not(.form-field__group),
+.form-stack--wide > .form-field__group > .form-field {
+    max-width: 520px;
+}
+
+/* Fields beside each other, two to a row where there is room, one under
+   another on a phone and in an ordinary form. */
+.form-columns {
+    display: grid;
+    /* At least 20rem each, and never three: 40% leaves room for two. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, 40%)), 1fr));
+    column-gap: 24px;
 }
 
 /* "Block…" opens a small reason form inside the users table. */
@@ -1493,7 +1523,7 @@ textarea {
 
 /* "Fields ›" trail above a page heading. */
 .breadcrumb {
-    margin-bottom: 4px;
+    margin: 0 0 4px;
     font-size: 0.9rem;
 }
 

@@ -103,9 +103,40 @@ final class ClassificationRepository
     }
 
     /**
-     * The Primary Hybrids whose makeup names exactly two species, counted by
+     * How many plants of each class have a species in their makeup with no
+     * variety recorded on any share of it: one row per class and species.
+     * A plant with "Flava 50%, Flava var. Ornata 50%" has a variety of Flava
+     * recorded, so it is not among them (D205); countBy() with 'variety'
+     * would count it under both.
+     *
+     * @return list<array{class: string, species: int, plants: int}>
+     */
+    public function withoutVariety(): array
+    {
+        $rows = $this->db->fetchAll(
+            "SELECT class, species, COUNT(*) AS plants
+             FROM (
+                 SELECT COALESCE(p.hybrid_class, '') AS class, s.species_item_id AS species
+                 FROM plants p
+                 JOIN plant_species_shares s ON s.plant_id = p.id
+                 WHERE p.deleted_at IS NULL
+                 GROUP BY p.id, s.species_item_id
+                 HAVING COUNT(s.variety_item_id) = 0
+             )
+             GROUP BY class, species"
+        );
+
+        return array_map(static fn (array $row): array => [
+            'class'   => (string) $row['class'],
+            'species' => (int) $row['species'],
+            'plants'  => (int) $row['plants'],
+        ], $rows);
+    }
+
+    /**
+     * The Two-species hybrids whose makeup names exactly two species, counted by
      * the pair, either direction (plan 10.6, assumption 4): one row per pair,
-     * the lower species id first. A Primary Hybrid with one, three or no
+     * the lower species id first. A Two-species hybrid with one, three or no
      * species recorded is in no pair.
      *
      * @return list<array{first: int, second: int, plants: int}>

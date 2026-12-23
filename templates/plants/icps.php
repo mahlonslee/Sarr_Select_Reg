@@ -98,16 +98,14 @@ $nameFields = function () use ($old, $errors): string {
                 <input type="hidden" name="action" value="<?= IcpsService::CLEAR ?>">
                 <div class="form-field<?= isset($errors['stage']) ? ' has-error' : '' ?>">
                     <label for="field-stage">Stage without the designation</label>
-                    <select name="stage" id="field-stage" required>
+                    <select name="stage" id="field-stage" required <?= $this->fieldState('field-stage', $errors['stage'] ?? null) ?>>
                         <?php foreach (array_reverse(Stage::cases()) as $stage): ?>
                             <option value="<?= $this->e($stage->value) ?>" <?= $old['stage'] === $stage->value ? 'selected' : '' ?>>
                                 <?= $this->e($stage->label()) ?><?= $stage === $plant->stage ? ' (as it is now)' : '' ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <?php if (isset($errors['stage'])): ?>
-                        <div class="form-field__error"><?= $this->e($errors['stage']) ?></div>
-                    <?php endif; ?>
+                    <?= $this->partial('partials/field-error', ['id' => 'field-stage', 'error' => $errors['stage'] ?? null]) ?>
                 </div>
                 <?= $this->partial('partials/form-field', [
                     'name' => 'reason', 'label' => 'Reason (required)', 'value' => $old['reason'], 'required' => true,
@@ -128,7 +126,7 @@ $nameFields = function () use ($old, $errors): string {
         <form method="post" action="<?= $this->e($this->url($plant->path() . '/icps/suggest')) ?>" class="form-stack">
             <?= $this->csrfField() ?>
             <?php if ($plant->icpsRegistered): ?>
-                <fieldset class="form-field form-field__group<?= isset($errors['action']) ? ' has-error' : '' ?>">
+                <fieldset class="form-field form-field__group<?= isset($errors['action']) ? ' has-error' : '' ?>" <?= $this->groupState('field-action', $errors['action'] ?? null) ?>>
                     <legend>What you suggest (required)</legend>
                     <label class="form-field__check">
                         <input type="radio" name="action" value="<?= IcpsService::SET ?>" required
@@ -140,9 +138,7 @@ $nameFields = function () use ($old, $errors): string {
                             <?= $old['action'] === IcpsService::CLEAR ? 'checked' : '' ?>>
                         Clear the designation: this plant is not registered with the ICPS
                     </label>
-                    <?php if (isset($errors['action'])): ?>
-                        <div class="form-field__error"><?= $this->e($errors['action']) ?></div>
-                    <?php endif; ?>
+                    <?= $this->partial('partials/field-error', ['id' => 'field-action', 'error' => $errors['action'] ?? null]) ?>
                 </fieldset>
             <?php else: ?>
                 <input type="hidden" name="action" value="<?= IcpsService::SET ?>">
@@ -151,11 +147,9 @@ $nameFields = function () use ($old, $errors): string {
             <div class="form-field<?= isset($errors['reason']) ? ' has-error' : '' ?>">
                 <label for="field-reason">Reason (required)</label>
                 <div class="form-field__help" id="field-reason-help">Why, and where an Admin can check it.</div>
-                <textarea id="field-reason" name="reason" rows="4" required aria-describedby="field-reason-help"
+                <textarea id="field-reason" name="reason" rows="4" required <?= $this->fieldState('field-reason', $errors['reason'] ?? null, hasHelp: true) ?>
                           maxlength="<?= StageRequestService::REASON_MAX ?>"><?= $this->e($old['reason']) ?></textarea>
-                <?php if (isset($errors['reason'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['reason']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-reason', 'error' => $errors['reason'] ?? null]) ?>
             </div>
             <button type="submit" class="btn">Send the suggestion</button>
         </form>

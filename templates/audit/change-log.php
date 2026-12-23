@@ -13,6 +13,7 @@
  */
 use SarrSelectReg\Audit\ChangeLogEntry;
 use SarrSelectReg\Audit\ChangeLogFilter;
+use SarrSelectReg\Core\Text;
 
 ?>
 <?= $this->partial('partials/admin-nav') ?>
@@ -72,7 +73,7 @@ use SarrSelectReg\Audit\ChangeLogFilter;
         <p class="muted"><?= $filter->isNarrowed() ? 'No entries match.' : 'Nothing has been logged yet.' ?></p>
     <?php else: ?>
         <?php
-        $counted = $pagination->total . ($pagination->total === 1 ? ' entry' : ' entries');
+        $counted = Text::number($pagination->total) . ($pagination->total === 1 ? ' entry' : ' entries');
         $matches = $filter->isNarrowed() ? ($pagination->total === 1 ? ' matches' : ' match') : '';
         ?>
         <p class="muted"><?= $this->e($counted . $matches) ?>.</p>

@@ -41,9 +41,12 @@ final class BackupServiceTest extends TestCase
         $database->exec('CREATE TABLE schema_migrations (file_name TEXT PRIMARY KEY)');
         $database->exec("INSERT INTO schema_migrations VALUES ('0001_first.sql'), ('0002_second.sql')");
         $database->exec('CREATE TABLE plants (id INTEGER PRIMARY KEY, name TEXT)');
-        $database->exec('CREATE TABLE photos (id INTEGER PRIMARY KEY, plant_id INTEGER NOT NULL REFERENCES plants (id))');
+        $database->exec(
+            'CREATE TABLE photos (id INTEGER PRIMARY KEY, plant_id INTEGER NOT NULL REFERENCES plants (id),
+                                  file_name TEXT NOT NULL UNIQUE, removed_at TEXT)'
+        );
         $database->exec("INSERT INTO plants VALUES (1, 'flava'), (2, 'leucophylla'), (3, 'purpurea')");
-        $database->exec('INSERT INTO photos VALUES (1, 1)');
+        $database->exec("INSERT INTO photos VALUES (1, 1, 'aaaa', NULL)");
 
         file_put_contents($this->photoFolder . '/aaaa.jpg', 'the picture');
         file_put_contents($this->photoFolder . '/aaaa_thumb.jpg', 'its thumbnail');
@@ -98,16 +101,82 @@ final class BackupServiceTest extends TestCase
         $this->assertSame('the picture', file_get_contents($this->photoFolder . '/aaaa.jpg'));
     }
 
-    public function testASiteWithNoPhotoFolderIsBackedUpToo(): void
+    public function testASiteWithNoPhotosYetHasNoPhotoFolderAndIsBackedUpToo(): void
     {
-        unlink($this->photoFolder . '/aaaa.jpg');
-        unlink($this->photoFolder . '/aaaa_thumb.jpg');
-        rmdir($this->photoFolder);
+        $this->writable($this->databasePath)->exec('DELETE FROM photos');
+        $this->removePhotoFolder();
 
         $backup = $this->service()->make()->backup;
 
-        $this->assertTrue($backup->isVerified());
+        $this->assertTrue($backup->isVerified(), implode(' ', $backup->problems));
         $this->assertSame(0, $backup->manifest?->photoFileCount());
+    }
+
+    public function testAMissingPhotoFolderFailsVerifyAndNothingOlderIsRemoved(): void
+    {
+        $this->removePhotoFolder();
+        $this->makeOldBackups(['2020-01-01_000000', '2020-01-02_000000']);
+
+        $run = $this->service(keep: 1)->make();
+
+        $this->assertSame(
+            ['Photos are missing: the database needs 2 photo files and 2 of them were not in the photo folder '
+                . 'when the backup was made (aaaa.jpg, aaaa_thumb.jpg).'],
+            $run->backup->problems
+        );
+        $this->assertSame([], $run->removed, 'The older backups may hold the photos.');
+        $this->assertSame(3, count($this->backupFolders()));
+    }
+
+    public function testOneMissingPhotoFileFailsVerify(): void
+    {
+        unlink($this->photoFolder . '/aaaa_thumb.jpg');
+
+        $problems = $this->service()->make()->backup->problems;
+
+        $this->assertSame(1, count($problems));
+        $this->assertContains('needs 2 photo files and 1 of them', $problems[0]);
+        $this->assertContains('(aaaa_thumb.jpg)', $problems[0]);
+    }
+
+    public function testManyMissingPhotosAreCountedAndOnlySomeAreNamed(): void
+    {
+        $this->writable($this->databasePath)->exec("INSERT INTO photos VALUES (2, 1, 'bbbb', NULL), (3, 1, 'cccc', NULL)");
+
+        $problems = $this->service()->make()->backup->problems;
+
+        $this->assertSame(1, count($problems));
+        $this->assertContains('needs 6 photo files and 4 of them', $problems[0]);
+        $this->assertContains('(bbbb.jpg, bbbb_thumb.jpg, cccc.jpg and others)', $problems[0]);
+    }
+
+    public function testAPhotoThatWasTakenDownNeedsNoFiles(): void
+    {
+        $this->writable($this->databasePath)->exec("INSERT INTO photos VALUES (2, 1, 'bbbb', '2026-01-01 00:00:00')");
+
+        $backup = $this->service()->make()->backup;
+
+        $this->assertTrue($backup->isVerified(), implode(' ', $backup->problems));
+    }
+
+    /** Backups that passed before this check existed are caught when they are verified again. */
+    public function testAnOlderBackupWithoutItsPhotosFailsWhenVerifiedAgain(): void
+    {
+        $service = $this->service();
+        $name = $service->make()->backup->name;
+        $folder = $this->backupsFolder . "/$name";
+        unlink($folder . '/photos/aaaa.jpg');
+        unlink($folder . '/photos/aaaa_thumb.jpg');
+        // As it would have been made then: the manifest lists no photos either.
+        $manifest = BackupManifest::read($folder);
+        (new BackupManifest(
+            $manifest->madeAt,
+            $manifest->lastMigration,
+            $manifest->rowCounts,
+            BackupManifest::describeFiles($folder)
+        ))->write($folder);
+
+        $this->assertContains('Photos are missing', implode(' ', $service->verify($name)->problems));
     }
 
     public function testAChangedPhotoFileFailsVerify(): void
@@ -227,7 +296,7 @@ final class BackupServiceTest extends TestCase
         // A photo of a plant that does not exist. VACUUM INTO copies it faithfully,
         // so the new backup itself fails its verify.
         $database = $this->writable($this->databasePath);
-        $database->exec('INSERT INTO photos VALUES (2, 99)');
+        $database->exec("INSERT INTO photos VALUES (2, 99, 'bbbb', '2026-01-01 00:00:00')");
         unset($database);
         $old = ['2020-01-01_000000', '2020-01-02_000000', '2020-01-03_000000'];
         $this->makeOldBackups($old);
@@ -354,6 +423,14 @@ final class BackupServiceTest extends TestCase
     private function service(int $keep = 14): BackupService
     {
         return new BackupService($this->databasePath, $this->photoFolder, $this->backupsFolder, $keep);
+    }
+
+    /** As when the photo folder is lost, or the setting names the wrong place. */
+    private function removePhotoFolder(): void
+    {
+        unlink($this->photoFolder . '/aaaa.jpg');
+        unlink($this->photoFolder . '/aaaa_thumb.jpg');
+        rmdir($this->photoFolder);
     }
 
     /** A plain connection that may write; the tests use it to build and to damage files. */

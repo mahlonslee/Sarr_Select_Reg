@@ -79,6 +79,11 @@ final class BackupService
 
         try {
             mkdir($partial . '/' . BackupManifest::PHOTO_FOLDER, 0775, true);
+            // Photos before and after the database, because the site may be in use: a
+            // photo taken down meanwhile was copied the first time, and one added
+            // meanwhile is copied the second time. Every photo in the database copy
+            // then has its files, which the verify asks for.
+            $this->copyPhotos($partial . '/' . BackupManifest::PHOTO_FOLDER);
             $this->copyDatabase($partial . '/' . BackupManifest::DATABASE_FILE);
             $this->copyPhotos($partial . '/' . BackupManifest::PHOTO_FOLDER);
             $this->writeManifest($partial, gmdate('Y-m-d H:i:s', $time));
@@ -239,17 +244,20 @@ final class BackupService
     }
 
     /**
-     * Copy every file of the photo folder. The folder is flat (Photos\PhotoStorage),
-     * so folders inside it are not followed. A site with no photos yet has no
-     * photo folder; the backup then holds an empty one.
+     * Copy every file of the photo folder that is not in $into yet, or is there
+     * with another size. The folder is flat (Photos\PhotoStorage), so folders
+     * inside it are not followed. A site with no photos yet has no photo folder;
+     * the backup then holds an empty one, and the verify tells that apart from a
+     * photo folder that has gone missing.
      */
     private function copyPhotos(string $into): void
     {
         foreach (is_dir($this->photoFolder) ? scandir($this->photoFolder) : [] as $file) {
             $source = $this->photoFolder . '/' . $file;
+            $target = $into . '/' . $file;
             // Checked again here: a photo can be deleted while the copy runs.
-            if (is_file($source)) {
-                copy($source, $into . '/' . $file);
+            if (is_file($source) && (!is_file($target) || filesize($target) !== filesize($source))) {
+                copy($source, $target);
             }
         }
     }

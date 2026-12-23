@@ -72,7 +72,7 @@ final class PlantNameTest extends TestCase
             $this->assertSame($plain, PlantName::forStage($plain, 'Kimber Red Ruffles', $stage, true), $stage->value);
         }
         $this->assertSame("Sarracenia flava 'Kimber Red Ruffles'", PlantName::forStage($plain, 'Kimber Red Ruffles', Stage::Cultivar, true));
-        $this->assertSame('Sarracenia flava "Kimber Red Ruffles"', PlantName::forStage($plain, 'Kimber Red Ruffles', Stage::RegisteredCultivar, true));
+        $this->assertSame("Sarracenia flava 'Kimber Red Ruffles'", PlantName::forStage($plain, 'Kimber Red Ruffles', Stage::RegisteredCultivar, true));
     }
 
     public function testInAMadeNameTheCloneNameIsTheEndEvenWhenItAppearsEarlier(): void
@@ -84,7 +84,7 @@ final class PlantNameTest extends TestCase
     {
         $this->assertSame("Flava MK F195 'Kimber Red Ruffles'", PlantName::forStage('Flava MK F195 Kimber Red Ruffles', 'Kimber Red Ruffles', Stage::Cultivar));
         // Capitals are ignored when finding it; the name keeps them as typed.
-        $this->assertSame('xMoorei "yellow HORNET" big', PlantName::forStage('xMoorei yellow HORNET big', 'Yellow Hornet', Stage::RegisteredCultivar));
+        $this->assertSame("xMoorei 'yellow HORNET' big", PlantName::forStage('xMoorei yellow HORNET big', 'Yellow Hornet', Stage::RegisteredCultivar));
         $this->assertSame("Flava 'Kimber's Sister'", PlantName::forStage("Flava Kimber's Sister", "Kimber's Sister", Stage::Cultivar));
         $this->assertSame("(Flava 'Pastel' x Alata)", PlantName::forStage('(Flava Pastel x Alata)', 'Pastel', Stage::Cultivar));
     }

@@ -35,10 +35,8 @@ use SarrSelectReg\Collections\CopyBreadcrumb;
             <legend>Date acquired (optional)</legend>
             <?= $this->partial('partials/partial-date-input', [
                 'name' => 'acquired_date', 'id' => 'field-acquired_date', 'value' => (array) ($old['acquired_date'] ?? []),
+                'error' => $errors['acquired_date'] ?? null,
             ]) ?>
-            <?php if (isset($errors['acquired_date'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['acquired_date']) ?></div>
-            <?php endif; ?>
         </fieldset>
 
         <?= $this->partial('collections/receipt-fields', [

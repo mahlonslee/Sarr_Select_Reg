@@ -14,6 +14,9 @@ use SarrSelectReg\Users\User;
  * The whole log is for Admins. The history of one record is for Moderators
  * and Admins, except the kinds LoggedKind::isAdminOnly() names (D141); that
  * rule is LoggedKind::historyIsOpenTo(), which the "History" link asks too.
+ *
+ * A draft is read by its author only (D58), here as well: an entry about one
+ * is listed, but its old and new values are left out for any other viewer.
  */
 final class ChangeLogReader
 {
@@ -39,15 +42,16 @@ final class ChangeLogReader
     /**
      * One page of the entries that match, newest first.
      *
+     * @param User|null $viewer who reads them; without one, no draft's values are shown
      * @return array{entries: list<ChangeLogEntry>, pagination: Pagination}
      */
-    public function page(ChangeLogFilter $filter, int $requestedPage): array
+    public function page(ChangeLogFilter $filter, int $requestedPage, ?User $viewer = null): array
     {
         $pagination = new Pagination($requestedPage, self::PER_PAGE, $this->entries->count($filter));
 
         return [
             'entries'    => array_map(
-                ChangeLogEntry::fromRow(...),
+                static fn (array $row): ChangeLogEntry => ChangeLogEntry::fromRow($row, $viewer?->id),
                 $this->entries->find($filter, $pagination->perPage, $pagination->offset())
             ),
             'pagination' => $pagination,
@@ -57,11 +61,12 @@ final class ChangeLogReader
     /**
      * One page of the changes to one record, newest first.
      *
+     * @param User|null $viewer as for page()
      * @return array{entries: list<ChangeLogEntry>, pagination: Pagination}
      */
-    public function historyOf(LoggedKind $kind, int $entityId, int $requestedPage): array
+    public function historyOf(LoggedKind $kind, int $entityId, int $requestedPage, ?User $viewer = null): array
     {
-        return $this->page(ChangeLogFilter::ofRecord($kind, $entityId), $requestedPage);
+        return $this->page(ChangeLogFilter::ofRecord($kind, $entityId), $requestedPage, $viewer);
     }
 
     /** How many entries the log holds. */

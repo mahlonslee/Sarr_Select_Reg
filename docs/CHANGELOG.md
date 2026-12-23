@@ -3,6 +3,112 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — The holiday work combined
+
+The changes of 2026-12-21 and 22 below were made apart and joined here. With them:
+
+- The designs for other names, cultivar records, F1 and backcross, and a pedigree view are
+  accepted, not built (D209).
+- **Browser tests** (`tests/Browser/`, its `README.md`): every main page as each role, at phone to
+  desktop widths and in both themes, the main tasks from start to end, and a comparison before and
+  after a change of the style sheet. A tool for developers: the site needs none of it.
+- The two test pages of `tests/browser/` moved to `tests/Browser/`. Windows takes those two names
+  for one folder.
+## 2026-12-22 — The watermark's font comes with the site
+
+The name on a photo is drawn with DejaVu Sans Bold, kept in `src/Photos/fonts/` with its licence, and
+no longer with whichever font the computer has. On a host with none, names came out tiny and lost
+their accents. On the PC new watermarks change from Arial Bold; photos already stored keep theirs.
+Test in `ImageResizerTest`. No migration.
+
+## 2026-12-22 — Rehearsal on Linux: large photos and the host documents
+
+The site ran on Linux (Apache, PHP-FPM 8.4 and 8.5) with made-up data. Where PHP counts picture
+memory and allows 128 MB, a 50 megapixel photo ended the whole upload with an empty page and left
+files behind. The site now asks for 512 MB; where a host keeps less, only the photo that does not
+fit is refused (`Photos\PictureMemory`); and an error that stops PHP at once shows the error page
+(`ErrorHandler::handleShutdown()`). `HOSTING_CHECKLIST.md` and `RESTORE_RUNBOOK.md` are corrected
+from the rehearsal. Tests: `PictureMemoryTest`, `ErrorHandlerTest`. No migration.
+
+## 2026-12-22 — A draft's text stays out of the change log's pages
+
+Moderators and Admins could read the text of another member's draft report, and the caption of
+a photo on one, in the change log and the record's history. A draft is for its author only
+(D58). Those pages still say who changed which field and when, but not the values. Nothing
+stored has changed and there is no migration.
+
+## 2026-12-22 — Tests of who may use every route
+
+New tests in `tests/Permissions/`: every route in `config/routes.php` is tried as every kind of
+person against a table of who may use it, and every page is searched for text its viewer may not
+read. A new route must be given a line in the table. No change to the site and no migration.
+
+## 2026-12-22 — The remaining sign-in security items (D204)
+
+Wrong current passwords on My account count with the failed sign-ins for that email (five in 15
+minutes). Per-visitor limits count an IPv6 visitor by the first 64 bits of the address
+(`Request::visitorKey()`). `config/config.local.example.php` holds a public host's values, and
+a copy does not start until its secret is filled in. Tests: `AccountServiceTest`,
+`CurrentPasswordLimitTest`, `ClientConnectionTest`, `VisitorLimitTest`, `DevelopmentToolsTest`.
+No migration.
+
+## 2026-12-22 — Scripts for off-site backups (written, not installed)
+
+`tools/offsite/`: a nightly backup for the web host and a weekly, checked copy to another disk
+of the PC, from the host or from the PC's own site. Set-up: `OFFSITE_BACKUPS.md`. Tests:
+`tests/offsite/`. No migration.
+
+## 2026-12-22 — A backup without its photos no longer passes
+
+A backup made while the photo folder was missing or incomplete was marked "Verified", and the
+older, good backups were then deleted. Verifying now also asks for the two files of every
+photo in the database (`BackupVerifier`, `SnapshotDatabase::photoFileNames()`). Photos are
+copied before and after the database, so one added or taken down meanwhile does no harm.
+Tests: `BackupServiceTest`. No migration.
+## 2026-12-22 — "Primary Hybrid" is now "Two-species hybrid" (D208)
+
+The label only, everywhere the class is shown; the stored value stays `simple_hybrid`. Lines
+already in the change log keep the old words. No migration.
+
+## 2026-12-22 — Single quotation marks for every cultivar, and "Registered here" (D207)
+
+- A clone name is in single quotation marks at Cultivar and at Registered Cultivar.
+- A Registered Cultivar has the badge "Registered here" after its stage; "ICPS" stays its own.
+- About explains the marks and the two labels.
+
+No migration. The names of plants already at Registered Cultivar keep their double marks until
+each is saved once on its Edit page; `tools/check-integrity.php` lists them.
+
+## 2026-12-22 — Classification filters and warnings (D205)
+
+- A hybrid class that contradicts the species shares is saved with a warning, never changed.
+- The trait filter's "shows" lists Heterozygous plants of a dominant trait.
+- The Plants list says when a variety filter was left out, and links to "Find by ancestry".
+- "No variety recorded" no longer counts a plant with a variety on another share of the species.
+- A plant just picked out of a Growout is offered "Add makeup and traits".
+- Varieties from names no longer proposes a variety named for one parent only, or one that
+  describes another species (`Plants\CrossedName`).
+- `tools/check-integrity.php` checks classes against shares, and shares over 100.
+
+No migration.
+
+## 2026-12-22 — Small fixes and accessibility gaps (D206)
+
+The list of small things noted and not done, and what `ACCESSIBILITY.md` had open.
+
+- **Forms.** An error is read with its field by a screen reader on every form. Add and Edit a
+  plant use the card's whole width, two fields to a row where there is room.
+- **Pages.** The breadcrumb is a named `<nav>`; every table heading has a `scope`; checkboxes
+  and dropdown lists follow the dark theme; the page numbers under a list have commas.
+- **"Not allowed" pages** lead back to the record they are about.
+- **Names** sort by one rule on the Growers list and on Admin > Users (`Core\NaturalOrder`).
+- **Admin > Settings** refuses a guideline for a Registered Cultivar that is below the same one
+  for a Cultivar.
+- **The test runner** goes on when a test's `setUp()` and `tearDown()` both fail.
+
+New tests: `NaturalOrderTest`, `FormErrorTest`, `TestRunnerTest`, and cases in
+`ErrorPageBackLinkTest`, `SettingsPageTest`, `UserListOrderTest` and `PaginationTest`. No migration.
+
 ## 2026-12-14 — Security choices before launch (D202)
 
 The owner accepted the security review's recommendations. New accounts now wait for an
@@ -102,6 +208,7 @@ The first batch (K1, pull request 31) of the owner's classification hierarchy, p
 - A new setting on Admin > Settings, "How to reach an Admin" (group "Reaching an Admin"), shown on
   the Privacy page. Plain text up to 300 characters; the default names no address. No migration.
 - Tests: `SettingTest` (its number, limits and default), `PrivacyPageTest`.
+
 ## 2026-12-13 — Wave 5: the second browser review's fixes (D187 to D190), and breadcrumbs (D191)
 
 The 18 accepted findings of the second review (`agent-reports/2026-12-13-review2.md`; plan
@@ -484,6 +591,7 @@ decline stands after 30 days), `CorrectionCloser`; wiring `Core\Wiring\Correctio
 (called on a plant's removal and merge) and `correctionsBy()` (on a member's block). No page
 yet (step 2); no change through the edit forms yet (step 3, `markApplied()`). New
 `tests/Corrections/` (22 tests). Report: `agent-reports/2026-12-10-8e-build-1.md`.
+
 ## 2026-12-10 — Job 8b: photo page previews and Admin > Users paging (REMAINING_WORK_ESTIMATES 8b)
 
 No migration. (4) A photo's own page (`/photos/<id>/view`) is a public page when a visitor

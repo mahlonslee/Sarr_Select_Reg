@@ -88,8 +88,10 @@ final class PlantService
      */
     public function pickOut(User $actor, int $growoutId, array $input, array $customRaw): Plant
     {
-        if (!$this->canPickOut($actor, $this->existingGrowout($growoutId))) {
-            throw HttpException::forbidden('Only the person who added this growout can pick plants out of it.');
+        $growout = $this->existingGrowout($growoutId);
+        if (!$this->canPickOut($actor, $growout)) {
+            throw HttpException::forbidden('Only the person who added this growout can pick plants out of it.')
+                ->withBackLink($growout->path(), $growout->code());
         }
 
         $id = $this->db->transaction(function () use ($actor, $growoutId, $input, $customRaw): int {
@@ -224,10 +226,12 @@ final class PlantService
     public function guardEditable(?User $user, Plant $plant): void
     {
         if ($plant->isRemoved()) {
-            throw HttpException::forbidden("{$plant->code()} has been removed, so it cannot be changed.");
+            throw HttpException::forbidden("{$plant->code()} has been removed, so it cannot be changed.")
+                ->withBackLink($plant->path(), $plant->code());
         }
         if (!$this->canEdit($user, $plant)) {
-            throw HttpException::forbidden('Only the person who added this plant, Moderators and Admins can change it.');
+            throw HttpException::forbidden('Only the person who added this plant, Moderators and Admins can change it.')
+                ->withBackLink($plant->path(), $plant->code());
         }
     }
 

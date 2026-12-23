@@ -18,6 +18,8 @@ use SarrSelectReg\Users\User;
  * - Only Admins may use these actions.
  * - Every value is checked by its Setting. If one is refused nothing is
  *   saved, and each refused value has its message.
+ * - A guideline for a Registered Cultivar is never below the same one for a
+ *   Cultivar (Setting::notBelow()), whichever of the two is changed.
  * - Only a value that differs from the one in force is saved, and each is
  *   written to the change log with the old and the new value, under the
  *   setting's number (Setting::number()).
@@ -73,6 +75,7 @@ final class SettingsAdminService
         $changed = $this->db->transaction(function () use ($actor, $values): array {
             // Read inside the transaction, so two Admins saving at once are logged in the order they were saved.
             $this->settings->forget();
+            $this->guardGuidelines($values);
             $changed = [];
             foreach ($values as $key => $new) {
                 $setting = Setting::from($key);
@@ -96,7 +99,8 @@ final class SettingsAdminService
      * Put one setting back to its default: the value in the config files.
      *
      * @return Setting|null the setting, or null when it was at its default already and nothing changed
-     * @throws HttpException when the key is not a setting of the page
+     * @throws HttpException       when the key is not a setting of the page
+     * @throws ValidationException when the default would break the rule between two guidelines; nothing is changed
      */
     public function backToDefault(User $actor, string $key): ?Setting
     {
@@ -108,6 +112,7 @@ final class SettingsAdminService
             if (!$this->settings->isChanged($setting)) {
                 return false;
             }
+            $this->guardGuidelines([$setting->value => $this->settings->default($setting)]);
             $old = $this->settings->get($setting);
             $this->rows->delete($setting->value);
             $this->log($actor, 'reset', $setting, $old, $this->settings->default($setting), 'Back to the default.');
@@ -117,6 +122,39 @@ final class SettingsAdminService
         $this->settings->forget();
 
         return $wasChanged ? $setting : null;
+    }
+
+    /**
+     * Refuse values that would leave a Registered Cultivar needing less than
+     * a Cultivar. A pair neither of whose values changes is let through: the
+     * config files may hold such a pair, and it must not stop an Admin from
+     * saving another setting.
+     *
+     * @param array<string, int|bool|string> $new the values about to be saved, by setting key
+     * @throws ValidationException with the message at the guideline being changed
+     */
+    private function guardGuidelines(array $new): void
+    {
+        $errors = [];
+        foreach (Setting::cases() as $registered) {
+            $cultivar = $registered->notBelow();
+            if ($cultivar === null) {
+                continue;
+            }
+            $before = [$this->settings->int($registered), $this->settings->int($cultivar)];
+            $after = [(int) ($new[$registered->value] ?? $before[0]), (int) ($new[$cultivar->value] ?? $before[1])];
+            if ($after === $before || $after[0] >= $after[1]) {
+                continue;
+            }
+            if (isset($new[$registered->value])) {
+                $errors[$registered->value] = "This cannot be lower than the same guideline for a Cultivar, which is {$after[1]}.";
+            } else {
+                $errors[$cultivar->value] = "This cannot be higher than the same guideline for a Registered Cultivar, which is {$after[0]}.";
+            }
+        }
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
     }
 
     private function log(User $actor, string $action, Setting $setting, int|bool|string $old, int|bool|string $new, ?string $note = null): void

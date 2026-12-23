@@ -29,16 +29,14 @@ $several ??= false;
     </div>
     <?= $this->partial('partials/partial-date-input', [
         'name' => 'taken_date', 'id' => 'field-taken_date', 'value' => (array) ($input['taken_date'] ?? []),
+        'error' => $errors['taken_date'] ?? null,
     ]) ?>
-    <?php if (isset($errors['taken_date'])): ?>
-        <div class="form-field__error"><?= $this->e($errors['taken_date']) ?></div>
-    <?php endif; ?>
 </fieldset>
 
 <?php if ($clones !== []): ?>
     <div class="form-field<?= isset($errors['clone_id']) ? ' has-error' : '' ?>">
         <label for="field-clone_id">Which clone it shows (optional)</label>
-        <select name="clone_id" id="field-clone_id">
+        <select name="clone_id" id="field-clone_id" <?= $this->fieldState('field-clone_id', $errors['clone_id'] ?? null) ?>>
             <option value="">Not one clone in particular</option>
             <?php foreach ($clones as $clone): ?>
                 <option value="<?= $clone->id ?>" <?= (string) ($input['clone_id'] ?? '') === (string) $clone->id ? 'selected' : '' ?>>
@@ -46,9 +44,7 @@ $several ??= false;
                 </option>
             <?php endforeach; ?>
         </select>
-        <?php if (isset($errors['clone_id'])): ?>
-            <div class="form-field__error"><?= $this->e($errors['clone_id']) ?></div>
-        <?php endif; ?>
+        <?= $this->partial('partials/field-error', ['id' => 'field-clone_id', 'error' => $errors['clone_id'] ?? null]) ?>
     </div>
 <?php endif; ?>
 

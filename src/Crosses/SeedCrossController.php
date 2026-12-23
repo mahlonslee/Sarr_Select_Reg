@@ -131,7 +131,8 @@ final class SeedCrossController extends Controller
         $user = $this->requireUser($request);
         $seedCross = $this->seedCrossFrom($params);
         if (!$this->app->seedCrossService()->canEdit($user, $seedCross)) {
-            throw HttpException::forbidden('Only the person who added this seed cross, Moderators and Admins can edit it.');
+            throw HttpException::forbidden('Only the person who added this seed cross, Moderators and Admins can edit it.')
+                ->withBackLink($seedCross->path(), $seedCross->code());
         }
 
         $correction = $this->correctionFor($request, CorrectionTarget::SeedCross, $seedCross->id);

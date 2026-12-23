@@ -84,11 +84,9 @@ $crumbs[] = ['label' => $plant !== null ? 'The grower’s record' : 'The Growout
         <form method="post" action="<?= $this->e($this->url('/photos/' . $photo->id . '/main')) ?>" class="form-stack">
             <?= $this->csrfField() ?>
             <input type="hidden" name="pin" value="<?= $isPinned ? '0' : '1' ?>">
-            <?php if (isset($errors['main_photo'])): ?>
-                <p class="form-field__error"><?= $this->e($errors['main_photo']) ?></p>
-            <?php endif; ?>
+            <?= $this->partial('partials/field-error', ['id' => 'pin-photo', 'error' => $errors['main_photo'] ?? null]) ?>
             <?= $this->partial('partials/moderator-reason', ['needed' => $needsReason, 'error' => $errors['reason'] ?? null]) ?>
-            <div><button type="submit" class="btn btn--outline"><?= $isPinned ? 'Remove the pin' : 'Pin as the main photo' ?></button></div>
+            <div><button type="submit" class="btn btn--outline" <?= $this->groupState('pin-photo', $errors['main_photo'] ?? null) ?>><?= $isPinned ? 'Remove the pin' : 'Pin as the main photo' ?></button></div>
         </form>
     </section>
 <?php endif; ?>

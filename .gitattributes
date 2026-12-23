@@ -3,3 +3,4 @@
 
 # Third-party files are kept byte for byte.
 /public/assets/vendor/** -text
+/src/Photos/fonts/** -text

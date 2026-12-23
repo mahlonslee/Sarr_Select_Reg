@@ -17,6 +17,7 @@ follow when changing it. Read this before writing code for the site.
 | `storage/` | Database file, photos, logs, backups | No |
 | `tools/` | Command-line scripts (migrate, backup, …) | No |
 | `tests/` | Automated tests (`tests/run.php`) | No |
+| `tests/Browser/` | Tests in a real browser, for developers (its `README.md`); the site needs nothing in it | No |
 | `docs/` | This documentation | No |
 
 The root `.htaccess` sends every web request into `public/`, so nothing outside
@@ -184,6 +185,9 @@ to the trait of its area, rather than creating services inside controllers.
   reads. `PlantService` calls `read()` with its other checks and `save()` inside its
   transaction, as it does for custom fields; picking out of a Growout reads no makeup. The
   species are the choices of the system list `OptionList::SPECIES` (below, "Custom fields").
+  A hybrid class that contradicts the shares is saved with a warning, never changed (D205):
+  `HybridClass::contradiction()` is the one rule, asked by the plant form
+  (`PlantMakeup::classContradiction()`) and by the integrity check.
   `PlantMakeup::line()` is the makeup in words and `barParts()` the parts of the bar, which
   `templates/plants/show/makeup.php` draws as an SVG: the Content-Security-Policy allows no
   inline style, so a width cannot be written in a `style` attribute. A species' colour is
@@ -224,7 +228,8 @@ to the trait of its area, rather than creating services inside controllers.
   (`templates/admin/lists/inheritance-select.php`), read into `PlantTrait::$inheritance`
   and shown on the Traits card beside each name, with one line per type in use
   (`PlantTraits::inheritanceTypes()`). The Plants list's `TraitMatch::NotPresent` lists
-  plants recorded as "Not present".
+  plants recorded as "Not present", and `TraitMatch::states()` takes the trait's type, so
+  "shows" also lists the Heterozygous plants of a dominant or incompletely dominant trait (D205).
   `templates/plants/show.php` wraps the Makeup and Traits cards in `.card-pair`, a grid
   that puts them side by side where both fit and gives one alone the full width.
 - **How a plant was received** (D159, step 5). `Collections\CopyReceipt` reads the
@@ -243,8 +248,8 @@ to the trait of its area, rather than creating services inside controllers.
 - **A plant's name in parts** (D159). `plants.name` is the full name, the one text every
   page, list and search reads; `Plants\PlantName` (no database) is the only place it is
   worked out: the typed name, or `Sarracenia` and the filled parts, both plain; then
-  `PlantName::forStage()` puts the clone name in single quotation marks at Cultivar and double
-  at Registered Cultivar (D166): in a made name the clone name is the end, in a typed one it
+  `PlantName::forStage()` puts the clone name in single quotation marks from Cultivar upward
+  (D166, D207): in a made name the clone name is the end, in a typed one it
   must be there once as whole words (`cloneRun()`), else the name is shown as typed. Marks
   typed anywhere are taken out by `Core\NameMarks::strip()` (one rule for the forms, the
   search and the import: `SheetRowMapper` strips the sheet's names, the import ledger keeps
@@ -282,7 +287,9 @@ to the trait of its area, rather than creating services inside controllers.
   for); a trait count's `ClassificationBranch` carries its `PlantTrait`; on `/classification`
   each species' varieties and traits fold into a `<details>` whose summary holds no link (D197).
 - **Varieties from names** (`/admin/variety-matches`, D195): `Plants\VarietyMatcher` reads a
-  name (no database); `VarietyMatchRow` is one share with what was found (a proposal, or
+  name (no database); `Plants\CrossedName` reads the cross a name writes and says how much of
+  the plant a word in it speaks for, so a variety named for one parent only is not proposed for
+  the whole share (`VarietyMatch::coversShare()`, D205); `VarietyMatchRow` is one share with what was found (a proposal, or
   unclear with `problem()`); `VarietyMatchService` (`App::varietyMatchService()`) gives the
   rows and carries out an Admin's choices, setting a variety only through
   `PlantMakeupService::save()`, so nothing is set without a tick and each change is logged;
@@ -311,10 +318,13 @@ to the trait of its area, rather than creating services inside controllers.
   `variety=`, D193; an old address of a species form is read as its species and variety), trait and
   `Plants\TraitMatch` (shows, carries, or either; a possible carrier never counts). The
   filter is read from the address (`fromQuery()`, unknown values ignored) and written back
-  into page links (`toQuery()`, only the parts in use); `describe()` is the line "N plants
+  into page links (`toQuery()`, only the parts in use); a variety of another species is set aside
+  as `$droppedVariety` and the page says so (D205); `describe()` is the line "N plants
   match: …". `Plants\PlantSearch` (`App::plantSearch()`) turns it into a page:
   `PlantListRepository::page()` / `count()` share one WHERE (`filter()`), the species and trait
   parts as `p.id IN (SELECT plant_id …)` on the tables' species and trait indexes. The
+  "Find by ancestry" under the filters leads to the species the search text names
+  (`PlantSearch::speciesNamedIn()`), or to `/classification` (D205). The
   page's makeups and traits come from `PlantMakeupService::ofPlants()` and
   `PlantTraitService::ofPlants()`: a few queries for the whole page, never one per row. The
   Makeup column is `PlantMakeup::shortLine()` ("Flava 50, Leuco. 50"); the class and trait
@@ -352,9 +362,12 @@ to the trait of its area, rather than creating services inside controllers.
   list that says its order. On a phone a sorted list sorts from a "Sort by" dropdown,
   `templates/partials/sort-select.php`, a GET form that keeps the list's other values; give the
   table `table--sort-select` and its headings are hidden there (D180, D187). The Plants,
-  Crosses and Growers lists use it. `GrowerRepository::orderBy()` sorts names in natural order for a
-  trailing number (`nameTerms()`, D181); Admin > Users does the same in
-  `UserRepository::inListOrder()` (D185).
+  Crosses and Growers lists use it.
+- **Members' names sort the way a person counts them** ("User 2" before "User 10"; D181, D185,
+  D206), by one rule, `Core\NaturalOrder`. `Core\Database` gives it to SQLite as the collation
+  `natural_nocase`, so a query says `ORDER BY u.display_name COLLATE natural_nocase`; the
+  Growers list and Admin > Users both do. Only in an ORDER BY, never in an index or a table: it
+  exists only while the site has the database open.
 - **A list in blocks on a phone** (D181). A table with `class="table list-blocks"` (and
   `list-blocks--thumb` when its first cell is a photo) becomes one block per row up to 700 px.
   Mark the cell that names the row `list-blocks__title`, numbers that may share a line
@@ -365,7 +378,7 @@ to the trait of its area, rather than creating services inside controllers.
   pages' tables and My collection (D188) and a plant's stage history (D189) use it; the Plants
   list has its own `.plant-list` rules.
 - **The breadcrumb line** above a page's heading is one partial,
-  `templates/partials/breadcrumb.php`, given `crumbs` (label and path, in order); a template
+  `templates/partials/breadcrumb.php` (a `<nav aria-label="Breadcrumb">`), given `crumbs` (label and path, in order); a template
   never writes its own, and nothing follows the last item (D191). A collection record's is
   `Collections\CopyBreadcrumb::toRecord()` on the record's page and `throughRecord()` on every
   page under it (edit, receipts, photos, notes) (D188).
@@ -395,7 +408,8 @@ to the trait of its area, rather than creating services inside controllers.
   on a phone `.holders-table` writes each value after its column's name.
 - **A refusal that knows where the visitor came from** adds
   `->withBackLink($record->path(), $record->code())`; the error page then offers "Back to …"
-  as well as Home (D184).
+  as well as Home (D184). Every refusal about a record in hand does (D206). Leave it off where
+  the link would tell the visitor something they may not see, as for a private report.
 - **Guidelines for a stage** (D184): the three `evidence.registered_cultivar.*` settings join
   `evidence.cultivar.*`. `Stages\EvidenceService` takes both sets (wired in
   `Core\Wiring\StageWiring::evidenceService()`) and picks one with `guidelinesFor(Plant)`.
@@ -433,8 +447,9 @@ to the trait of its area, rather than creating services inside controllers.
   `canSuggestIcps()` (a Moderator); that an ICPS plant stays a Registered Cultivar is in
   `StageRules::allows()` and in a CHECK on `plants`. A Moderator's suggestion is a request of
   kind `icps` (`Stages\RequestKind`), made by `Stages\IcpsSuggestionService` and withdrawn,
-  decided and closed like any request. The stage pill with the "ICPS" label after it is one
-  partial, `templates/partials/stage-pill.php`.
+  decided and closed like any request. The stage pill with the "Registered here" badge
+  (at Registered Cultivar, D207) and the "ICPS" label after it is one partial,
+  `templates/partials/stage-pill.php`.
 - **The name rule from Cultivar upward** (a name, used once, D105) is `Plants\CultivarNameRule`,
   and nowhere else. It is asked when a request is made and approved, when a plant is placed
   by hand, and when one is renamed (D117). A suggestion to give a plant the ICPS designation asks it too
@@ -523,7 +538,9 @@ to the trait of its area, rather than creating services inside controllers.
   logs a new kind adds a case there** (`tests/Audit/LoggedKindTest.php` reads `src/` and
   fails until it does). What a list is narrowed by is an `Audit\ChangeLogFilter`, turned into
   SQL in one place, `Audit\ChangeLogRepository::where()`. A record's page offers its history
-  with the partial `partials/history-link`.
+  with the partial `partials/history-link`. An entry about a draft report, or a photo on one,
+  is listed for them too, but its old and new values are shown only to the draft's author
+  (D58): pass the viewer to `page()` and `historyOf()`.
 
 ### Forms and validation
 
@@ -531,6 +548,21 @@ A service throws `ValidationException(['field' => 'message', 'form' => 'message'
 The controller catches it and renders the same form again with status 422, the typed
 values and the messages. Use `templates/partials/form-field.php` for inputs and
 `partials/form-message.php` for whole-form messages.
+
+A field that `form-field` does not draw (a dropdown, a text area) ties its error to itself in
+the same way, so that a screen reader reads the two together (D206):
+
+```php
+<select id="field-status" name="status" <?= $this->fieldState('field-status', $errors['status'] ?? null) ?>>...</select>
+<?= $this->partial('partials/field-error', ['id' => 'field-status', 'error' => $errors['status'] ?? null]) ?>
+```
+
+`View::groupState()` does it for a `<fieldset>` whose answer is several boxes, and
+`partials/partial-date-input` takes the date's `error` itself. `FormErrorTest` fails on an error
+that no field names.
+
+A form is 520 px wide (`.form-stack`). A long one adds `form-stack--wide`, takes the whole card
+and puts its fields two to a row with `.form-columns` (Add and Edit a plant, D206).
 
 ### Custom fields (the Field Builder)
 
@@ -740,8 +772,12 @@ neither holds a rule of its own.
   `VACUUM INTO`. Everything written goes into the backups folder. The service reads the
   database *file* named in the settings, not the connection `App` holds.
 - **Verifying** is `Backups\BackupVerifier`: the files against the manifest, SQLite's
-  integrity and foreign-key checks on the copy, the row counts. It returns sentences that
-  can be shown as they are; none means the backup verified. A new check goes there.
+  integrity and foreign-key checks on the copy, the row counts, and the two files of every
+  photo that was not taken down (the manifest lists what was copied, so it cannot show a
+  photo folder that was not there). It returns sentences that can be shown as they are; none
+  means the backup verified. A new check goes there.
+- **Photos are copied before and after the database**, so a photo added or taken down while
+  the backup runs does not make it fail that last check.
 - **Restoring** (`tools\backup.php restore <name> --to=<folder>`) is `Backups\BackupRestorer`:
   it verifies the backup, copies it into a new or empty folder in the site's storage layout
   (`database/registry.sqlite`, `photos/`) and checks the copies (`Backups\RestoreResult`). The
@@ -770,6 +806,19 @@ neither holds a rule of its own.
   anyway leaves a folder ending `.partial`; `BackupService::unfinished()` lists those for the
   page, and nothing removes them automatically.
 
+### Copies off the host: `tools/offsite/`
+
+Two scripts around the backups above; set-up and use are in `OFFSITE_BACKUPS.md`.
+
+- `nightly-backup.sh` (cron, on the host) runs `tools/backup.php make`, prints only when
+  something is wrong, and adds to `storage/logs/backup.log`. It holds no rule about backups.
+- `copy-backups.ps1` (Task Scheduler, on the PC) fetches backups over SFTP or from this PC's
+  own site. It reads `verify.json` (`ok`) and `manifest.json` (`files`, `tables`), so **a change
+  to either file's layout must be made there too**. A copy gets its dated name only after every
+  fingerprint matched. It must keep working in Windows PowerShell 5.1, in ASCII only.
+- Tests: `tests/offsite/copy-backups.tests.ps1` (Windows or Linux) and `offsite.tests.sh` (Linux).
+  `tests/run.php` does not run them, because a PC without a Linux shell cannot.
+
 ### Checking the data: `src/Integrity/` and `tools/check-integrity.php` (D161 point 13)
 
 `tools\check-integrity.php` prints a report of problems in the data and changes nothing.
@@ -787,7 +836,8 @@ nothing found; 1: something found; 2: it could not run.
   `Plants\Stage` (also in `stage_requests`); photos attached to a missing record or an
   unknown kind; a photo naming another collection record's clone; a plant's pinned main photo
   that is not its own or was taken down; `photos.vote_count` against `photo_votes`; custom-field
-  values of a missing record; photo rows without their two files, files no row names, and
+  values of a missing record; hybrid classes that contradict the species shares, and shares over
+  100 in all (D205); photo rows without their two files, files no row names, and
   files of a photo taken down (D50 deletes them). A new check is one more method, added to
   `run()`. The tables of the kinds of record are listed in `IntegrityCheck::TABLES`.
 - **Nothing is repaired.** A problem is looked into and fixed by hand on a copy, or by a
@@ -815,7 +865,8 @@ can also be changed on Admin > Settings (`/admin/settings`):
 - **Saving** is `Settings\SettingsAdminService` (`App::settingsAdminService()`): an Admin
   only, every value checked before any is saved, only changed values written, each logged
   with its old and new value (`Audit\LoggedKind::Setting`, under `Setting::number()`,
-  because the table has no numeric id). "Back to the default" deletes the row; a setting at
+  because the table has no numeric id). A guideline for a Registered Cultivar may not be set
+  below the same one for a Cultivar (`Setting::notBelow()`, D206). "Back to the default" deletes the row; a setting at
   its default has no row.
 - **To add a setting:** a case in `Setting` with the next free number (a number is never
   reused), described in each of its methods; a default in `config/config.php`; the reader
@@ -841,7 +892,8 @@ can also be changed on Admin > Settings (`/admin/settings`):
   far: `heic-to` (D66).
 - **Tests on every pull request** (D177): `.github/workflows/tests.yml` runs `tests/run.php` on
   PHP 8.4 and 8.5 for every pull request and every push to `main`; the run must be green
-  before a merge. PHP 8.4 is the oldest version the site supports.
+  before a merge. PHP 8.4 is the oldest version the site supports. While the workflow is
+  switched off (`docs/README.md`, "The code on GitHub"), run the suite by hand before a merge.
 - Pages must work without JavaScript where possible. JavaScript improves them;
   it is not required.
 - **Search engines and link previews (D149 choice 17, D154).** What a page says about itself
@@ -920,7 +972,8 @@ can also be changed on Admin > Settings (`/admin/settings`):
   `::forbidden('…')`. `App` shows a friendly page with the right status.
 - Programming errors: PHP warnings become exceptions, so they are never ignored.
   `ErrorHandler` logs them to `storage/logs/php-errors.log` and shows details only
-  when `app.debug` is true on a development PC.
+  when `app.debug` is true on a development PC. An error that stops PHP at once
+  (out of memory or time) gets the same error page, from `handleShutdown()`.
 - The log has a size cap, `logs.max_bytes` (5 MB): past it `Core\LogFile` renames it
   `php-errors.log.1`, replacing the one before, and a new file starts.
 
@@ -953,6 +1006,9 @@ headers are ignored, so a visitor cannot fake an address or a secure connection.
 
 - The address goes into the `Request` (`clientIp()`); the rate limiter (sign-in,
   registration) and the photo-view counter read it there and only ever keep a keyed hash.
+- A per-visitor limit counts under `Request::visitorKey()`, not `clientIp()`: an IPv4 address
+  as it is, an IPv6 address by its first 64 bits (D204). The photo-view counter keeps the
+  whole address (D138).
 - `isSecure()` sets the session cookie's Secure flag (`App::session()`) and adds
   `Strict-Transport-Security` (`Response::send()`).
 - `App::run()` refuses to serve any page while `App::requestSettingProblems()` finds a problem
@@ -969,12 +1025,21 @@ New code that needs either asks `App::connection()` or the `Request`; it does no
 Run `C:\xampp\php\php.exe tests\run.php`. Test files are `tests/<Area>/<Name>Test.php`,
 extend `SarrSelectReg\Tests\TestCase`, and have methods starting with `test`.
 Add tests for every business rule (parent matching, stage approval, permissions)
-as it is built. Run the whole suite before and after every change.
+as it is built. Run the whole suite before and after every change. `tests/TestRunner.php` runs
+one test; a `setUp()` or `tearDown()` that throws fails that test and the run goes on.
 
 Test accounts whose password is never checked use `self::unusedPasswordHash()`; a real
 `password_hash()` in every set-up makes the suite take minutes instead of seconds.
 `tests/Admin/AdminRoutesAccessTest.php` reads `config/routes.php`, so every new `/admin`
 route is checked for refusing non-Admins without adding a test.
+
+`tests/Permissions/RoutePermissionsTest.php` tries every route as a visitor, a blocked member,
+the record's owner, another grower, a Moderator and an Admin. Who may use each route is the
+table in its `permissions()`, with the decision each line follows: **a new route outside
+`/admin` fails the test until it has a line there.** `HiddenContentTest.php` beside it opens
+every page and looks for text that only some people may read (a private report, an unshown
+source, a removal's reason); something new that is hidden from some viewers gets a line in its
+`readers()`. Both use the small registry built by `PermissionsTestCase`.
 
 Tests that send whole requests extend `tests/Crosses/ControllerTestCase.php`. It builds
 `new App($config, $database, Session::inMemory(['user_id' => ...]))`: the migrated test

@@ -10,13 +10,14 @@ use SarrSelectReg\Plants\PlantName;
 use SarrSelectReg\Plants\Stage;
 
 /**
- * The plant-name part of IntegrityCheck (DECISIONS D159, D166): every plant's
+ * The plant-name part of IntegrityCheck (DECISIONS D159, D166, D207): every plant's
  * stored name and name_key are the ones Plants\PlantName gives for its stage.
  *
  * - The name: the plain name (made again from the parts for a made name, the
  *   stored one with its marks taken out for a typed one) with the clone name
  *   marked by stage. A stored name with typed marks, marks at the wrong stage,
- *   or a made name that no longer matches its parts is listed.
+ *   the double marks a Registered Cultivar had before D207, or a made name that
+ *   no longer matches its parts is listed.
  * - name_key: the key of the plain name (PlantName::key()), as migration
  *   0048 left it and every save writes it.
  * - From Cultivar upward, a plant whose clone name the site cannot place
@@ -42,7 +43,7 @@ final class PlantNameCheck
             }
         }
 
-        return new IntegrityFinding('Plant names and name keys by stage (Plants\PlantName, D166)', $problems);
+        return new IntegrityFinding('Plant names and name keys by stage (Plants\PlantName, D166, D207)', $problems);
     }
 
     /**

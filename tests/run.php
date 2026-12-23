@@ -11,8 +11,7 @@ declare(strict_types=1);
  * Exits with 0 when every test passes, 1 otherwise.
  */
 
-use SarrSelectReg\Tests\AssertionFailed;
-use SarrSelectReg\Tests\TestCase;
+use SarrSelectReg\Tests\TestRunner;
 
 if (PHP_SAPI !== 'cli') {
     exit('Run this from the command line.');
@@ -38,24 +37,13 @@ foreach ($testFiles as $file) {
             continue;
         }
 
-        /** @var TestCase $test */
-        $test = new $class();
-        $name = $relative . '::' . $method;
-
-        try {
-            $test->setUp();
-            $test->$method();
+        $failure = TestRunner::run($class, $method, $relative . '::' . $method);
+        if ($failure === null) {
             $passed++;
             echo '.';
-        } catch (AssertionFailed $failure) {
-            $failures[] = "FAIL  $name\n      " . $failure->getMessage();
-            echo 'F';
-        } catch (Throwable $error) {
-            $failures[] = "ERROR $name\n      " . $error::class . ': ' . $error->getMessage()
-                . ' (' . $error->getFile() . ':' . $error->getLine() . ')';
-            echo 'E';
-        } finally {
-            $test->tearDown();
+        } else {
+            $failures[] = $failure;
+            echo $failure[0]; // F for a failed check, E for an error
         }
     }
 }

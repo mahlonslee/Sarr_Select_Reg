@@ -27,8 +27,8 @@ use SarrSelectReg\Tests\Crosses\ControllerTestCase;
  *   Beta     Pure Species    Purpurea var. Montana 50, var. Venosa 50 Veinless Het.
  *   Gamma    Pure Species    Purpurea 100 (no variety)
  *   Delta    Pure Species    Leucophylla 100
- *   Epsilon  Primary Hybrid  Flava 50, Leucophylla 50                 shows Lidless
- *   Zeta     Primary Hybrid  Leucophylla 60, Flava 40
+ *   Epsilon  Two-species hybrid  Flava 50, Leucophylla 50                 shows Lidless
+ *   Zeta     Two-species hybrid  Leucophylla 60, Flava 40
  *   Eta      Complex Hybrid  Flava 25, Purpurea var. Venosa 50
  *   Theta    nothing recorded
  *   Iota     Pure Species    Flava 100, removed: counted nowhere
@@ -69,7 +69,7 @@ final class ClassificationTest extends ControllerTestCase
 
         $this->assertSame(['All plants', 8], [$tree->label, $tree->count]);
         $this->assertSame(
-            ['Pure Species' => 4, 'Primary Hybrid' => 2, 'Complex Hybrid' => 1, 'Class not recorded' => 1],
+            ['Pure Species' => 4, 'Two-species hybrid' => 2, 'Complex Hybrid' => 1, 'Class not recorded' => 1],
             self::counts($tree->children)
         );
         $this->assertSame(['Anthocyanin-free' => 1, 'Lidless' => 1, 'Veinless' => 1], self::counts($tree->traits), 'Iota is removed.');
@@ -85,7 +85,7 @@ final class ClassificationTest extends ControllerTestCase
         // Leucophylla has no varieties to record, so no "No variety recorded" line under it.
         $this->assertSame([], $pure->children[0]->children);
 
-        // A Primary Hybrid by its two species, either direction; and by each species in it.
+        // A Two-species hybrid by its two species, either direction; and by each species in it.
         $this->assertSame(['Flava × Leucophylla' => 2], self::counts($primary->pairs));
         $this->assertSame(['Flava' => 2, 'Leucophylla' => 2], self::counts($primary->children));
         $this->assertSame(['Lidless' => 1], self::counts($primary->traits));
@@ -95,10 +95,20 @@ final class ClassificationTest extends ControllerTestCase
         // "No variety recorded" is said under Pure Species only: under a hybrid it repeats the count (D197).
         $this->assertSame([], $complex->children[0]->children, 'Eta\'s Flava has no variety, and no line says so.');
         $this->assertSame([], $primary->children[0]->children);
-        $this->assertSame([], $complex->pairs, 'Pairs are for Primary Hybrids only.');
+        $this->assertSame([], $complex->pairs, 'Pairs are for Two-species hybrids only.');
 
         $this->assertSame(null, $none->query, 'The list has no filter for "no class".');
         $this->assertSame([], $none->children);
+    }
+
+    public function testNoVarietyRecordedLeavesOutAPlantWithAVarietyOnOneOfItsShares(): void
+    {
+        // Half var. Venosa, the other half not known.
+        $this->plant('Kappa', 'pure_species', [[['Purpurea', 'Venosa'], '50'], [['Purpurea'], '50']], []);
+
+        $purpurea = $this->app()->classificationReader()->tree()->children[0]->children[1];
+
+        $this->assertSame(['var. Montana' => 1, 'var. Venosa' => 3, 'No variety recorded' => 1], self::counts($purpurea->children), 'Still Gamma only.');
     }
 
     public function testEveryLinkedCountIsTheNumberThePlantsListShows(): void
@@ -188,7 +198,7 @@ final class ClassificationTest extends ControllerTestCase
             . ' <span class="classification__count">1</span></li>'
         ));
         // The class cards stay open, with links to them at the top.
-        foreach (['pure_species' => 'Pure Species', 'simple_hybrid' => 'Primary Hybrid', 'complex_hybrid' => 'Complex Hybrid', 'none' => 'Class not recorded'] as $id => $label) {
+        foreach (['pure_species' => 'Pure Species', 'simple_hybrid' => 'Two-species hybrid', 'complex_hybrid' => 'Complex Hybrid', 'none' => 'Class not recorded'] as $id => $label) {
             $this->assertTrue(str_contains($body, '<li><a href="#class-' . $id . '">' . $label . '</a></li>'), $label);
             $this->assertTrue(str_contains($body, '<section class="card classification" id="class-' . $id . '">'), $label);
         }
@@ -265,7 +275,7 @@ final class ClassificationTest extends ControllerTestCase
         // An intergrade names both, in the variety list's order.
         $this->assertSame('Pure Species › Purpurea › var. Montana, var. Venosa', self::words($this->line($this->beta)));
         $this->assertSame('Pure Species › Purpurea', self::words($this->line($this->gamma)));
-        $this->assertSame('Primary Hybrid › Flava × Leucophylla', self::words($this->line($this->epsilon)));
+        $this->assertSame('Two-species hybrid › Flava × Leucophylla', self::words($this->line($this->epsilon)));
         $this->assertSame('Complex Hybrid', self::words($this->line($this->eta)));
         $this->assertFalse(str_contains($this->send('GET', $this->theta->path())->body(), 'class="classification-line"'), 'No class, no line.');
     }

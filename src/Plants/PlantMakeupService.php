@@ -24,8 +24,9 @@ use SarrSelectReg\Users\User;
  * - A plant's shares may total less than 100 (the rest shows as "Unknown"),
  *   never more.
  * - "Pure Species" cannot have two species in its shares; two varieties of
- *   one species are still one species. That is the only check between the
- *   class and the shares.
+ *   one species are still one species. That is the only thing refused between
+ *   the class and the shares; a hybrid class that contradicts them is saved,
+ *   with a warning (PlantMakeup::classContradiction(), D205).
  * - A retired species or variety stays on the plants that have it, and can be
  *   changed or taken off there, but is not offered for a plant that does not
  *   have it.

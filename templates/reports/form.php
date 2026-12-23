@@ -55,10 +55,8 @@ $isGrowReport = $kind === ReportKind::GrowReport;
             <legend><?= $isGrowReport ? 'Period it covers: from (required)' : 'Date it is about (required)' ?></legend>
             <?= $this->partial('partials/partial-date-input', [
                 'name' => 'report_date', 'id' => 'field-report_date', 'value' => (array) ($old['report_date'] ?? []),
+                'error' => $errors['report_date'] ?? null,
             ]) ?>
-            <?php if (isset($errors['report_date'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['report_date']) ?></div>
-            <?php endif; ?>
         </fieldset>
 
         <?php if ($isGrowReport): ?>
@@ -70,29 +68,27 @@ $isGrowReport = $kind === ReportKind::GrowReport;
                 </div>
                 <?= $this->partial('partials/partial-date-input', [
                     'name' => 'report_end_date', 'id' => 'field-report_end_date', 'value' => (array) ($old['report_end_date'] ?? []),
+                    'error' => $errors['report_end_date'] ?? null,
                 ]) ?>
-                <?php if (isset($errors['report_end_date'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['report_end_date']) ?></div>
-                <?php endif; ?>
             </fieldset>
         <?php endif; ?>
 
         <div class="form-field<?= isset($errors['body']) ? ' has-error' : '' ?>">
             <label for="field-body"><?= $isGrowReport ? 'Text' : 'Note' ?></label>
-            <?php if ($isGrowReport && $fields !== []): ?>
-                <div class="form-field__help">Optional when the fields below say it all.</div>
+            <?php $bodyHasHelp = $isGrowReport && $fields !== []; ?>
+            <?php if ($bodyHasHelp): ?>
+                <div class="form-field__help" id="field-body-help">Optional when the fields below say it all.</div>
             <?php endif; ?>
-            <textarea id="field-body" name="body" rows="8" maxlength="<?= ReportDetails::BODY_MAX ?>"><?= $this->e((string) ($old['body'] ?? '')) ?></textarea>
-            <?php if (isset($errors['body'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['body']) ?></div>
-            <?php endif; ?>
+            <textarea id="field-body" name="body" rows="8" maxlength="<?= ReportDetails::BODY_MAX ?>"
+                      <?= $this->fieldState('field-body', $errors['body'] ?? null, hasHelp: $bodyHasHelp) ?>><?= $this->e((string) ($old['body'] ?? '')) ?></textarea>
+            <?= $this->partial('partials/field-error', ['id' => 'field-body', 'error' => $errors['body'] ?? null]) ?>
         </div>
 
         <?= $this->partial('partials/custom-fields-form', [
             'fields' => $fields, 'options' => $options, 'input' => $custom, 'errors' => $errors,
         ]) ?>
 
-        <fieldset class="form-field form-field__group<?= isset($errors['visibility']) ? ' has-error' : '' ?>">
+        <fieldset class="form-field form-field__group<?= isset($errors['visibility']) ? ' has-error' : '' ?>" <?= $this->groupState('field-visibility', $errors['visibility'] ?? null) ?>>
             <legend>Who can read it</legend>
             <?php foreach (ReportVisibility::cases() as $choice): ?>
                 <?php if ($needsReason && $choice === ReportVisibility::Draft) {
@@ -105,9 +101,7 @@ $isGrowReport = $kind === ReportKind::GrowReport;
                     <?= $this->e($needsReason ? str_replace(['Only you', 'you '], ['Only the author', 'the author '], $choice->description()) : $choice->description()) ?>
                 </label>
             <?php endforeach; ?>
-            <?php if (isset($errors['visibility'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['visibility']) ?></div>
-            <?php endif; ?>
+            <?= $this->partial('partials/field-error', ['id' => 'field-visibility', 'error' => $errors['visibility'] ?? null]) ?>
         </fieldset>
 
         <?php if ($needsReason): ?>

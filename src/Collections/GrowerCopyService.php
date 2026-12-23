@@ -77,7 +77,8 @@ final class GrowerCopyService
         $id = $this->db->transaction(function () use ($actor, $plantId): int {
             $plant = $this->plants->find($plantId) ?? throw HttpException::notFound('That plant does not exist.');
             if ($plant->isRemoved()) {
-                throw HttpException::forbidden("{$plant->code()} has been removed, so it cannot be added to a collection.");
+                throw HttpException::forbidden("{$plant->code()} has been removed, so it cannot be added to a collection.")
+                    ->withBackLink($plant->path(), $plant->code());
             }
             $existing = $this->copies->findFor($plant->id, $actor->id);
             if ($existing !== null) {
@@ -240,10 +241,12 @@ final class GrowerCopyService
     public function guardManageable(?User $user, GrowerCopy $copy): void
     {
         if ($copy->plantRemoved) {
-            throw HttpException::forbidden("{$copy->plantCode()} has been removed, so the records of who grows it cannot be changed.");
+            throw HttpException::forbidden("{$copy->plantCode()} has been removed, so the records of who grows it cannot be changed.")
+                ->withBackLink($copy->path(), 'the collection record');
         }
         if (!$this->reader->canManage($user, $copy)) {
-            throw HttpException::forbidden('Only the member who holds this plant, Moderators and Admins can change this record.');
+            throw HttpException::forbidden('Only the member who holds this plant, Moderators and Admins can change this record.')
+                ->withBackLink($copy->path(), 'the collection record');
         }
     }
 

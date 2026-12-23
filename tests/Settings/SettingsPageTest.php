@@ -146,15 +146,15 @@ final class SettingsPageTest extends ControllerTestCase
         $before = array_column($this->app()->evidenceService()->summary($this->select)['guidelines'], 'needed');
         $this->assertSame([3, 2, 3], $before, 'The built-in guidelines (D84).');
 
-        $this->save([self::COLLECTIONS => '5', self::GROWERS => '4', self::PHOTOS => '12']);
+        $this->save([self::COLLECTIONS => '5', self::GROWERS => '4', self::PHOTOS => '9']);
 
         $guidelines = $this->app()->evidenceService()->summary($this->select)['guidelines'];
-        $this->assertSame([5, 4, 12], array_column($guidelines, 'needed'));
+        $this->assertSame([5, 4, 9], array_column($guidelines, 'needed'));
         $page = $this->send('GET', '/plants/' . $this->select->code(), $this->moderator)->body();
         $this->assertContains('Guidelines for a Cultivar', $page);
         $this->assertContains('Held in at least 5 collections', $page);
         $this->assertContains('Public grow reports from at least 4 growers', $page);
-        $this->assertContains('At least 12 public photos', $page);
+        $this->assertContains('At least 9 public photos', $page);
 
         $this->assertSame([10, 5, 10], array_column($this->app()->evidenceService()->summary($this->plant)['guidelines'], 'needed'), 'A Cultivar is measured against the other set.');
     }
@@ -314,6 +314,44 @@ final class SettingsPageTest extends ControllerTestCase
         $this->assertSame([], $this->stored());
 
         $this->assertSame(404, $this->send('POST', '/admin/settings/reset', $this->admin, ['setting' => 'security.secret'])->status());
+    }
+
+    // ---- A Registered Cultivar never needs less than a Cultivar
+
+    public function testAGuidelineForARegisteredCultivarCannotBeLowerThanTheOneForACultivar(): void
+    {
+        $save = fn (array $values) => $this->app()->settingsAdminService()->save($this->admin, $values);
+
+        $below = $this->assertThrows(ValidationException::class, static fn () => $save([self::RC_PHOTOS => '2', self::NAME => 'New name']));
+        $this->assertSame([self::RC_PHOTOS => 'This cannot be lower than the same guideline for a Cultivar, which is 3.'], $below->errors());
+        $above = $this->assertThrows(ValidationException::class, static fn () => $save([self::GROWERS => '6']));
+        $this->assertSame([self::GROWERS => 'This cannot be higher than the same guideline for a Registered Cultivar, which is 5.'], $above->errors());
+        $this->assertSame([], $this->stored(), 'Nothing is saved, the good value neither.');
+
+        $save([self::RC_PHOTOS => '3']);
+        $save([self::GROWERS => '6', self::RC_GROWERS => '7']);
+        $this->assertSame([self::RC_PHOTOS => '3', self::GROWERS => '6', self::RC_GROWERS => '7'], $this->stored(), 'Equal is allowed, and both may move together.');
+    }
+
+    public function testBackToTheDefaultIsRefusedWhenItWouldBreakTheRule(): void
+    {
+        $this->save([self::PHOTOS => '15', self::RC_PHOTOS => '20']);
+
+        $response = $this->send('POST', '/admin/settings/reset', $this->admin, ['setting' => self::RC_PHOTOS]);
+
+        $this->assertSame(422, $response->status());
+        $this->assertContains('This cannot be lower than the same guideline for a Cultivar, which is 15.', $response->body());
+        $this->assertSame([self::PHOTOS => '15', self::RC_PHOTOS => '20'], $this->stored());
+    }
+
+    /** The config files are not checked, so a pair that breaks the rule there must not block the other settings. */
+    public function testAPairTheFilesSetWrongDoesNotStopAnotherSettingFromBeingSaved(): void
+    {
+        $service = $this->app(null, ['evidence' => ['cultivar' => ['photos' => 30]]])->settingsAdminService();
+
+        $this->assertSame([Setting::SiteName], $service->save($this->admin, [self::NAME => 'New name', self::PHOTOS => '30', self::RC_PHOTOS => '10']));
+        $this->assertThrows(ValidationException::class, fn () => $service->save($this->admin, [self::RC_PHOTOS => '11']));
+        $this->assertSame([Setting::RegisteredPhotos], $service->save($this->admin, [self::RC_PHOTOS => '30']));
     }
 
     // ---- The change log

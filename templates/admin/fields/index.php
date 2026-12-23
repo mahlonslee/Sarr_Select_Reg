@@ -25,7 +25,7 @@
 <div class="table-scroll card">
     <table class="table">
         <thead>
-            <tr><th>Kind of record</th><th>What it is</th><th>Custom fields</th></tr>
+            <tr><th scope="col">Kind of record</th><th scope="col">What it is</th><th scope="col">Custom fields</th></tr>
         </thead>
         <tbody>
         <?php foreach ($recordTypes as $type): ?>

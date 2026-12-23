@@ -146,7 +146,7 @@ final class PlantTraitService
                 continue;
             }
             if ($current->stateOf($trait) === null && !$trait->appliesTo($speciesIds)) {
-                $errors['traits.' . $trait->id] = $trait->name . ' is not known in the species of this plant\'s makeup. Leave it at "'
+                $errors['traits.' . $trait->id] = $trait->name . ' is not currently listed for the species of this plant\'s makeup. Leave it at "'
                     . TraitState::NOT_RECORDED . '", or add the species first.';
                 continue;
             }

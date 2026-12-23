@@ -6,15 +6,20 @@ namespace SarrSelectReg\Users;
 
 use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Core\NaturalOrder;
 
 /**
  * SQL for the users table. Returns User objects; contains no rules.
  */
 final class UserRepository
 {
-    /** Where each role comes in the Admin's lists (inListOrder()); Growers after these. */
-    private const ROLE_ORDER = ['admin' => 1, 'moderator' => 2];
-    private const OTHER_ROLES = 3;
+    /**
+     * The order of the Admin's lists: Admins first, then Moderators, then
+     * Growers; within each by name, "User 2" before "User 10" and capitals
+     * ignored (D185), as on the Growers list; the account's number breaks a tie.
+     */
+    private const LIST_ORDER = " ORDER BY CASE role WHEN 'admin' THEN 1 WHEN 'moderator' THEN 2 ELSE 3 END,"
+        . ' display_name COLLATE ' . NaturalOrder::NAME . ', id';
 
     public function __construct(private readonly Database $db)
     {
@@ -44,13 +49,13 @@ final class UserRepository
     }
 
     /**
-     * All users, in the order of the Admin's lists (inListOrder()).
+     * All users, in the order of the Admin's lists (LIST_ORDER).
      *
      * @return list<User>
      */
     public function all(): array
     {
-        return array_map([User::class, 'fromRow'], self::inListOrder($this->db->fetchAll('SELECT * FROM users')));
+        return array_map([User::class, 'fromRow'], $this->db->fetchAll('SELECT * FROM users' . self::LIST_ORDER));
     }
 
     /**
@@ -70,50 +75,18 @@ final class UserRepository
     /**
      * One page of the accounts that have been let in, in the order of all().
      *
-     * The order is worked out in PHP, since SQLite cannot sort numbers inside
-     * names: the matching accounts' names are read (three short columns, cheap
-     * for thousands of accounts), sorted, and only the page's rows read whole.
-     *
      * @param string $search part of a display name or email address; '' for every account
      * @return list<User>
      */
     public function approved(string $search, int $limit, int $offset): array
     {
         [$matching, $params] = self::matching($search);
-        $keys = $this->db->fetchAll(
-            "SELECT id, role, display_name FROM users WHERE approval = ?{$matching}",
-            array_merge([Approval::Approved->value], $params)
-        );
-        $ids = array_map('intval', array_column(array_slice(self::inListOrder($keys), $offset, $limit), 'id'));
-        if ($ids === []) {
-            return [];
-        }
-
         $rows = $this->db->fetchAll(
-            'SELECT * FROM users WHERE id IN (' . implode(', ', array_fill(0, count($ids), '?')) . ')',
-            $ids
+            'SELECT * FROM users WHERE approval = ?' . $matching . self::LIST_ORDER . ' LIMIT ? OFFSET ?',
+            [Approval::Approved->value, ...$params, $limit, $offset]
         );
-        $byId = array_column($rows, null, 'id');
 
-        return array_map(static fn (int $id): User => User::fromRow($byId[$id]), $ids);
-    }
-
-    /**
-     * Rows in the order of the Admin's lists: Admins first, then Moderators,
-     * then Growers; within each by name in natural order, case ignored, so
-     * "User 2" comes before "User 10" (D185); the account's number breaks a tie.
-     *
-     * @param list<array{id: int|string, role: string, display_name: string}> $rows
-     * @return list<array{id: int|string, role: string, display_name: string}>
-     */
-    private static function inListOrder(array $rows): array
-    {
-        usort($rows, static fn (array $one, array $other): int =>
-            (self::ROLE_ORDER[$one['role']] ?? self::OTHER_ROLES) <=> (self::ROLE_ORDER[$other['role']] ?? self::OTHER_ROLES)
-            ?: strnatcasecmp($one['display_name'], $other['display_name'])
-            ?: (int) $one['id'] <=> (int) $other['id']);
-
-        return $rows;
+        return array_map([User::class, 'fromRow'], $rows);
     }
 
     /**

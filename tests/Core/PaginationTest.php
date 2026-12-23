@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Tests\Core;
 
 use SarrSelectReg\Core\Pagination;
+use SarrSelectReg\Core\View;
 use SarrSelectReg\Tests\TestCase;
 
 final class PaginationTest extends TestCase
@@ -59,5 +60,15 @@ final class PaginationTest extends TestCase
         foreach (['', '0', '-2', '2.5', 'abc', '3 OR 1=1', '99999999999999999999', '03', "3\n"] as $text) {
             $this->assertSame(1, Pagination::pageFrom($text), "'$text'");
         }
+    }
+
+    public function testLargeNumbersAreWrittenWithCommas(): void
+    {
+        $view = new View(dirname(__DIR__, 2) . '/templates', '', '');
+        $html = $view->partial('partials/pagination', [
+            'pagination' => new Pagination(21, 50, 12345), 'path' => '/plants', 'query' => [], 'label' => 'Pages of plants',
+        ]);
+
+        $this->assertTrue(str_contains($html, '1,001') && str_contains($html, '1,050') && str_contains($html, '12,345'), $html);
     }
 }

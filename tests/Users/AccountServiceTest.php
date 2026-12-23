@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Tests\Users;
 
 use SarrSelectReg\Audit\ChangeLog;
+use SarrSelectReg\Core\Clock;
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\RateLimiter;
 use SarrSelectReg\Core\ValidationException;
@@ -12,6 +13,7 @@ use SarrSelectReg\Tests\TestCase;
 use SarrSelectReg\Users\AccountPreferenceService;
 use SarrSelectReg\Users\AccountService;
 use SarrSelectReg\Users\Role;
+use SarrSelectReg\Users\User;
 use SarrSelectReg\Users\UserRepository;
 
 final class AccountServiceTest extends TestCase
@@ -154,6 +156,65 @@ final class AccountServiceTest extends TestCase
         $this->assertSame('new@example.org', $updated->email);
     }
 
+    public function testWrongCurrentPasswordsAreLimitedAcrossBothFormsAndSignIn(): void
+    {
+        $user = $this->accounts->register('Ann', 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
+        for ($i = 0; $i < 2; $i++) {
+            $this->assertCurrentPasswordRefused('Enter your current', fn () => $this->changeEmail($user, 'wrong'));
+            $this->assertCurrentPasswordRefused('not correct', fn () => $this->changePassword($user, 'wrong'));
+        }
+        $this->assertThrows(ValidationException::class, fn () => $this->accounts->signIn('ann@example.org', 'wrong', 'v'));
+
+        // Five in all: even the right password is refused, on every form that asks for it.
+        $this->assertCurrentPasswordRefused('Too many', fn () => $this->changeEmail($user, self::PASSWORD));
+        $this->assertCurrentPasswordRefused('Too many', fn () => $this->changePassword($user, self::PASSWORD));
+        $error = $this->assertThrows(ValidationException::class, fn () => $this->accounts->signIn('ann@example.org', self::PASSWORD, 'v'));
+        $this->assertTrue(str_contains($error->errors()['form'], 'Too many'));
+
+        // Changes that do not need the password are still saved.
+        $this->assertSame('Ann B', $this->accounts->updateProfile($user, 'Ann B', 'ann@example.org', '', false, '', '')->displayName);
+
+        // After the 15 minutes it works again.
+        $this->db->run('UPDATE rate_limits SET created_at = ?', [Clock::secondsAgo(901)]);
+        $this->assertSame('new@example.org', $this->changeEmail($user, self::PASSWORD)->email);
+    }
+
+    public function testAWrongCurrentPasswordCountsEvenWhenTheNewPasswordIsRefusedToo(): void
+    {
+        $user = $this->accounts->register('Ann', 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertCurrentPasswordRefused('not correct', fn () => $this->accounts->changePassword($user, 'wrong', 'short', 'short'));
+        }
+
+        $this->assertCurrentPasswordRefused('Too many', fn () => $this->changePassword($user, self::PASSWORD));
+    }
+
+    public function testTheRightCurrentPasswordForgetsEarlierSlipsAndAnEmptyOneIsNotCounted(): void
+    {
+        $user = $this->accounts->register('Ann', 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
+        for ($i = 0; $i < 6; $i++) {
+            $this->assertCurrentPasswordRefused('Enter your current', fn () => $this->changeEmail($user, ''));
+        }
+        for ($i = 0; $i < 4; $i++) {
+            $this->assertCurrentPasswordRefused('not correct', fn () => $this->changePassword($user, 'wrong'));
+        }
+
+        $this->changePassword($user, self::PASSWORD);
+
+        $this->assertSame('0', (string) $this->db->fetchValue("SELECT COUNT(*) FROM rate_limits WHERE action = 'sign_in_failed'"));
+    }
+
+    public function testOneMembersWrongPasswordsDoNotLimitAnother(): void
+    {
+        $ann = $this->accounts->register('Ann', 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
+        $bob = $this->accounts->register('Bob', 'bob@example.org', self::PASSWORD, self::PASSWORD, 'v');
+        for ($i = 0; $i < 5; $i++) {
+            $this->assertCurrentPasswordRefused('not correct', fn () => $this->changePassword($ann, 'wrong'));
+        }
+
+        $this->assertSame('new@example.org', $this->changeEmail($bob, self::PASSWORD)->email);
+    }
+
     public function testProfileChangesAreLoggedFieldByField(): void
     {
         $user = $this->accounts->register('Ann', 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
@@ -218,5 +279,25 @@ final class AccountServiceTest extends TestCase
 
         $this->accounts->changePassword($user, self::PASSWORD, 'a new password!', 'a new password!');
         $this->assertSame('Ann', $this->accounts->signIn('ann@example.org', 'a new password!', 'v')->displayName);
+    }
+
+    /** My account's profile form with a new email address. */
+    private function changeEmail(User $user, string $currentPassword): User
+    {
+        return $this->accounts->updateProfile($user, $user->displayName, 'new@example.org', '', false, '', $currentPassword);
+    }
+
+    /** My account's password form with an acceptable new password. */
+    private function changePassword(User $user, string $currentPassword): User
+    {
+        return $this->accounts->changePassword($user, $currentPassword, 'a new password!', 'a new password!');
+    }
+
+    /** $change must be refused with a message on the current password that contains $message. */
+    private function assertCurrentPasswordRefused(string $message, callable $change): void
+    {
+        $error = $this->assertThrows(ValidationException::class, $change);
+        $given = $error->errors()['current_password'] ?? '';
+        $this->assertTrue(str_contains($given, $message), "Expected '$message', got '$given'.");
     }
 }

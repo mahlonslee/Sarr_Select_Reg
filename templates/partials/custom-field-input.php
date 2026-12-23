@@ -21,7 +21,12 @@ $id = 'custom-' . $field->key;
 $name = 'custom[' . $field->key . ']';
 $text = is_string($value) ? $value : '';
 $helpId = $field->helpText !== null ? $id . '-help' : null;
-$describedBy = $helpId !== null ? ' aria-describedby="' . $this->e($helpId) . '"' : '';
+$isDate = $field->inputType === InputType::PartialDate;
+$isGroup = $isDate || $field->inputType === InputType::MultiSelect;
+$state = ' ' . ($isGroup
+    // The date boxes draw their own error and are each tied to it.
+    ? $this->groupState($id, $isDate ? null : $error, hasHelp: $helpId !== null)
+    : $this->fieldState($id, $error, hasHelp: $helpId !== null));
 $required = $field->isRequired ? ' required' : '';
 $dependsAttribute = $dependsOnId !== null ? ' data-depends-on="' . $this->e($dependsOnId) . '"' : '';
 $parentAttribute = static fn (\SarrSelectReg\Fields\OptionItem $choice): string =>
@@ -29,17 +34,17 @@ $parentAttribute = static fn (\SarrSelectReg\Fields\OptionItem $choice): string 
 $labelText = $field->label . ($field->isRequired ? ' *' : '');
 ?>
 <div class="form-field<?= $error !== null ? ' has-error' : '' ?>">
-    <?php if ($field->inputType === InputType::MultiSelect || $field->inputType === InputType::PartialDate): ?>
+    <?php if ($isGroup): ?>
         <?php /* Several inputs: a fieldset with a legend instead of one label. */ ?>
-        <fieldset class="form-field__group" id="<?= $this->e($id) ?>"<?= $describedBy ?><?= $dependsAttribute ?>>
+        <fieldset class="form-field__group" id="<?= $this->e($id) ?>"<?= $state ?><?= $dependsAttribute ?>>
             <legend><?= $this->e($labelText) ?></legend>
             <?php if ($helpId !== null): ?>
                 <div class="form-field__help" id="<?= $this->e($helpId) ?>"><?= $this->e($field->helpText) ?></div>
             <?php endif; ?>
 
-            <?php if ($field->inputType === InputType::PartialDate): ?>
+            <?php if ($isDate): ?>
                 <?= $this->partial('partials/partial-date-input', [
-                    'name' => $name, 'id' => $id, 'value' => is_array($value) ? $value : [],
+                    'name' => $name, 'id' => $id, 'value' => is_array($value) ? $value : [], 'error' => $error,
                 ]) ?>
             <?php else: ?>
                 <?php $chosen = is_array($value) ? array_map('strval', $value) : []; ?>
@@ -66,7 +71,7 @@ $labelText = $field->label . ($field->isRequired ? ' *' : '');
         <?php switch ($field->inputType):
             case InputType::LongText: ?>
                 <textarea id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>" rows="4"
-                          maxlength="<?= InputType::LONG_TEXT_MAX ?>"<?= $required ?><?= $describedBy ?>><?= $this->e($text) ?></textarea>
+                          maxlength="<?= InputType::LONG_TEXT_MAX ?>"<?= $required ?><?= $state ?>><?= $this->e($text) ?></textarea>
                 <?php break;
 
             case InputType::WholeNumber:
@@ -75,11 +80,11 @@ $labelText = $field->label . ($field->isRequired ? ' *' : '');
                          and browsers' number boxes change values when scrolled over. */ ?>
                 <input type="text" id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>" value="<?= $this->e($text) ?>"
                        class="input--short" inputmode="<?= $field->inputType === InputType::Decimal ? 'decimal' : 'numeric' ?>"
-                       maxlength="20"<?= $required ?><?= $describedBy ?>>
+                       maxlength="20"<?= $required ?><?= $state ?>>
                 <?php break;
 
             case InputType::YesNo: ?>
-                <select id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>" class="input--short"<?= $required ?><?= $describedBy ?>>
+                <select id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>" class="input--short"<?= $required ?><?= $state ?>>
                     <option value="">—</option>
                     <option value="yes" <?= $text === 'yes' ? 'selected' : '' ?>>Yes</option>
                     <option value="no" <?= $text === 'no' ? 'selected' : '' ?>>No</option>
@@ -87,7 +92,7 @@ $labelText = $field->label . ($field->isRequired ? ' *' : '');
                 <?php break;
 
             case InputType::Dropdown: ?>
-                <select id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>"<?= $required ?><?= $describedBy ?><?= $dependsAttribute ?>>
+                <select id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>"<?= $required ?><?= $state ?><?= $dependsAttribute ?>>
                     <option value="">—</option>
                     <?php foreach ($choices as $choice): ?>
                         <option value="<?= $choice->id ?>"<?= $parentAttribute($choice) ?> <?= $text === (string) $choice->id ? 'selected' : '' ?>>
@@ -99,11 +104,9 @@ $labelText = $field->label . ($field->isRequired ? ' *' : '');
 
             default: /* short text */ ?>
                 <input type="text" id="<?= $this->e($id) ?>" name="<?= $this->e($name) ?>" value="<?= $this->e($text) ?>"
-                       maxlength="<?= InputType::SHORT_TEXT_MAX ?>"<?= $required ?><?= $describedBy ?>>
+                       maxlength="<?= InputType::SHORT_TEXT_MAX ?>"<?= $required ?><?= $state ?>>
         <?php endswitch; ?>
     <?php endif; ?>
 
-    <?php if ($error !== null): ?>
-        <div class="form-field__error"><?= $this->e($error) ?></div>
-    <?php endif; ?>
+    <?= $this->partial('partials/field-error', ['id' => $id, 'error' => $isDate ? null : $error]) ?>
 </div>

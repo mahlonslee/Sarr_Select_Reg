@@ -42,10 +42,8 @@ $action = $receipt === null ? $copy->path() . '/receipts/new' : $receipt->path()
             <legend>Date received (optional)</legend>
             <?= $this->partial('partials/partial-date-input', [
                 'name' => 'received_date', 'id' => 'field-received_date', 'value' => (array) ($old['received_date'] ?? []),
+                'error' => $errors['received_date'] ?? null,
             ]) ?>
-            <?php if (isset($errors['received_date'])): ?>
-                <div class="form-field__error"><?= $this->e($errors['received_date']) ?></div>
-            <?php endif; ?>
         </fieldset>
 
         <?= $this->partial('collections/receipt-fields', [

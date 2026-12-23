@@ -22,7 +22,7 @@ use SarrSelectReg\Tests\Crosses\ControllerTestCase;
  *
  * Four plants, all entered directly by $grower:
  *
- *   SARR-000001 Alpha  Primary Hybrid   Flava 50, Leucophylla 50   shows Lidless
+ *   SARR-000001 Alpha  Two-species hybrid   Flava 50, Leucophylla 50   shows Lidless
  *   SARR-000002 Beta   Complex Hybrid  Flava 25, Purpurea 50      Lidless Het., Dwarf 50% pHet.
  *   SARR-000003 Gamma  Pure Species    Leucophylla 100            shows Anthocyanin-free; a Candidate
  *   SARR-000004 Delta  nothing recorded
@@ -90,6 +90,64 @@ final class PlantListTest extends ControllerTestCase
         $body = $this->list(['trait' => $dwarf, 'trait_is' => 'carries_possible']);
         $this->assertTrue(str_contains($body, '4 plants match: carrying or possibly carrying WDwarf (Waccamaw Dwarf).'));
         $this->assertTrue(str_contains($body, '<option value="carries_possible" selected>carries (possible carriers too)</option>'));
+    }
+
+    public function testShowsFollowsHowTheTraitIsInherited(): void
+    {
+        $lidless = $this->trait('Lidless');
+        $shows = ['trait' => $lidless, 'trait_is' => 'shows'];
+
+        // Recessive: a Heterozygous plant carries it without showing it.
+        $this->assertSame(['Alpha'], $this->listed($shows));
+        $this->assertTrue(str_contains($this->list($shows), '1 plant matches: showing Lidless.'));
+
+        // Dominant: Beta, Heterozygous, shows it too.
+        $this->db->run('UPDATE option_items SET inheritance = ? WHERE id = ?', ['dominant', $lidless]);
+        $this->assertSame(['Beta', 'Alpha'], $this->listed($shows));
+        $this->assertTrue(str_contains($this->list($shows), '2 plants match: showing Lidless (dominant, so Heterozygous plants show it too).'));
+        $this->assertSame(['Beta'], $this->listed(['trait' => $lidless, 'trait_is' => 'carries']));
+        $this->assertSame(['Beta', 'Alpha'], $this->listed(['trait' => $lidless]));
+
+        // Incompletely dominant: it shows in part.
+        $this->db->run('UPDATE option_items SET inheritance = ? WHERE id = ?', ['incompletely_dominant', $lidless]);
+        $this->assertSame(['Beta', 'Alpha'], $this->listed($shows));
+        $this->assertTrue(str_contains($this->list($shows), 'showing Lidless (incompletely dominant, so Heterozygous plants show it in part).'));
+    }
+
+    public function testAVarietyOfAnotherSpeciesIsSaidToBeLeftOut(): void
+    {
+        $venosa = (string) $this->db->fetchValue("SELECT id FROM option_items WHERE system_key = 'purpurea_venosa' AND parent_item_id IS NOT NULL");
+        $asked = ['species' => $this->species('Flava'), 'variety' => $venosa];
+        $note = 'Venosa is a variety of Purpurea, not of Flava, so the list is not narrowed to it.';
+
+        $this->assertSame(['Beta', 'Alpha'], $this->listed($asked));
+        $this->assertTrue(str_contains($this->list($asked), $note));
+        // Said once: the page links and "Show all" do not carry it on.
+        $this->assertSame(['species' => $asked['species']], $this->filter($asked)->toQuery());
+
+        // Nothing was left out: a variety of its own species, or alone.
+        $this->assertFalse(str_contains($this->list(['species' => $this->species('Purpurea'), 'variety' => $venosa]), 'not narrowed to it'));
+        $this->assertFalse(str_contains($this->list(['variety' => $venosa]), 'not narrowed to it'));
+    }
+
+    public function testFindByAncestryLeadsToTheSpeciesTheSearchTextNames(): void
+    {
+        $flava = $this->species('Flava');
+
+        // A search for "flava" reads names and parents, and here finds none of the two plants with Flava in them.
+        $searched = ['q' => 'S. flava', 'class' => 'simple_hybrid', 'sort' => 'name'];
+        $this->assertSame([], $this->listed($searched));
+        $body = $this->list($searched);
+        $this->assertTrue(str_contains($body, 'For every plant with Flava in its makeup:'));
+        // The species takes the place of the text; the other filters and the order stay.
+        $this->assertTrue(str_contains($body, '<a href="/plants?species=' . $flava . '&amp;class=simple_hybrid&amp;sort=name">Find by ancestry</a>'));
+
+        // No species named, or two: to Browse by classification.
+        foreach ([[], ['q' => 'alpha'], ['q' => 'flava x leucophylla'], ['q' => 'flavax']] as $values) {
+            $this->assertTrue(str_contains($this->list($values), '<a href="/classification">Find by ancestry</a>'), implode('', $values));
+        }
+        // A species is chosen already: the list is by ancestry.
+        $this->assertFalse(str_contains($this->list(['species' => $flava]), 'Find by ancestry'));
     }
 
     // ---- Together -------------------------------------------------------------
@@ -205,7 +263,7 @@ final class PlantListTest extends ControllerTestCase
     public function testThePageSaysWhatIsFilteredAndHowManyMatch(): void
     {
         $body = $this->list(['species' => $this->species('Flava'), 'class' => 'simple_hybrid']);
-        $this->assertTrue(str_contains($body, '1 plant matches: Primary Hybrid; with Flava in their makeup.'));
+        $this->assertTrue(str_contains($body, '1 plant matches: Two-species hybrid; with Flava in their makeup.'));
         $this->assertTrue(str_contains($body, $this->alpha->code()));
         $this->assertFalse(str_contains($body, $this->beta->code()));
 
@@ -219,7 +277,7 @@ final class PlantListTest extends ControllerTestCase
     public function testAnEmptyResultSaysWhatWasAskedFor(): void
     {
         $body = $this->list(['q' => 'delta', 'class' => 'simple_hybrid']);
-        $this->assertTrue(str_contains($body, 'No plants match: name or parent matching “delta”; Primary Hybrid.'));
+        $this->assertTrue(str_contains($body, 'No plants match: name or parent matching “delta”; Two-species hybrid.'));
         $this->assertTrue(str_contains($body, 'Show all'));
     }
 
@@ -308,10 +366,10 @@ final class PlantListTest extends ControllerTestCase
     public function testShowAllStandsInTheLineSayingWhatMatches(): void
     {
         $body = $this->list(['class' => 'simple_hybrid']);
-        $this->assertTrue((bool) preg_match('#1 plant matches: Primary Hybrid\.\s*<a href="/plants">Show all</a></p>#', $body));
+        $this->assertTrue((bool) preg_match('#1 plant matches: Two-species hybrid\.\s*<a href="/plants">Show all</a></p>#', $body));
 
         $none = $this->list(['class' => 'simple_hybrid', 'stage' => 'select']);
-        $this->assertTrue(str_contains($none, 'No plants match: at the stage Select; Primary Hybrid. <a href="/plants">Show all</a>'));
+        $this->assertTrue(str_contains($none, 'No plants match: at the stage Select; Two-species hybrid. <a href="/plants">Show all</a>'));
 
         $this->assertFalse(str_contains($this->list([]), 'Show all'), 'Nothing to clear.');
     }
@@ -351,9 +409,9 @@ final class PlantListTest extends ControllerTestCase
     public function testFromIsALesserColumnAndTheParentsAreNot(): void
     {
         $body = $this->list([]);
-        $this->assertTrue(str_contains($body, '<th class="table__sortable table__lesser">'));
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__lesser">\s*<a class="sort-link" href="[^"]*">From</a>#', $body));
-        $this->assertTrue((bool) preg_match('#<th class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
+        $this->assertTrue(str_contains($body, '<th scope="col" class="table__sortable table__lesser">'));
+        $this->assertTrue((bool) preg_match('#<th scope="col" class="table__sortable table__lesser">\s*<a class="sort-link" href="[^"]*">From</a>#', $body));
+        $this->assertTrue((bool) preg_match('#<th scope="col" class="table__sortable table__wrap-heading">\s*<a class="sort-link" href="[^"]*">Pod parent × pollen parent</a>#u', $body));
     }
 
     public function testARetiredSpeciesStaysAChoiceMarkedRetired(): void
@@ -396,11 +454,11 @@ final class PlantListTest extends ControllerTestCase
     {
         $body = $this->list([]);
 
-        $this->assertTrue(str_contains($body, '<th>Makeup</th>'));
+        $this->assertTrue(str_contains($body, '<th scope="col">Makeup</th>'));
         $this->assertTrue(str_contains($body, '>Flava 50, Leuco. 50</span>'));
-        $this->assertTrue(str_contains($body, 'title="Primary Hybrid: Flava 50%, Leucophylla 50%"'), 'The full line as a tooltip.');
+        $this->assertTrue(str_contains($body, 'title="Two-species hybrid: Flava 50%, Leucophylla 50%"'), 'The full line as a tooltip.');
         $this->assertTrue(str_contains($body, '>Flava 25, Purp. 50, Unknown 25</span>'));
-        $this->assertTrue(str_contains($body, '<span class="class-pill">Primary Hybrid</span>'));
+        $this->assertTrue(str_contains($body, '<span class="class-pill">Two-species hybrid</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless</span>'));
         $this->assertTrue(str_contains($body, '<span class="trait-pill">Lidless Het.</span>'));
         $this->assertFalse(str_contains($body, 'WDwarf Het.'), 'A possible carrier earns no pill.');
@@ -408,7 +466,7 @@ final class PlantListTest extends ControllerTestCase
         // hide at phone width. "Added by" was left out so the table fits a desktop page (D180).
         $headings = ['ID' => '', 'Name' => '', 'Pod parent × pollen parent' => ' table__wrap-heading', 'From' => ' table__lesser', 'Stage' => '', 'Added' => ' table__lesser'];
         foreach ($headings as $heading => $lesser) {
-            $pattern = '#<th class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
+            $pattern = '#<th scope="col" class="table__sortable' . $lesser . '"[^>]*>\s*<a class="sort-link" href="[^"]*">' . preg_quote($heading, '#') . '(</a>|<span)#u';
             $this->assertTrue((bool) preg_match($pattern, $body), $heading);
         }
         $this->assertFalse(str_contains($body, '">Added by</a>'), 'No "Added by" heading.');
@@ -466,14 +524,14 @@ final class PlantListTest extends ControllerTestCase
         // Delta alone has no shares: a page of Delta only has no Makeup column at all, not a column of dashes.
         $body = $this->list(['q' => 'Delta']);
         $this->assertTrue(str_contains($body, $this->delta->code()));
-        $this->assertFalse(str_contains($body, '<th>Makeup</th>'));
+        $this->assertFalse(str_contains($body, '<th scope="col">Makeup</th>'));
         $row = explode('</tr>', explode($this->delta->code(), $body, 2)[1], 2)[0];
         $this->assertFalse(str_contains($row, 'plant-list__empty'), 'No Makeup cell, so no empty one.');
         $this->assertSame(8 - 1, substr_count(explode('</tr>', explode('<thead>', $body, 2)[1], 2)[0], '<th'), 'Seven headings.');
 
         // One plant with shares on the page brings the column back, and the others show a dash in it.
         $body = $this->list([]);
-        $this->assertTrue(str_contains($body, '<th>Makeup</th>'));
+        $this->assertTrue(str_contains($body, '<th scope="col">Makeup</th>'));
         $row = explode('</tr>', explode($this->delta->code(), $body, 2)[1], 2)[0];
         $this->assertTrue(str_contains($row, '<td class="plant-list__empty">'), "Delta's Makeup cell is there, marked empty.");
 

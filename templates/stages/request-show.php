@@ -140,7 +140,7 @@ $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow,
         </p>
         <form method="post" action="<?= $this->e($this->url($stageRequest->path() . '/decide')) ?>" class="form-stack">
             <?= $this->csrfField() ?>
-            <fieldset class="form-field form-field__group<?= isset($errors['decision']) ? ' has-error' : '' ?>">
+            <fieldset class="form-field form-field__group<?= isset($errors['decision']) ? ' has-error' : '' ?>" <?= $this->groupState('field-decision', $errors['decision'] ?? null) ?>>
                 <legend>Your decision (required)</legend>
                 <label class="form-field__check">
                     <input type="radio" name="decision" value="<?= StageRequestService::APPROVE ?>" required
@@ -160,20 +160,16 @@ $unchanged = $evidenceNow !== null && EvidenceService::sameNumbers($evidenceNow,
                         <?= $old['decision'] === StageRequestService::DECLINE ? 'checked' : '' ?>>
                     <?= $stageRequest->isIcps() ? 'Decline: the designation stays as it is' : 'Decline: it stays a ' . $this->e($stageRequest->from->label()) ?>
                 </label>
-                <?php if (isset($errors['decision'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['decision']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-decision', 'error' => $errors['decision'] ?? null]) ?>
             </fieldset>
             <div class="form-field<?= isset($errors['note']) ? ' has-error' : '' ?>">
                 <label for="field-note">Note (required)</label>
                 <div class="form-field__help" id="field-note-help">
                     Why you decided this way. After a decline it tells the next person what the plant still needs.
                 </div>
-                <textarea id="field-note" name="note" rows="5" required aria-describedby="field-note-help"
+                <textarea id="field-note" name="note" rows="5" required <?= $this->fieldState('field-note', $errors['note'] ?? null, hasHelp: true) ?>
                           maxlength="<?= StageRequestService::REASON_MAX ?>"><?= $this->e($old['note']) ?></textarea>
-                <?php if (isset($errors['note'])): ?>
-                    <div class="form-field__error"><?= $this->e($errors['note']) ?></div>
-                <?php endif; ?>
+                <?= $this->partial('partials/field-error', ['id' => 'field-note', 'error' => $errors['note'] ?? null]) ?>
             </div>
             <button type="submit" class="btn">Record the decision</button>
         </form>

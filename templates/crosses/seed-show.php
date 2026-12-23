@@ -84,8 +84,8 @@ use SarrSelectReg\Core\Text;
             <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
-                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
-                        <th>ID</th><th>Grower</th><th>Sown</th><th>Germinated</th>
+                        <th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th scope="col">ID</th><th scope="col">Grower</th><th scope="col">Sown</th><th scope="col">Germinated</th>
                     </tr>
                 </thead>
                 <tbody>

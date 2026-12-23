@@ -94,6 +94,26 @@ final class DevelopmentToolsTest extends TestCase
         }
     }
 
+    public function testTheExampleSettingsCopiedUnchangedDoNotStartTheSite(): void
+    {
+        // D204: forgotten on a host as it is, the example must not show visitors a site with debug on.
+        $example = dirname(__DIR__, 2) . '/config/config.local.example.php';
+        copy($example, $this->project . '/config/config.local.php');
+
+        [$exitCode, $output, $errors] = $this->startTheSite();
+
+        $this->assertSame(1, $exitCode);
+        $this->assertTrue(str_contains($errors, "'security.secret'"), $errors);
+        $this->assertFalse(str_contains($output, 'started'));
+
+        // Its other values are right for a host: only the secret is missing.
+        $settings = require $example;
+        $this->assertSame(self::PRODUCTION, $settings['app']);
+        $this->writeLocalConfig($settings['app'], self::STRONG_SECRET);
+        [$exitCode, , $errors] = $this->startTheSite();
+        $this->assertSame(0, $exitCode, $errors);
+    }
+
     public function testADevelopmentPcStartsAsBeforeWithoutTheSetting(): void
     {
         // What the owner's PC has: debug on and a secret, no 'app.environment'.

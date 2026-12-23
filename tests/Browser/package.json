@@ -1,0 +1,22 @@
+{
+    "name": "sarr-select-reg-browser-tests",
+    "description": "Browser tests for the Sarracenia Selection & Registry. A developer tool: nothing here is part of the live site.",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "test": "playwright test --project=setup --project=pages --project=flows",
+        "baseline": "node site/compare.js baseline",
+        "compare": "node site/compare.js compare",
+        "serve": "node site/serve.js",
+        "report": "playwright show-report ../../storage/browser-tests/report"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "4.14.1",
+        "@fontsource/gelasio": "5.3.1",
+        "@fontsource/selawik": "5.2.1",
+        "@playwright/test": "1.63.0"
+    }
+}

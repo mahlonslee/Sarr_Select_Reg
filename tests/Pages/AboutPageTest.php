@@ -97,7 +97,7 @@ final class AboutPageTest extends ControllerTestCase
 
         $this->assertTrue(str_contains($section, '<ol class="classification-levels">'));
         $at = 0;
-        foreach (['All plants', 'class-pill">Pure Species', 'class-pill">Primary Hybrid', 'class-pill">Complex Hybrid', 'species', 'var.', 'trait-pill">traits'] as $level) {
+        foreach (['All plants', 'class-pill">Pure Species', 'class-pill">Two-species hybrid', 'class-pill">Complex Hybrid', 'species', 'var.', 'trait-pill">traits'] as $level) {
             $found = strpos($section, $level, $at);
             $this->assertTrue($found !== false, "The level \"$level\" comes in order.");
             $at = (int) $found;
@@ -113,7 +113,7 @@ final class AboutPageTest extends ControllerTestCase
         $this->assertTrue(str_contains($text, 'Alata Varieties: Alata, Atrorubra, Cuprea, Nigropurpurea, Ornata, Rubrioperculata.'));
         $this->assertTrue(str_contains($text, 'Purpurea Varieties: Rosea, Montana, Venosa, Purpurea.'));
         $this->assertTrue(str_contains($text, 'Leucophylla No varieties listed.'));
-        $this->assertTrue(str_contains($text, 'Oreophila No varieties listed. No traits listed yet.'));
+        $this->assertTrue(str_contains($text, 'Oreophila No varieties listed. No traits currently listed.'));
         $this->assertFalse(str_contains($text, 'Purpurea Venosa'), 'The forms that became varieties are not species here.');
 
         // Traits by their short names, the full name for a screen reader; WDwarf under Flava only.
@@ -183,7 +183,7 @@ final class AboutPageTest extends ControllerTestCase
 
         $this->assertTrue(str_contains($text, 'Cuprea, Big Leaf, Ornata'));
         $this->assertTrue(str_contains($text, 'Minor Varieties: Minor.'));
-        $this->assertTrue(str_contains($text, 'Oreophila No varieties listed. Traits: Lidless'));
+        $this->assertTrue(str_contains($text, 'Oreophila No varieties listed. Traits currently listed: Lidless'));
         $this->assertTrue(str_contains($text, 'WDwarf (Waccamaw Dwarf): Dwarf from Waccamaw.'));
 
         // A retired WDwarf is not explained.

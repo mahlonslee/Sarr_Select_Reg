@@ -5,7 +5,7 @@
  * species > variety > traits. Every label with a count is a link to the
  * Plants list narrowed to those plants, so the number here is the number
  * the list shows. "No variety recorded", "Class not recorded" and the
- * Primary Hybrid pairs are counts only: the list has no filter for them.
+ * Two-species hybrid pairs are counts only: the list has no filter for them.
  *
  * One card per class, with links to them at the top. Under a class its
  * species, under a species its varieties; after each, the traits its plants

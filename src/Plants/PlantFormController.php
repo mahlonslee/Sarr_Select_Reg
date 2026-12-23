@@ -87,6 +87,7 @@ final class PlantFormController extends Controller
         $this->flash()->success("Added {$plant->code()}.{$linked}" . (!empty($input['grows_it']) ? ' It is in your collection.' : ''));
         $this->noteMarksLeftOut($input);
         $this->warnAboutSameName($plant);
+        $this->warnAboutClass($this->app->plantMakeupService()->of($plant->id));
 
         return $this->redirect($plant->path());
     }
@@ -127,6 +128,7 @@ final class PlantFormController extends Controller
         $this->flash()->success("Added {$plant->code()}, picked out of {$growout->code()}. It is in your collection.");
         $this->noteMarksLeftOut($input);
         $this->warnAboutSameName($plant);
+        $this->flash()->info('This form did not ask for its makeup and traits. Press "Add makeup and traits" below when you know them.');
 
         return $this->redirect($plant->path());
     }
@@ -136,11 +138,7 @@ final class PlantFormController extends Controller
     {
         $user = $this->requireUser($request);
         $plant = $this->plantFrom($params);
-        try {
-            $this->app->plantService()->guardEditable($user, $plant);
-        } catch (HttpException $notAllowed) {
-            throw $notAllowed->withBackLink($plant->path(), $plant->code());
-        }
+        $this->app->plantService()->guardEditable($user, $plant);
         $correction = $this->correctionFor($request, CorrectionTarget::Plant, $plant->id);
 
         $fieldValues = $this->app->fieldValueService();
@@ -168,6 +166,7 @@ final class PlantFormController extends Controller
         $input = self::plantInput($request);
         $customRaw = self::customInput($request);
         $correction = $this->correctionFor($request, CorrectionTarget::Plant, $plant->id);
+        $makeupBefore = $this->app->plantMakeupService()->of($plant->id);
 
         try {
             $changed = $this->app->plantService()->update($user, $plant->id, $input, $customRaw, $this->correctionToApply($correction));
@@ -189,6 +188,11 @@ final class PlantFormController extends Controller
         if (PlantName::key($saved->name) !== PlantName::key($plant->name)) {
             // Only when this edit gave it the name; not again on every later edit.
             $this->warnAboutSameName($saved);
+        }
+        $makeup = $this->app->plantMakeupService()->of($plant->id);
+        if ($makeup->classContradiction() !== $makeupBefore->classContradiction()) {
+            // Only when this edit brought it; the Edit form says it every time.
+            $this->warnAboutClass($makeup);
         }
 
         return $response;
@@ -225,6 +229,19 @@ final class PlantFormController extends Controller
             "Another plant is also named “{$plant->name}”: $codes. That is allowed. "
             . 'If it is the same plant, ask a Moderator to merge the two records.'
         );
+    }
+
+    /**
+     * After a save: say so when the class and the species shares contradict
+     * each other (D205). Both are saved as chosen; the class is never changed
+     * to fit.
+     */
+    private function warnAboutClass(PlantMakeup $makeup): void
+    {
+        $contradiction = $makeup->classContradiction();
+        if ($contradiction !== null) {
+            $this->flash()->warning($contradiction . ' Both are saved as you chose. If one is a slip, press Edit and change it.');
+        }
     }
 
     /**
@@ -275,6 +292,8 @@ final class PlantFormController extends Controller
             'species'          => $plant === null && $growout !== null ? [] : $this->speciesOffered($plant),
             // The varieties offered beside them, each under its species (D193).
             'varieties'        => $plant === null && $growout !== null ? [] : $this->varietiesOffered($plant),
+            // Said beside the class while the record on file contradicts itself (D205).
+            'classWarning'     => $plant === null ? null : $this->app->plantMakeupService()->of($plant->id)->classContradiction(),
             // The same for the traits of the Traits group.
             'traits'           => $plant === null && $growout !== null ? [] : $this->traitsOffered($plant),
             // The traits recorded on the plant, which the form never hides whatever its species (D193).

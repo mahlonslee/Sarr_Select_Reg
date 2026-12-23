@@ -30,7 +30,7 @@ final class SearchSuggestController extends Controller
     public function suggest(Request $request, array $params): Response
     {
         $limiter = $this->app->rateLimiter();
-        $visitor = $request->clientIp();
+        $visitor = $request->visitorKey();
         if ($limiter->tooMany(self::RATE_ACTION, $visitor, self::RATE_LIMIT, self::RATE_WINDOW_SECONDS)) {
             return Response::json(['suggestions' => []], 429)->withHeaders(['Retry-After' => (string) self::RATE_WINDOW_SECONDS]);
         }

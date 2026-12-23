@@ -31,13 +31,15 @@ final class LineEndingsTest extends TestCase
      *   uploaded photos); it is not searched at all (not in FOLDERS).
      * - public/assets/vendor/: third-party code, kept exactly as its makers
      *   ship it.
+     * - tests/Browser/node_modules/: third-party tools of the browser tests,
+     *   fetched by npm and not in Git.
      * - config/*.local.php (matched by LOCAL_CONFIG_SUFFIX): settings for one
      *   machine, written by the owner or by tools\test-env.php, not part of
      *   the code.
      * Binary files (images, fonts, databases, spreadsheets) are left out because
      * their extensions are not in TEXT_EXTENSIONS.
      */
-    private const EXCLUDED_FOLDERS = ['public/assets/vendor/'];
+    private const EXCLUDED_FOLDERS = ['public/assets/vendor/', 'tests/Browser/node_modules/'];
 
     private const LOCAL_CONFIG_SUFFIX = '.local.php';
 

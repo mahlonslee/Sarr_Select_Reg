@@ -37,6 +37,9 @@ namespace SarrSelectReg\Core;
  */
 final class ClientConnection
 {
+    /** The first 12 bytes of an IPv4 address written as IPv6 (::ffff:0:0/96). */
+    private const IPV4_IN_IPV6_PREFIX = "\0\0\0\0\0\0\0\0\0\0\xFF\xFF";
+
     private readonly string $address;
     private readonly bool $secure;
 
@@ -125,6 +128,31 @@ final class ClientConnection
     public function address(): string
     {
         return $this->address;
+    }
+
+    /**
+     * What a per-visitor limit counts $address under (D204). An IPv4 address
+     * is itself. An IPv6 address is its network, the first 64 bits
+     * ('2001:db8:1:2::/64'): one connection is usually given a whole /64, so
+     * its visitor could otherwise take a new address for every attempt.
+     * An IPv4 address written as IPv6 ('::ffff:203.0.113.7') counts as the
+     * IPv4 address, or every IPv4 visitor would share one network.
+     * Text that is not an IP address is returned unchanged.
+     */
+    public static function visitorKey(string $address): string
+    {
+        $bytes = self::bytes(trim($address));
+        if ($bytes === null) {
+            return $address;
+        }
+        if (str_starts_with($bytes, self::IPV4_IN_IPV6_PREFIX)) {
+            $bytes = substr($bytes, strlen(self::IPV4_IN_IPV6_PREFIX));
+        }
+        if (strlen($bytes) === 4) {
+            return (string) inet_ntop($bytes);
+        }
+
+        return inet_ntop(substr($bytes, 0, 8) . str_repeat("\0", 8)) . '/64';
     }
 
     /** True when the visitor reaches the site over HTTPS. */

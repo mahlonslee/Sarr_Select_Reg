@@ -1,7 +1,7 @@
 <?php
 /**
  * The Makeup card of a plant's page: its hybrid class and species shares in
- * one line ("Primary Hybrid: Flava 50%, Leucophylla 50%"), a bar with a fixed
+ * one line ("Two-species hybrid: Flava 50%, Leucophylla 50%"), a bar with a fixed
  * colour for each species (Species::colour()), and the custom fields of the section "Makeup".
  *
  * With nothing recorded and no custom field to show, a visitor does not get
@@ -18,6 +18,8 @@
  * @var \SarrSelectReg\Plants\PlantMakeup  $makeup
  * @var list<array{section: ?string, label: string, value: string, is_public: bool}> $rows custom fields of the section "Makeup" (Plants\PlantCards)
  * @var bool                               $canEdit
+ * @var bool                               $traitsToo true when no trait is recorded either, as for a plant just picked
+ *      out of a Growout: the link then offers both, which the edit form holds together (D205)
  */
 if ($makeup->isEmpty() && $rows === [] && !$canEdit) {
     return;
@@ -28,7 +30,7 @@ if ($makeup->isEmpty() && $rows === [] && !$canEdit) {
     <?php if ($makeup->isEmpty()): ?>
         <p class="muted">
             Not recorded<?php if ($canEdit): ?>.
-                <a href="<?= $this->e($this->url($plant->path() . '/edit')) ?>#field-makeup-class">Add its hybrid class and species shares</a><?php endif; ?>
+                <a href="<?= $this->e($this->url($plant->path() . '/edit')) ?>#field-makeup-class"><?= $traitsToo ? 'Add makeup and traits' : 'Add its hybrid class and species shares' ?></a><?php endif; ?>
         </p>
     <?php else: ?>
         <p class="makeup-line"><?= $this->e($makeup->line()) ?></p>

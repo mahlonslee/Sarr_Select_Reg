@@ -18,7 +18,7 @@ final class CorrectionShowWordingTest extends CorrectionTestCase
         foreach ([$this->otherGrower, $this->grower] as $member) {
             $page = $this->send('GET', $made->path(), $member)->body();
             $this->assertSame(1, preg_match(
-                '~<p class="breadcrumb">\s*<a href="/my/suggestions">Suggestions</a> ›\s*<span aria-current="page">Suggestion ' . $made->id . '</span>\s*</p>~',
+                '~<nav class="breadcrumb" aria-label="Breadcrumb">\s*<a href="/my/suggestions">Suggestions</a> ›\s*<span aria-current="page">Suggestion ' . $made->id . '</span>\s*</nav>~',
                 $page
             ), $member->displayName);
         }

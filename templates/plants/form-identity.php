@@ -44,9 +44,9 @@ $hasError = array_intersect_key($errors, $labels + ['name' => true]) !== [];
                 clone name. Each part is printed exactly as you type it. Everything can be added or changed later.
             </p>
             <p>
-                Do not type quotation marks: the site puts the clone name in single marks at Cultivar and double marks
-                at Registered Cultivar, and leaves them off below. From Cultivar upward a plant needs its clone name,
-                and a full name typed below must hold it.
+                Do not type quotation marks: the site puts the clone name in single marks from Cultivar upward, and
+                leaves them off below. From Cultivar upward a plant needs its clone name, and a full name typed below
+                must hold it.
             </p>
             <p>
                 For the species or hybrid and the variety, other spellings already on record are suggested as you
@@ -58,13 +58,15 @@ $hasError = array_intersect_key($errors, $labels + ['name' => true]) !== [];
             </p>
         </div>
     </details>
-    <?php foreach ($labels as $part => $label): ?>
-        <?= $this->partial('partials/form-field', [
-            'name' => $part, 'label' => $label, 'value' => (string) ($old[$part] ?? ''),
-            'help' => $help[$part], 'error' => $errors[$part] ?? null, 'maxlength' => PlantName::PART_MAX,
-            'suggestions' => $inUse[$part] ?? [],
-        ]) ?>
-    <?php endforeach; ?>
+    <div class="form-columns">
+        <?php foreach ($labels as $part => $label): ?>
+            <?= $this->partial('partials/form-field', [
+                'name' => $part, 'label' => $label, 'value' => (string) ($old[$part] ?? ''),
+                'help' => $help[$part], 'error' => $errors[$part] ?? null, 'maxlength' => PlantName::PART_MAX,
+                'suggestions' => $inUse[$part] ?? [],
+            ]) ?>
+        <?php endforeach; ?>
+    </div>
     <?= $this->partial('partials/form-field', [
         'name' => 'name', 'label' => 'Full name (leave empty to have it made from the parts)',
         'value' => (string) ($old['name'] ?? ''),

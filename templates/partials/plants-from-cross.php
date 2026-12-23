@@ -22,8 +22,8 @@
             <table class="table list-blocks list-blocks--thumb">
                 <thead>
                     <tr>
-                        <th class="table__thumb"><span class="visually-hidden">Photo</span></th>
-                        <th>ID</th><th>Name</th><th>Stage</th><th>Growout</th>
+                        <th scope="col" class="table__thumb"><span class="visually-hidden">Photo</span></th>
+                        <th scope="col">ID</th><th scope="col">Name</th><th scope="col">Stage</th><th scope="col">Growout</th>
                     </tr>
                 </thead>
                 <tbody>

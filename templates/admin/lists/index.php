@@ -34,7 +34,7 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>Name</th><th>Depends on</th><th>Choices</th><th>Used by</th><th>Status</th></tr>
+                    <tr><th scope="col">Name</th><th scope="col">Depends on</th><th scope="col">Choices</th><th scope="col">Used by</th><th scope="col">Status</th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($lists as $list): ?>

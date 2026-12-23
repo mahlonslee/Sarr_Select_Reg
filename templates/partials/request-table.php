@@ -19,7 +19,7 @@ $showBy ??= true;
 <div class="table-scroll">
     <table class="table">
         <thead>
-            <tr><th>Request</th><?= $showPlant ? '<th>Plant</th>' : '' ?><th>Asked</th><th>For</th><?= $showBy ? '<th>By</th>' : '' ?><th>Status</th><th>Note</th></tr>
+            <tr><th scope="col">Request</th><?= $showPlant ? '<th scope="col">Plant</th>' : '' ?><th scope="col">Asked</th><th scope="col">For</th><?= $showBy ? '<th scope="col">By</th>' : '' ?><th scope="col">Status</th><th scope="col">Note</th></tr>
         </thead>
         <tbody>
         <?php foreach ($requests as $item): ?>

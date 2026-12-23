@@ -59,6 +59,12 @@ $count = static fn (int $number, string $one, string $many): string => $number .
             exemplary, popular, in demand and present in many collections, with strong documentation.
             ICPS Registered Cultivars are labelled as such and are included here.</li>
     </ol>
+    <p>
+        From Cultivar upward the clone name is written in single quotation marks, as in 'Royal Ruby'. A plant
+        registered on this site has the label <span class="registration-label">Registered here</span>, and one
+        registered with the International Carnivorous Plant Society also has the label
+        <span class="registration-label">ICPS</span>.
+    </p>
 </section>
 
 <section class="card">
@@ -163,8 +169,8 @@ $count = static fn (int $number, string $one, string $many): string => $number .
     </ol>
     <dl class="facts">
         <dt>Class</dt>
-        <dd>The grower says whether the plant is a Pure Species, a Primary Hybrid of two species, or a
-            Complex Hybrid of more.</dd>
+        <dd>The grower says whether the plant is a Pure Species, a Two-species hybrid, or a
+            Complex Hybrid of three or more.</dd>
 
         <dt>Species</dt>
         <dd>The species in the plant's makeup, each with its share. A hybrid has more than one.</dd>
@@ -175,7 +181,7 @@ $count = static fn (int $number, string $one, string $many): string => $number .
 
         <dt>Traits</dt>
         <dd>The last level, and not a branch: a plant may show or carry several traits, or none.
-            Each trait occurs in some species, as listed below.</dd>
+            Each trait is listed for the species it is known in so far, as below.</dd>
     </dl>
 
     <h3>The species, their varieties and their traits</h3>
@@ -190,9 +196,9 @@ $count = static fn (int $number, string $one, string $many): string => $number .
                 <?php endif; ?>
                 <br>
                 <?php if ($entry['traits'] === []): ?>
-                    No traits listed yet.
+                    No traits currently listed.
                 <?php else: ?>
-                    Traits: <?= $this->partial('plants/trait-pills', ['pills' => array_map(
+                    Traits currently listed: <?= $this->partial('plants/trait-pills', ['pills' => array_map(
                         static fn (PlantTrait $trait): array => ['short' => $trait->shortName(), 'full' => $trait->name],
                         $entry['traits']
                     )]) ?>

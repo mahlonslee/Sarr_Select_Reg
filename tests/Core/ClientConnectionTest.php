@@ -90,6 +90,30 @@ final class ClientConnectionTest extends TestCase
         $this->assertTrue($connection->isSecure());
     }
 
+    public function testAnIpv6VisitorIsLimitedByTheFirst64Bits(): void
+    {
+        $key = ClientConnection::visitorKey('2001:db8:1:2::1');
+
+        $this->assertSame('2001:db8:1:2::/64', $key);
+        $this->assertSame($key, ClientConnection::visitorKey('2001:DB8:1:2:ffff:ffff:ffff:ffff'), 'Another address of the same network.');
+        $this->assertTrue($key !== ClientConnection::visitorKey('2001:db8:1:3::1'), 'The next network is another visitor.');
+    }
+
+    public function testAnIpv4VisitorIsLimitedByTheWholeAddress(): void
+    {
+        $this->assertSame('203.0.113.9', ClientConnection::visitorKey('203.0.113.9'));
+        // Written as IPv6, as some servers do: the same visitor, and not one network for all of IPv4.
+        $this->assertSame('203.0.113.9', ClientConnection::visitorKey('::ffff:203.0.113.9'));
+        $this->assertSame('203.0.113.10', ClientConnection::visitorKey('::ffff:cb00:710a'));
+    }
+
+    public function testTextThatIsNotAnAddressIsItsOwnVisitorKey(): void
+    {
+        foreach (['', 'unknown', 'fe80::1%eth0'] as $text) {
+            $this->assertSame($text, ClientConnection::visitorKey($text));
+        }
+    }
+
     public function testInAChainTheAddressBeforeOurProxiesIsTheVisitor(): void
     {
         // visitor -> 10.0.0.7 (outer proxy) -> 10.0.0.5 (inner proxy) -> PHP

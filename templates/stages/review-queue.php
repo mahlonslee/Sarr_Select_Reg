@@ -29,7 +29,7 @@
         <div class="table-scroll">
             <table class="table">
                 <thead>
-                    <tr><th>Request</th><th>Plant</th><th>Asked</th><th>For</th><th>By</th><th><span class="visually-hidden">Notes</span></th></tr>
+                    <tr><th scope="col">Request</th><th scope="col">Plant</th><th scope="col">Asked</th><th scope="col">For</th><th scope="col">By</th><th scope="col"><span class="visually-hidden">Notes</span></th></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($requests as $item): ?>

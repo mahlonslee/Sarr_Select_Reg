@@ -90,11 +90,11 @@ $problemsShown = 10;
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Made</th>
-                        <th>Size</th>
-                        <th>Photo files</th>
-                        <th>Last check</th>
-                        <th>Check it</th>
+                        <th scope="col">Made</th>
+                        <th scope="col">Size</th>
+                        <th scope="col">Photo files</th>
+                        <th scope="col">Last check</th>
+                        <th scope="col">Check it</th>
                     </tr>
                 </thead>
                 <tbody>

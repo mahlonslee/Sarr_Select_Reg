@@ -31,6 +31,7 @@ final class AccountService
     private const SIGN_IN_FAILURES_PER_EMAIL = 5;
     private const SIGN_IN_FAILURES_PER_VISITOR = 20;
     private const SIGN_IN_WINDOW_SECONDS = 900;      // 15 minutes
+    private const TOO_MANY_FAILURES = 'Too many unsuccessful attempts. Please wait 15 minutes and try again.';
     private const REGISTRATIONS_PER_VISITOR = 5;
     private const REGISTRATION_WINDOW_SECONDS = 86400; // 1 day
 
@@ -70,7 +71,7 @@ final class AccountService
      * Admin approves it (UserAdminService::approve()). The caller must look at
      * the returned account's approval before signing it in.
      *
-     * @param string $visitorKey identifies the visitor for rate limits (their IP address)
+     * @param string $visitorKey identifies the visitor for rate limits (Request::visitorKey())
      */
     public function register(
         string $displayName,
@@ -144,6 +145,8 @@ final class AccountService
      * the form cannot be used to find out who has an account. That an account
      * is blocked, waiting for approval or declined is said only to someone
      * who typed its password, so those messages tell a stranger nothing either.
+     *
+     * @param string $visitorKey identifies the visitor for rate limits (Request::visitorKey())
      */
     public function signIn(string $email, string $password, string $visitorKey): User
     {
@@ -153,7 +156,7 @@ final class AccountService
             $this->rateLimiter->tooMany('sign_in_failed', 'email|' . $email, self::SIGN_IN_FAILURES_PER_EMAIL, self::SIGN_IN_WINDOW_SECONDS)
             || $this->rateLimiter->tooMany('sign_in_failed', 'visitor|' . $visitorKey, self::SIGN_IN_FAILURES_PER_VISITOR, self::SIGN_IN_WINDOW_SECONDS)
         ) {
-            throw new ValidationException(['form' => 'Too many unsuccessful attempts. Please wait 15 minutes and try again.']);
+            throw new ValidationException(['form' => self::TOO_MANY_FAILURES]);
         }
 
         $user = $email === '' ? null : $this->users->findByEmail($email);
@@ -219,8 +222,8 @@ final class AccountService
             self::checkLength($values['growing_zone'] ?? '', 40, 'growing_zone', 'Growing zone')
         );
 
-        if ($values['email'] !== $user->email && !$this->passwordMatches($user, $currentPassword)) {
-            $errors['current_password'] = 'Enter your current password to change your email address.';
+        if ($values['email'] !== $user->email) {
+            $errors += $this->checkCurrentPassword($user, $currentPassword, 'Enter your current password to change your email address.');
         }
         if ($errors !== []) {
             throw new ValidationException($errors);
@@ -251,10 +254,8 @@ final class AccountService
 
     public function changePassword(User $user, string $currentPassword, string $newPassword, string $confirm): User
     {
-        $errors = $this->checkNewPassword($newPassword, $confirm, 'new_password');
-        if (!$this->passwordMatches($user, $currentPassword)) {
-            $errors['current_password'] = 'Your current password is not correct.';
-        }
+        $errors = $this->checkNewPassword($newPassword, $confirm, 'new_password')
+            + $this->checkCurrentPassword($user, $currentPassword, 'Your current password is not correct.');
         if ($errors !== []) {
             throw new ValidationException($errors);
         }
@@ -308,6 +309,33 @@ final class AccountService
 
             return $this->users->findById($user->id);
         });
+    }
+
+    /**
+     * Check the current password typed on My account (D204). Wrong answers count
+     * with the failed sign-ins for the member's email, so someone at a
+     * signed-in browser gets no more guesses here than on the sign-in page.
+     * An empty box is refused but not counted: it is a slip, not a guess.
+     *
+     * @return array<string, string>
+     */
+    private function checkCurrentPassword(User $user, string $password, string $wrongMessage): array
+    {
+        $key = 'email|' . $user->email;
+        if ($this->rateLimiter->tooMany('sign_in_failed', $key, self::SIGN_IN_FAILURES_PER_EMAIL, self::SIGN_IN_WINDOW_SECONDS)) {
+            return ['current_password' => self::TOO_MANY_FAILURES];
+        }
+        if ($password === '') {
+            return ['current_password' => $wrongMessage];
+        }
+        if (!$this->passwordMatches($user, $password)) {
+            $this->rateLimiter->hit('sign_in_failed', $key);
+
+            return ['current_password' => $wrongMessage];
+        }
+        $this->rateLimiter->clear('sign_in_failed', $key);
+
+        return [];
     }
 
     private function passwordMatches(User $user, string $password): bool

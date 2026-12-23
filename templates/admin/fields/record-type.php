@@ -50,14 +50,14 @@ $lastIndex = count($fields) - 1;
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Order</th>
-                        <th>Label</th>
-                        <th>Section</th>
-                        <th>Input</th>
-                        <th>Required</th>
-                        <th>Shown to</th>
-                        <th>Status</th>
-                        <th></th>
+                        <th scope="col">Order</th>
+                        <th scope="col">Label</th>
+                        <th scope="col">Section</th>
+                        <th scope="col">Input</th>
+                        <th scope="col">Required</th>
+                        <th scope="col">Shown to</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>

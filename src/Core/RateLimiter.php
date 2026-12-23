@@ -8,8 +8,9 @@ namespace SarrSelectReg\Core;
  * Counts recent attempts of an action (failed sign-ins, registrations, ...) so
  * the site can refuse when there are too many in a short time.
  *
- * The key (an email address or a visitor's IP address) is never stored as the
- * address itself, only as a hash made with the site secret (HMAC-SHA-256).
+ * The key (an email address, or what Request::visitorKey() gives for a
+ * visitor: their IPv4 address or IPv6 network) is never stored as the address
+ * itself, only as a hash made with the site secret (HMAC-SHA-256).
  * A plain hash would not be enough: there are few enough IP addresses, and
  * email addresses are guessable enough, to try them all against a copy of the
  * database. With the secret, a copy of the database alone (a backup, the test

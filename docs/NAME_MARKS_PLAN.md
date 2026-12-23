@@ -1,5 +1,8 @@
 # Plan: quotation marks in plant names (D166)
 
+**Changed by D207 (2026-12-22):** single marks at Registered Cultivar too. Where this plan says
+double marks at Registered Cultivar, read single marks.
+
 **Status: plan written 2026-12-10, job 1 of the name-marks batch the owner approved on
 2026-12-10 ("Yes, run it": 1 this plan, 2 the build, 3 the rehearsal again). Built and
 rehearsed again on 2026-12-10 (section 10): the batch is done.**

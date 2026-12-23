@@ -35,10 +35,10 @@ $noteBox = function (string $form, string $label, string $help, bool $required) 
     return '<div class="form-field' . ($error !== null ? ' has-error' : '') . '">'
         . '<label for="' . $id . '">' . $this->e($label) . '</label>'
         . '<div class="form-field__help" id="' . $id . '-help">' . $this->e($help) . '</div>'
-        . '<textarea id="' . $id . '" name="note" rows="3" aria-describedby="' . $id . '-help"'
+        . '<textarea id="' . $id . '" name="note" rows="3" ' . $this->fieldState($id, $error, hasHelp: true)
         . ' maxlength="' . CorrectionService::NOTE_MAX . '"' . ($required ? ' required' : '') . '>'
         . $this->e($failed === $form ? $old['note'] : '') . '</textarea>'
-        . ($error !== null ? '<div class="form-field__error">' . $this->e($error) . '</div>' : '')
+        . $this->partial('partials/field-error', ['id' => $id, 'error' => $error])
         . '</div>';
 };
 ?>

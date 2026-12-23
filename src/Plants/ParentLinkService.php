@@ -112,8 +112,10 @@ final class ParentLinkService
     public function setCrossParent(User $actor, int $crossId, string $side, string $code, string $reason = ''): ?Plant
     {
         $column = self::column($side);
-        if (!$this->crossService->canEdit($actor, $this->existingCross($crossId))) {
-            throw HttpException::forbidden('Only the person who added this cross, Moderators and Admins can link its parents.');
+        $cross = $this->existingCross($crossId);
+        if (!$this->crossService->canEdit($actor, $cross)) {
+            throw HttpException::forbidden('Only the person who added this cross, Moderators and Admins can link its parents.')
+                ->withBackLink($cross->path(), $cross->code());
         }
 
         return $this->db->transaction(function () use ($actor, $crossId, $side, $column, $code, $reason): ?Plant {

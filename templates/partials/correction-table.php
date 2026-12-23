@@ -23,8 +23,8 @@ $short = static fn (string $text): string => mb_strlen($text) > 80 ? mb_substr($
     <table class="table">
         <thead>
             <tr>
-                <th>Suggestion</th><th>Record</th><th>Field</th><th>Suggested</th><?= $showBy ? '<th>By</th>' : '' ?><th>Made</th>
-                <?php if ($showOutcome): ?><th>Status</th><?= $showNote ? '<th>Note</th>' : '' ?><?php endif; ?>
+                <th scope="col">Suggestion</th><th scope="col">Record</th><th scope="col">Field</th><th scope="col">Suggested</th><?= $showBy ? '<th scope="col">By</th>' : '' ?><th scope="col">Made</th>
+                <?php if ($showOutcome): ?><th scope="col">Status</th><?= $showNote ? '<th scope="col">Note</th>' : '' ?><?php endif; ?>
             </tr>
         </thead>
         <tbody>

@@ -36,6 +36,6 @@ final class PlantFormHelpTest extends ControllerTestCase
         }
 
         // The full explanation is still on the page, folded.
-        $this->assertTrue(str_contains($body, 'Do not type quotation marks: the site puts the clone name in single marks at Cultivar'));
+        $this->assertTrue(str_contains($body, 'Do not type quotation marks: the site puts the clone name in single marks from Cultivar upward'));
     }
 }

@@ -83,10 +83,11 @@ migration the database had reached (`last_migration`) and how many rows each tab
    ```
    robocopy <restore>\photos storage\photos /MIR
    ```
-6. **Bring the database up to the code:** `C:\xampp\php\php.exe tools\migrate.php run`. It says
+6. **End every sign-in:** `Remove-Item storage\sessions\sess_*`. Section 5 says why.
+7. **Bring the database up to the code:** `C:\xampp\php\php.exe tools\migrate.php run`. It says
    there is nothing to do when the backup is as new as the code. (If the code is *older*
    than the backup, take the code from a newer folder copy first.)
-7. **Start Apache** and do the checks of section 6.
+8. **Start Apache** and do the checks of section 6.
 
 If a step goes wrong, the copy of step 2 is the way back: copy its `storage\database` and
 `storage\photos` over the site's. When the checks of section 6 pass, the `<restore>` folder can
@@ -97,16 +98,23 @@ be deleted.
 The same steps, with the host's tools. Differences:
 
 - **Stop the site** with the host's maintenance switch, or by renaming `public\index.php`
-  for the length of the restore (every page then fails, which is the point).
+  for the length of the restore (every page then fails, which is the point). **Reload the home page
+  until it fails before you go on:** PHP keeps the file in memory, and in the rehearsal the site
+  answered as usual for about 2.5 more seconds. A host may keep it longer.
 - **A new or empty host:** put the code and `config\config.local.php` there first
   (`HOSTING_CHECKLIST.md` section 2), then upload the backup's whole folder into
-  `storage/backups/`, verify it there, and follow steps 3 to 7. `storage/database/`,
+  `storage/backups/`, verify it there, and follow steps 3 to 8. `storage/database/`,
   `storage/photos/` and `storage/logs/` must exist and be writable by the web server.
 - With a command line (SSH): `php tools/backup.php restore <backup> --to=$HOME/restore-<backup>`
   (a folder outside the site), then `rm -f storage/database/registry.sqlite*`,
   `cp $HOME/restore-<backup>/database/registry.sqlite storage/database/registry.sqlite`,
   `rsync -a --delete $HOME/restore-<backup>/photos/ storage/photos/`,
-  `php tools/migrate.php run`. **These host commands have not been tried** (section 7).
+  `php tools/migrate.php run`. Rehearsed on Linux 2026-12-22 (section 7).
+- **Then end every sign-in, before the site is opened again:**
+  `find storage/sessions -name 'sess_*' -delete`. A sign-in is kept by the account's number. After a
+  restore that number can belong to someone else, and an old sign-in then opens that person's
+  account: in the rehearsal it opened an Admin's.
+- The restored copy needs as much disk space again as the backup; delete it when section 6 passes.
 - Without a command line: skip step 0 and do steps 3 to 5, taking the files straight from
   `storage/backups/<backup>/` (`database.sqlite` becomes `registry.sqlite`), in the host's
   file manager or over SFTP, and check the result on Admin > Backups ("Verify" on the backup you used still passes) and with
@@ -159,3 +167,15 @@ site was not touched.**
   other letters) were refused before anything was written. The scratch folder was deleted.
 - **Not rehearsed:** steps 1 to 7 with the restored folder; they are the same as before,
   with `<restore>` in place of `storage\backups\<backup>`.
+
+**2026-12-22, section 5 on Linux, in a cloud container laid out like shared hosting (Apache 2.4,
+PHP-FPM 8.4), made-up data; not a real host, and the real site was not touched.**
+
+- A backup of 10,000 plants and 100,128 photo files (651 MB) was made on one copy of the site, taken to
+  a second one that already had its own database, verified there, and put in place with the commands
+  of section 5 as written. The site worked, and the plants and photo files matched the manifest.
+- Seconds taken: backup and check 11.5, restore and check 10.8, putting the photos in place 7.1. A real
+  host will be slower. A backup made while 30 people used the site took 40.4 and verified.
+- Found and added above: the site stays open for a moment after the rename, and old sign-ins must be
+  ended. `tools/backup.php` was missing from the upload list (`HOSTING_CHECKLIST.md` 2.4).
+- **Not rehearsed:** a real host, SFTP, the host's maintenance switch, and a host with no command line.

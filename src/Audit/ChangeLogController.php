@@ -19,7 +19,7 @@ final class ChangeLogController extends Controller
     /** @param array<string, string> $params */
     public function index(Request $request, array $params): Response
     {
-        $this->requireAdmin($request);
+        $viewer = $this->requireAdmin($request);
 
         $filter = ChangeLogFilter::fromQuery([
             'member' => $request->query('member'),
@@ -29,7 +29,7 @@ final class ChangeLogController extends Controller
             'to'     => $request->query('to'),
         ], $this->app->localTime());
         $reader = $this->app->changeLogReader();
-        $found = $reader->page($filter, Pagination::pageFrom($request->query('page')));
+        $found = $reader->page($filter, Pagination::pageFrom($request->query('page')), $viewer);
 
         return $this->render('audit/change-log', [
             'entries'    => $found['entries'],
@@ -62,7 +62,7 @@ final class ChangeLogController extends Controller
         }
         $entityId = (int) $params['id'];
 
-        $found = $reader->historyOf($kind, $entityId, Pagination::pageFrom($request->query('page')));
+        $found = $reader->historyOf($kind, $entityId, Pagination::pageFrom($request->query('page')), $viewer);
         // The name comes with the entries; a record nothing was ever logged
         // about is named by its kind and number.
         $name = $found['entries'][0]->recordName ?? $kind->nameOf($entityId);

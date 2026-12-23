@@ -44,6 +44,8 @@ final class PlantListFilter
      * @param PlantTrait|null  $trait   list only plants with this trait, as $traitMatch says
      * @param SortOrder|null   $sort    the order of the list; null for the default, newest first
      * @param Variety|null     $variety list only plants with a share of $species with this variety
+     * @param Variety|null     $droppedVariety a variety the address asked for that is not one of $species, so it
+     *                                  narrows nothing; the page says so (droppedVarietyNote(), D205)
      */
     public function __construct(
         public readonly string $query = '',
@@ -53,7 +55,8 @@ final class PlantListFilter
         public readonly ?PlantTrait $trait = null,
         public readonly TraitMatch $traitMatch = TraitMatch::Either,
         ?SortOrder $sort = null,
-        public readonly ?Variety $variety = null
+        public readonly ?Variety $variety = null,
+        public readonly ?Variety $droppedVariety = null
     ) {
         $this->sort = $sort ?? self::sortFrom('');
     }
@@ -92,7 +95,7 @@ final class PlantListFilter
      * @param list<Variety>         $varieties every variety of the list, retired ones included
      *
      * A variety is kept only with its own species (a variety alone brings its
-     * species). A species that became a variety in 0051 ("Purpurea Venosa",
+     * species); one of another species is set aside as $droppedVariety. A species that became a variety in 0051 ("Purpurea Venosa",
      * Species::FORMS_MOVED_TO_VARIETIES) is read as its species and that
      * variety, so an old address lists the same plants as before (D193).
      */
@@ -126,8 +129,9 @@ final class PlantListFilter
         if ($variety !== null && $chosenSpecies === null) {
             $chosenSpecies = $byId($species, (string) $variety->speciesId);
         }
+        $dropped = null;
         if ($variety !== null && $variety->speciesId !== $chosenSpecies?->id) {
-            $variety = null;
+            [$variety, $dropped] = [null, $variety];
         }
 
         return new self(
@@ -138,7 +142,8 @@ final class PlantListFilter
             $byId($traits, $value('trait')),
             TraitMatch::tryFrom($value('trait_is')) ?? TraitMatch::Either,
             self::sortFrom($value('sort')),
-            $variety
+            $variety,
+            $dropped
         );
     }
 
@@ -237,8 +242,28 @@ final class PlantListFilter
     }
 
     /**
+     * What to say when the variety asked for was set aside, or null when none was.
+     *
+     * @param list<Species> $species the species list, for the name of the variety's own species
+     */
+    public function droppedVarietyNote(array $species): ?string
+    {
+        if ($this->droppedVariety === null || $this->species === null) {
+            return null;
+        }
+        $own = '';
+        foreach ($species as $one) {
+            if ($one->id === $this->droppedVariety->speciesId) {
+                $own = ' of ' . $one->name;
+            }
+        }
+
+        return "{$this->droppedVariety->name} is a variety{$own}, not of {$this->species->name}, so the list is not narrowed to it.";
+    }
+
+    /**
      * Each part in use, in words, for the line above the list:
-     * ['at the stage Selection', 'Primary Hybrid', 'with Flava in their makeup'].
+     * ['at the stage Selection', 'Two-species hybrid', 'with Flava in their makeup'].
      *
      * @return list<string>
      */
@@ -259,7 +284,7 @@ final class PlantListFilter
             $parts[] = 'with ' . $this->species->name . ($this->variety === null ? '' : ' ' . $this->variety->inName()) . ' in their makeup';
         }
         if ($this->trait !== null) {
-            $parts[] = $this->traitMatch->describe($this->trait->name);
+            $parts[] = $this->traitMatch->describe($this->trait);
         }
 
         return $parts;

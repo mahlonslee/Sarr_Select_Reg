@@ -156,7 +156,8 @@ final class PlantListRepository
      *   species      the plant has a share of that species (any share);
      *                with a variety, a share of that species and variety (D193).
      *   trait        the plant is recorded as showing it, carrying it, or either
-     *                (TraitMatch); a possible carrier counts only with "possible
+     *                (TraitMatch, which also knows that a dominant trait shows
+     *                in a Heterozygous plant); a possible carrier counts only with "possible
      *                carriers too", and "Unsure" never.
      *
      * The species and trait parts look the plants up through their tables'
@@ -217,7 +218,7 @@ final class PlantListRepository
             }
         }
         if ($filter->trait !== null) {
-            $states = $filter->traitMatch->states();
+            $states = $filter->traitMatch->states($filter->trait->inheritance);
             $marks = implode(', ', array_fill(0, count($states), '?'));
             $conditions[] = "p.id IN (SELECT plant_id FROM plant_traits WHERE trait_item_id = ? AND state IN ($marks))";
             $params[] = $filter->trait->id;

@@ -54,7 +54,7 @@ final class IcpsDesignationTest extends ControllerTestCase
 
         $this->assertSame([true, 'Scarlet Belle', 'CPN 31(2) p. 40'], [$set->icpsRegistered, $set->icpsName, $set->icpsNote]);
         $this->assertSame(Stage::RegisteredCultivar, $set->stage, 'Whatever its stage before (D102).');
-        $this->assertSame('"Big Red"', $set->name, 'The registered name is kept beside the plant\'s own, which has its marks by stage (D166).');
+        $this->assertSame("'Big Red'", $set->name, 'The registered name is kept beside the plant\'s own, which has its marks by stage (D166, D207).');
 
         $history = $this->app()->plantStageService()->history($this->plant);
         $this->assertSame([Stage::Individual, Stage::RegisteredCultivar, 'ICPS designation set'], [$history[0]->from, $history[0]->to, $history[0]->note]);
@@ -291,7 +291,7 @@ final class IcpsDesignationTest extends ControllerTestCase
 
         $registered = $this->send('GET', '/plants', null, [], ['stage' => 'registered_cultivar'])->body();
         $this->assertTrue(str_contains($registered, $this->plant->code()) && !str_contains($registered, $other->code()));
-        $this->assertTrue(str_contains($registered, 'class="icps-label"'), 'The label follows the stage in the list.');
+        $this->assertTrue(str_contains($registered, 'ICPS</span>'), 'The label follows the stage in the list.');
 
         // Once cleared, the registered name no longer finds it.
         $this->icps->clear($this->admin, $this->plant->id, 'cultivar', 'Set by mistake.');
@@ -334,9 +334,12 @@ final class IcpsDesignationTest extends ControllerTestCase
 
         $this->assertRedirect($this->send('POST', $page, $this->admin, $set), $this->plant->path());
         $shown = $this->send('GET', $this->plant->path())->body();
-        $this->assertTrue(str_contains($shown, 'class="icps-label"') && str_contains($shown, 'Registered with the ICPS as <strong>Scarlet &lt;Belle&gt;</strong>'));
+        $this->assertTrue(str_contains($shown, 'ICPS</span>') && str_contains($shown, 'Registered with the ICPS as <strong>Scarlet &lt;Belle&gt;</strong>'));
         $this->assertTrue(str_contains($shown, 'Published: CPN 31(2)'));
-        $this->assertTrue(strpos($shown, 'Registered Cultivar</span>') < strpos($shown, 'class="icps-label"'), 'Directly after the stage (D101).');
+        $this->assertTrue(
+            (bool) preg_match('#Registered Cultivar</span>\s*<span class="registration-label"[^>]*>Registered here</span>\s*<span class="registration-label"[^>]*>ICPS</span>#', $shown),
+            'Directly after the stage: this site\'s badge (D207), then the ICPS label (D101).'
+        );
 
         // Now the page offers the change and the clearing, with what is set filled in.
         $admins = $this->send('GET', $page, $this->admin)->body();
@@ -347,7 +350,23 @@ final class IcpsDesignationTest extends ControllerTestCase
         $this->assertTrue(str_contains($refused->body(), 'Say why the designation is being cleared'));
         $this->assertRedirect($this->send('POST', $page, $this->admin, ['action' => 'clear', 'stage' => 'select', 'reason' => 'Wrong record.']), $this->plant->path());
         $this->assertSame([false, Stage::Select], [$this->reread()->icpsRegistered, $this->reread()->stage]);
-        $this->assertFalse(str_contains($this->send('GET', $this->plant->path())->body(), 'class="icps-label"'));
+        $this->assertFalse(str_contains($this->send('GET', $this->plant->path())->body(), 'ICPS</span>'));
+    }
+
+    public function testRegisteredHereFollowsTheStageAndIcpsTheDesignation(): void
+    {
+        $labels = function (): array {
+            preg_match_all('#<span class="registration-label"[^>]*>([^<]+)</span>#', $this->send('GET', '/plants')->body(), $found);
+
+            return $found[1];
+        };
+
+        $this->moveTo($this->plant, Stage::Cultivar);
+        $this->assertSame([], $labels());
+        $this->moveTo($this->plant, Stage::RegisteredCultivar);
+        $this->assertSame(['Registered here'], $labels());
+        $this->icps->set($this->admin, $this->plant->id, 'Scarlet Belle', '');
+        $this->assertSame(['Registered here', 'ICPS'], $labels());
     }
 
     public function testAModeratorsSuggestionGoesThroughTheQueueToAnAdmin(): void
@@ -376,7 +395,7 @@ final class IcpsDesignationTest extends ControllerTestCase
 
         $this->assertSame(403, $this->send('POST', '/requests/1/decide', $this->moderator, ['decision' => 'approve', 'note' => 'Mine.'])->status());
         $this->assertRedirect($this->send('POST', '/requests/1/decide', $this->admin, ['decision' => 'approve', 'note' => 'Checked.']), '/requests/1');
-        $this->assertTrue(str_contains($this->send('GET', $this->plant->path())->body(), 'class="icps-label"'));
+        $this->assertTrue(str_contains($this->send('GET', $this->plant->path())->body(), 'ICPS</span>'));
         $this->assertTrue(str_contains($this->send('GET', '/my/requests', $this->moderator)->body(), 'ICPS designation: Scarlet Belle'));
     }
 

@@ -26,7 +26,7 @@ final class ClassificationController extends Controller
         return $this->render('plants/classification', [
             'tree' => $this->app->classificationReader()->tree(),
         ], 'Browse by classification', 200, PageMeta::open(
-            'The Sarracenia plants on record by classification: Pure Species, Primary Hybrid and Complex Hybrid,'
+            'The Sarracenia plants on record by classification: Pure Species, Two-species hybrid and Complex Hybrid,'
             . ' then species, variety and traits, with how many plants stand at each.'
         ));
     }

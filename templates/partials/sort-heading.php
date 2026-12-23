@@ -29,6 +29,6 @@ $clickedText = $sort->clicked($column)->toText();
 $href = $this->url($path, $query + ($clickedText === '' ? [] : ['sort' => $clickedText]));
 $arrowClass = 'sort-link__arrow' . ($isMain ? '' : ' sort-link__arrow--tie');
 ?>
-<th class="<?= $this->e($class) ?>"<?= $isMain ? ' aria-sort="' . $this->e($direction->value) . '"' : '' ?>>
+<th scope="col" class="<?= $this->e($class) ?>"<?= $isMain ? ' aria-sort="' . $this->e($direction->value) . '"' : '' ?>>
     <a class="sort-link" href="<?= $this->e($href) ?>"><?= $this->e($label) ?><?php if ($direction !== null): ?><span class="<?= $arrowClass ?>" aria-hidden="true"><?= $direction === SortDirection::Ascending ? '▲' : '▼' ?></span><?php endif; ?></a>
 </th>

@@ -161,7 +161,7 @@ $notRecorded = '<span class="muted">Not recorded</span>';
             <?php // .table--stack: on a phone each clone is a block, so the status and its small forms get the full width. ?>
             <table class="table table--stack">
                 <thead>
-                    <tr><th>Label</th><th>Status</th><?= $canManage ? '<th></th>' : '' ?></tr>
+                    <tr><th scope="col">Label</th><th scope="col">Status</th><?= $canManage ? '<th scope="col"><span class="visually-hidden">Actions</span></th>' : '' ?></tr>
                 </thead>
                 <tbody>
                 <?php foreach ($clones as $clone): ?>

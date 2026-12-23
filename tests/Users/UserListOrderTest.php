@@ -63,6 +63,25 @@ final class UserListOrderTest extends ControllerTestCase
         $this->assertTrue($at('load user 1') < $at('Load User 2') && $at('Load User 2') < $at('Load User 10') && $at('Load User 10') < $at('Load User 100'));
     }
 
+    /** Both lists sort with Core\NaturalOrder, numbers inside a name too. */
+    public function testTheGrowersListHasTheSameOrder(): void
+    {
+        $this->users->create('Load User 2 Acre 10', 'acre10@example.org', self::unusedPasswordHash(), Role::Grower);
+        $this->users->create('Load User 2 Acre 9', 'acre9@example.org', self::unusedPasswordHash(), Role::Grower);
+        $expected = ['load user 1', 'Load User 2', 'Load User 2 Acre 9', 'Load User 2 Acre 10', 'Load User 10', 'Load User 100'];
+
+        $admin = array_map(fn ($user): string => $user->displayName, $this->users->approved('load', 20, 1));
+        $this->assertSame($expected, $admin, 'Admin > Users, after its Moderator.');
+
+        // Growers lists only members with something under their name, so each gets a cross.
+        foreach ($this->users->approved('load', 20, 1) as $member) {
+            $this->app()->directionalCrossService()->create($member, ['pod_parent' => "S. flava {$member->id}", 'pollen_parent' => 'S. minor'], []);
+        }
+        $page = $this->send('GET', '/growers')->body();
+        preg_match_all('#href="/growers/\d+"[^>]*>\s*(load user[^<]*?)\s*</a>#i', $page, $links);
+        $this->assertSame($expected, $links[1], 'Growers.');
+    }
+
     public function testDatesAreForPeopleOnTheListAndYearFirstInTheChangeLog(): void
     {
         $readable = '/\b[A-Z][a-z]{2} \d{1,2}, \d{4}\b/';

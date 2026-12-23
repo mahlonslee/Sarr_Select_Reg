@@ -45,7 +45,8 @@ final class PlantVoteService
             if (!$this->canVote($actor, $plant)) {
                 throw HttpException::forbidden($plant->isRemoved()
                     ? "{$plant->code()} has been removed, so votes for it cannot change."
-                    : 'You cannot vote for a plant you added yourself.');
+                    : 'You cannot vote for a plant you added yourself.')
+                    ->withBackLink($plant->path(), $plant->code());
             }
 
             $has = $this->votes->has($plant->id, $actor->id);

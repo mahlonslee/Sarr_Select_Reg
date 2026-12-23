@@ -23,8 +23,9 @@ through growouts and selection, to Registered Cultivar.
 - PHP 8.4 or newer, with the `pdo_sqlite`, `mbstring`, `fileinfo` and `gd` extensions
   (all included in XAMPP). 8.4 is the oldest because the backups, the integrity check and
   the test copy open the database with `Pdo\Sqlite`, and the tests read pages with
-  `Dom\HTMLDocument`; both are new in 8.4 (decision D177). Every pull request runs the
-  tests on PHP 8.4 and 8.5 (`.github/workflows/tests.yml`).
+  `Dom\HTMLDocument`; both are new in 8.4 (decision D177). GitHub is set up to run the
+  tests on PHP 8.4 and 8.5 for every pull request (`.github/workflows/tests.yml`), but that
+  workflow is **switched off for now** (see "The code on GitHub" below).
 - Apache with `mod_rewrite` and `.htaccess` allowed (XAMPP's default).
 
 ## Running it on this PC (XAMPP)
@@ -45,6 +46,7 @@ Run these from the project folder (`C:\xampp\htdocs\Sarr_Select_Reg`):
 | Apply database migrations | `C:\xampp\php\php.exe tools\migrate.php run` |
 | See which migrations are applied | `C:\xampp\php\php.exe tools\migrate.php status` |
 | Run the automated tests | `C:\xampp\php\php.exe tests\run.php` |
+| Run the browser tests (needs Node.js; `../tests/Browser/README.md`) | `npm test` in `tests\Browser` |
 | Create an account (e.g. the first Admin) | `C:\xampp\php\php.exe tools\create-user.php --name="Name" --email=address --role=admin` |
 
 `create-user.php` prints a random temporary password once. Sign in with it,
@@ -68,20 +70,32 @@ docker run --rm -v "$PWD":/app -w /app php:8.4-cli php tools/test-env.php beside
 docker run --rm -it --network host -v "$PWD":/app -w /app php:8.4-cli php tools/test-env.php serve
 ```
 
-A fresh clone needs `config/config.local.php` first (copy `config.local.example.php` and give it
-a `security.secret`), and `tools/seed-test-data.php` fills the test copy when run with
-`-e SARRREG_TEST_SITE=1` after `docker run`. If Docker is installed but not running, start it
-first with `sudo dockerd &`. `--network host`
+A fresh clone needs `config/config.local.php` first (copy `config.local.example.php`, give it
+a `security.secret`, and set `app.environment` to `'development'` and `app.debug` to `true`: the
+example is written for a public host, D204), and `tools/seed-test-data.php` fills the test copy
+when run with `-e SARRREG_TEST_SITE=1` after `docker run`. If Docker is installed but not
+running, start it first with `sudo dockerd &`. `--network host`
 lets a browser in the workspace open http://localhost:8081/, which "serve" listens on. That
 image has no `gd`, so the photo tests (about 36) fail there and photos cannot be uploaded; the
 GitHub run has `gd`. Nothing here is needed on the PC.
 
+## The code on GitHub
+
+The code is kept in Git, in the GitHub repository `mahlonslee/Sarr_Select_Reg` (DECISIONS.md,
+D170). As of 2026-12-22:
+
+- **The repository is public**, so anyone can read everything committed to it (D170 describes
+  it as private, as it was when it was made). Never commit a password, a secret, a member's
+  details or a copy of the data.
+- **The automatic test run is switched off** (GitHub: Actions > Tests), since 2026-12-20, until
+  a time limit has been added to it. Until it is on again a pull request shows no test
+  result: run the whole suite yourself before a merge (see "Command-line tasks" above).
+
 ## Backups of the code
 
-The code is kept in Git, in the private GitHub repository `mahlonslee/Sarr_Select_Reg`
-(DECISIONS.md, D170). `.gitignore` leaves out the live data in `storage/` and this computer's
-`config/config.local.php`, so GitHub does **not** hold the plant records or photos: back those
-up as the next section says.
+GitHub holds the code (see above). `.gitignore` leaves out the live data in `storage/` and
+this computer's `config/config.local.php`, so GitHub does **not** hold the plant records or
+photos: back those up as the next section says.
 
 A dated copy of the whole project folder, **outside** `htdocs`, also keeps those left-out files:
 
@@ -110,8 +124,13 @@ The records and the photos are backed up by their own tool, into `storage/backup
 - **It is safe to make one while the site is in use.** The tool only reads the database and
   the photos; it writes nothing outside `storage/backups/`.
 - **Verified** means: every file is there and unchanged, the database copy passes SQLite's
-  own checks, and each table holds the rows the manifest says. If a backup **FAILED**, the
-  tool says what is wrong; do not rely on that backup, make a new one.
+  own checks, each table holds the rows the manifest says, and both files of every photo in
+  the database are there. If a backup **FAILED**, the tool says what is wrong; do not rely on
+  that backup, make a new one.
+- **"Photos are missing"** means the site itself has lost photo files, so a new backup fails
+  too, and no older backup is deleted meanwhile. `tools\check-integrity.php` names each photo.
+  Copy its two files back into `storage\photos\` from an older backup, or, when no backup has
+  them, take the photo down on the site.
 - **The newest 14 are kept** (`backups.keep` in `config/config.php`; set another number in
   `config/config.local.php`). Older ones are deleted only after a new backup has verified.
 - **While the test copy is on** (`tools\test-env.php on`) the tool makes no backup and says
@@ -126,8 +145,8 @@ The records and the photos are backed up by their own tool, into `storage/backup
 - **"Not finished" on that page** names a folder ending `.partial`: a backup that was cut
   off part-way. It is not a backup. Once no backup is running, delete that folder by hand.
 - **These backups are on the same disk as the site.** They protect against a mistake or a
-  damaged file, not against losing the PC or the host. Copy the folders somewhere else
-  from time to time (an off-site copy is planned for Phase 11).
+  damaged file, not against losing the PC or the host. `OFFSITE_BACKUPS.md` sets up a
+  nightly backup on a host and a weekly, checked copy on another disk; neither is installed yet.
 - **Restoring** is done by hand, never from the browser: follow `RESTORE_RUNBOOK.md` step
   by step. It says how to choose and verify a backup, what to copy where, what to check
   afterwards and what a restore does not bring back. It was rehearsed on 2026-12-08.
@@ -137,11 +156,11 @@ The records and the photos are backed up by their own tool, into `storage/backup
 All under **Admin** in the menu, for Admins only:
 
 - **Users** (`/admin/users`): roles, blocking, a **temporary password** for a member who is
-  locked out (shown once; the member must choose their own at the next sign-in), and, when
-  approval is switched on, the accounts **waiting for approval** with Approve and Decline.
+  locked out (shown once; the member must choose their own at the next sign-in), and, while
+  approval is on, the accounts **waiting for approval** with Approve and Decline.
 - **Settings** (`/admin/settings`): the site name, the three Cultivar evidence guidelines,
   the Registered Cultivar approval rule, and **"New accounts wait for an Admin's approval"**
-  (off unless an Admin switches it on). Each change is checked and logged, and each setting
+  (on unless an Admin switches it off; D202). Each change is checked and logged, and each setting
   has "Back to the default". Every other setting stays in `config\config.local.php`.
 - **Change log** (`/admin/change-log`): who changed what and when, with filters. The history
   of one record is linked from that record's page (Moderators and Admins).

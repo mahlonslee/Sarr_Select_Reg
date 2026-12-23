@@ -57,7 +57,11 @@ final class SettingsAdminController extends Controller
     {
         $admin = $this->requireAdmin($request);
 
-        $setting = $this->app->settingsAdminService()->backToDefault($admin, $request->post('setting'));
+        try {
+            $setting = $this->app->settingsAdminService()->backToDefault($admin, $request->post('setting'));
+        } catch (ValidationException $refused) {
+            return $this->form([], $refused->errors(), 422);
+        }
         if ($setting === null) {
             $this->flash()->info('That setting was at its default already.');
         } else {

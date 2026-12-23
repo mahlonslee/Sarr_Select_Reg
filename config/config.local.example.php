@@ -7,19 +7,24 @@ declare(strict_types=1);
  *
  * Copy this file to config.local.php and keep only the values you need to
  * change. Anything not listed here falls back to config.php.
+ *
+ * As written, the values are a public host's, and the site does not start until
+ * 'secret' is filled in: a copy forgotten on a host shows visitors nothing.
+ * On a development PC, change 'environment' and 'debug' as described below.
  */
 
 return [
     'app' => [
-        // 'development' on a PC (also what is used when this line is left out).
         // On a public host this MUST be 'production': the site then refuses to
         // start unless 'debug' is false and 'secret' below is a strong one, and
         // the test copy and its tools (tools\test-env.php) cannot be used.
-        'environment' => 'development',
+        // On a development PC: 'development' (also what is used when this line
+        // is left out).
+        'environment' => 'production',
 
-        // Development PC: show error details on screen. Must be false on a
-        // public host.
-        'debug' => true,
+        // Must be false on a public host. On a development PC: true, to show
+        // error details on screen and to use the test copy and its tools.
+        'debug' => false,
     ],
 
     'security' => [

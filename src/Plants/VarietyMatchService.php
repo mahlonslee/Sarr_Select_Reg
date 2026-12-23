@@ -18,8 +18,8 @@ use SarrSelectReg\Users\User;
  *
  * - A proposal is made for a share of a species that has varieties (Alata,
  *   Flava, Minor, Purpurea, Rubra as the list stands), of a plant that is not
- *   removed, when its name names exactly one variety (VarietyMatcher,
- *   VarietyMatchRow). The name read is plants.name, and the "Variety" part of
+ *   removed, when its name names exactly one variety for the whole share
+ *   (VarietyMatcher, VarietyMatchRow). The name read is plants.name, and the "Variety" part of
  *   the name when the full name does not already hold it.
  * - **Nothing is set without the Admin's tick.** A ticked proposal is checked
  *   again when it is sent: one that no longer stands (the share was changed
@@ -195,7 +195,7 @@ final class VarietyMatchService
             return [];
         }
         $makeups = $this->makeups->ofPlants(array_column($plants, 'id'));
-        $matcher = new VarietyMatcher($this->makeups->allVarieties());
+        $matcher = new VarietyMatcher($this->makeups->allVarieties(), $this->makeups->allSpecies());
 
         $rows = [];
         foreach ($plants as $plant) {
@@ -212,7 +212,11 @@ final class VarietyMatchService
         return $rows;
     }
 
-    /** The full name, with the "Variety" part of the name after it when the name does not hold it already. */
+    /**
+     * The full name, with the "Variety" part of the name after it when the
+     * name does not hold it already. That part speaks for the whole plant, so
+     * a name that writes a cross goes in brackets first (CrossedName).
+     */
     private static function nameToRead(string $name, ?string $varietyPart): string
     {
         $varietyPart = trim((string) $varietyPart);
@@ -220,7 +224,7 @@ final class VarietyMatchService
             return $name;
         }
 
-        return $name . ' ' . $varietyPart;
+        return (CrossedName::of($name)->hasCross() ? '(' . $name . ')' : $name) . ' ' . $varietyPart;
     }
 
     /**

@@ -31,10 +31,6 @@ $required ??= false;
 $maxlength ??= null;
 $id ??= 'field-' . $name;
 $suggestions ??= [];
-
-// What a screen reader reads after the label when the field takes the focus:
-// the hint, and the error when there is one.
-$describedBy = trim(($help !== null ? $id . '-help ' : '') . ($error !== null ? $id . '-error' : ''));
 ?>
 <div class="form-field<?= $error !== null ? ' has-error' : '' ?>">
     <label for="<?= $this->e($id) ?>"><?= $this->e($label) ?></label>
@@ -49,8 +45,7 @@ $describedBy = trim(($help !== null ? $id . '-help ' : '') . ($error !== null ? 
            <?= $maxlength !== null ? 'maxlength="' . (int) $maxlength . '"' : '' ?>
            <?= $suggestions !== [] ? 'list="' . $this->e($id) . '-suggestions"' : '' ?>
            <?= $required ? 'required' : '' ?>
-           <?= $describedBy !== '' ? 'aria-describedby="' . $this->e($describedBy) . '"' : '' ?>
-           <?= $error !== null ? 'aria-invalid="true"' : '' ?>>
+           <?= $this->fieldState($id, $error, hasHelp: $help !== null) ?>>
     <?php if ($suggestions !== []): ?>
         <datalist id="<?= $this->e($id) ?>-suggestions">
             <?php foreach ($suggestions as $suggestion): ?>
@@ -58,7 +53,5 @@ $describedBy = trim(($help !== null ? $id . '-help ' : '') . ($error !== null ? 
             <?php endforeach; ?>
         </datalist>
     <?php endif; ?>
-    <?php if ($error !== null): ?>
-        <div class="form-field__error" id="<?= $this->e($id) ?>-error"><?= $this->e($error) ?></div>
-    <?php endif; ?>
+    <?= $this->partial('partials/field-error', ['id' => $id, 'error' => $error]) ?>
 </div>

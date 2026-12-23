@@ -12,6 +12,9 @@ final class ChangeLogEntry
     /** Shown as "who" when no member made the change. */
     public const TOOL_NAME = 'command-line tool';
 
+    /** Shown in place of a draft's old or new value to anyone but its author (D58). */
+    public const DRAFT_VALUE = '(draft: only its author can read this)';
+
     /**
      * @param string          $createdAt   stored UTC time
      * @param string|null     $userName    null when a command-line tool made the change
@@ -38,9 +41,10 @@ final class ChangeLogEntry
     }
 
     /**
-     * @param array<string, mixed> $row a row of ChangeLogRepository::find()
+     * @param array<string, mixed> $row      a row of ChangeLogRepository::find()
+     * @param int|null             $viewerId who will read it, or null for nobody in particular
      */
-    public static function fromRow(array $row): self
+    public static function fromRow(array $row, ?int $viewerId): self
     {
         $entityId = (int) $row['entity_id'];
         // A kind this code does not know (written by newer code, say) is still
@@ -53,6 +57,7 @@ final class ChangeLogEntry
             [LoggedKind::FieldDefinition, LoggedKind::OptionList, LoggedKind::OptionItem],
             true
         );
+        $isOthersDraft = $row['draft_author_id'] !== null && (int) $row['draft_author_id'] !== $viewerId;
 
         return new self(
             id: (int) $row['id'],
@@ -65,8 +70,8 @@ final class ChangeLogEntry
             recordPath: $isGone ? null : $kind?->pathOf($entityId),
             historyPath: $kind?->historyPathOf($entityId),
             field: self::textOrNull($row['field']),
-            oldValue: self::textOrNull($row['old_value']),
-            newValue: self::textOrNull($row['new_value']),
+            oldValue: self::valueOf($row['old_value'], $isOthersDraft),
+            newValue: self::valueOf($row['new_value'], $isOthersDraft),
             note: self::textOrNull($row['note'])
         );
     }
@@ -92,6 +97,12 @@ final class ChangeLogEntry
     public static function actionInWords(string $action): string
     {
         return str_replace('_', ' ', $action);
+    }
+
+    /** An old or new value. One that was empty is still shown as empty. */
+    private static function valueOf(mixed $value, bool $isOthersDraft): ?string
+    {
+        return $value !== null && $isOthersDraft ? self::DRAFT_VALUE : self::textOrNull($value);
     }
 
     private static function textOrNull(mixed $value): ?string

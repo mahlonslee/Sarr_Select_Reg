@@ -19,6 +19,9 @@ final class ChangeLogRepository
      * One entry, with the name of whoever made the change and, for the kinds
      * of record that have a name of their own and no public ID, that name. It
      * is null when the record has been deleted (an unused field, list or choice).
+     *
+     * draft_author_id is set only while the entry is about a draft report, or
+     * a photo on one: the one member who may read what it says (D58).
      */
     private const SELECT = "SELECT c.*, u.display_name AS user_name,
                CASE c.entity_type
@@ -26,7 +29,13 @@ final class ChangeLogRepository
                    WHEN 'field_definition' THEN (SELECT label FROM field_definitions WHERE id = c.entity_id)
                    WHEN 'option_list' THEN (SELECT name FROM option_lists WHERE id = c.entity_id)
                    WHEN 'option_item' THEN (SELECT label FROM option_items WHERE id = c.entity_id)
-               END AS record_name
+               END AS record_name,
+               CASE c.entity_type
+                   WHEN 'report' THEN (SELECT created_by FROM reports WHERE id = c.entity_id AND is_draft = 1)
+                   WHEN 'photo' THEN (SELECT r.created_by FROM photos ph
+                                      JOIN reports r ON r.id = ph.entity_id AND r.is_draft = 1
+                                      WHERE ph.id = c.entity_id AND ph.entity_type = 'report')
+               END AS draft_author_id
         FROM change_log c
         LEFT JOIN users u ON u.id = c.user_id";
 

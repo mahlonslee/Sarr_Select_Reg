@@ -67,6 +67,33 @@ final class SnapshotDatabase
         return $counts;
     }
 
+    /**
+     * The photo files that must exist for the photos in this database: the
+     * display copy and the thumbnail (Photos\PhotoStorage) of each photo that
+     * was not taken down. Taking a photo down deletes its files and keeps its
+     * row (D50), so those rows name no file.
+     *
+     * @return list<string> file names without a folder; empty for a database from before photos (migration 0020)
+     */
+    public function photoFileNames(): array
+    {
+        $hasTable = $this->connection
+            ->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'photos'")
+            ->fetchColumn();
+        if ((int) $hasTable === 0) {
+            return [];
+        }
+
+        $files = [];
+        $names = $this->connection->query('SELECT file_name FROM photos WHERE removed_at IS NULL ORDER BY id');
+        foreach ($names->fetchAll(PDO::FETCH_COLUMN) as $name) {
+            $files[] = $name . '.jpg';
+            $files[] = $name . '_thumb.jpg';
+        }
+
+        return $files;
+    }
+
     /** The file name of the last migration applied, or null when there is none. */
     public function lastMigration(): ?string
     {
