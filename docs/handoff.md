@@ -30,7 +30,7 @@ number or a date instead of reading them whole.
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
 - **The holiday work of 2026-12-21 and 22** (D204 to D211, D220, D225 to D236,
-  D246 to D249, `CHANGELOG.md`) comes in four pull requests: the first without a migration, the
+  D246 to D250, `CHANGELOG.md`) comes in four pull requests: the first without a migration, the
   second with `0053`, the third with `0054`, `0055`, `0057` and `0059`, and the fourth (wave 5) with `0065`.
   `config\config.local.php` on the PC stays as it is.
 
@@ -40,14 +40,14 @@ number or a date instead of reading them whole.
   parts B and C of the sheet, and the rest of About.
 - **Before a launch** (`HOSTING_CHECKLIST.md`, a draft to review): the host and the domain; which
   data goes live; a second Admin; the words of "How to reach an Admin" (Admin > Settings).
-- **The approval wait:** the register page and the page after it say "sign in after [TBD]"
-  (`templates/partials/approval-wait.php`). It needs a real time or other words before launch.
+- **The approval wait:** new growers are told to try to sign in "after a few days" (D250). The wording is
+  Claude's; the owner may change it in `templates/partials/approval-wait.php`.
 - **The off-site backups** are written and not installed: `OFFSITE_BACKUPS.md`. Part A (from C: to
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
 - **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220, D225 to D234,
-  D236 and D246 to D249; above all D247 (6), that a merge moves a "Labelled as" link to the kept plant.
+  D236 and D246 to D249 (D247 point 6 is confirmed).
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of

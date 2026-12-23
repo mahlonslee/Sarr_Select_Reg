@@ -3,6 +3,11 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-23 — How long a new grower waits (D250)
+
+The register page and the page after it said "sign in after [TBD]". They now say "after a few days".
+No migration.
+
 ## 2026-12-22 — The pedigree of a plant (D236)
 
 Design 4 of D209. No migration, and no record changes. A plant with recorded parents has a Pedigree
