@@ -45,6 +45,7 @@ final class VarietyMatchService
         private readonly Database $db,
         private readonly VarietyMatchRepository $matches,
         private readonly PlantMakeupService $makeups,
+        private readonly PlantRepository $plants,
         private readonly ChangeLog $changeLog
     ) {
     }
@@ -138,6 +139,8 @@ final class VarietyMatchService
                     continue;
                 }
                 $this->makeups->save($admin, $row->plantId, $row->makeupWithVariety());
+                // The makeup is in tables of its own; this sets the plant's "last changed".
+                $this->plants->update($row->plantId, [], $admin->id);
                 if (!isset($reasonLogged[$row->plantId])) {
                     $reason = ModeratorReason::isNeeded($admin, $row->ownerId) ? self::REASON : null;
                     ModeratorReason::log($this->changeLog, $admin, 'plant', $row->plantId, $reason);

@@ -279,7 +279,7 @@ final class PhotoControllerTest extends ControllerTestCase
         $this->assertTrue($none->status() === 422 && str_contains($none->body(), 'Choose at least one photo.'));
 
         $tooMany = $this->upload('/copies/1/photos/new', $this->grower, array_fill(0, 11, $text));
-        $this->assertTrue($tooMany->status() === 422 && str_contains($tooMany->body(), 'At most 10 photos can be added at once. You chose 11.'));
+        $this->assertTrue($tooMany->status() === 422 && str_contains($tooMany->body(), 'At most 10 photos can be added at once, and you chose more. No photos were saved.'));
 
         // PHP itself refuses a file over the size limit and says so with an error number.
         $tooLarge = $this->send('POST', '/copies/1/photos/new', $this->grower, [], [], true, ['photos' => [

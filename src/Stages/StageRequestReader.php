@@ -147,7 +147,8 @@ final class StageRequestReader
 
     /**
      * The one blocker that is about the plant's name (CultivarNameRule): it
-     * has no clone name, or its name does not hold the clone name once. Null
+     * has no clone name, its name does not hold the clone name once, or
+     * another plant has the name (nameIsTaken()). Null
      * when the name is fine, or when another blocker comes first. The form
      * page asks it to tell a member who cannot edit the plant what they can
      * do instead (suggest a correction).
@@ -160,6 +161,14 @@ final class StageRequestReader
         $to = StageRules::requestTarget($plant);
 
         return $to === null ? null : $this->nameRule->problemFor($plant, $to);
+    }
+
+    /** Is that blocker that another plant at Cultivar or above has the name already, and not that the clone name is wrong? */
+    public function nameIsTaken(Plant $plant): bool
+    {
+        $problem = $this->nameProblem($plant);
+
+        return $problem !== null && $problem === $this->nameRule->takenProblem($plant, (string) $plant->name);
     }
 
     /** The blockers checked before the name: removed, no stage to ask for, a request already open. */

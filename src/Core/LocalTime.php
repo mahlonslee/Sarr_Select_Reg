@@ -42,16 +42,11 @@ final class LocalTime
     {
         $groups = [];
         foreach (\DateTimeZone::listIdentifiers() as $name) {
-            $region = str_contains($name, '/') ? strstr($name, '/', true) : $name;
+            $region = explode('/', $name, 2)[0];
             $groups[$region][] = $name;
         }
 
         return $groups;
-    }
-
-    public function zoneName(): string
-    {
-        return $this->zone->getName();
     }
 
     /**

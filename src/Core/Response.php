@@ -65,7 +65,11 @@ final class Response
         return $this->headers[$name] ?? null;
     }
 
-    /** Return a copy with extra headers added. */
+    /**
+     * Return a copy with extra headers added.
+     *
+     * @param array<string, string> $headers
+     */
     public function withHeaders(array $headers): self
     {
         return new self($this->body, $this->status, array_merge($this->headers, $headers));

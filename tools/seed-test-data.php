@@ -517,6 +517,7 @@ function progress(string $what, int $done, int $total): void
 
 /**
  * @param list<array{growout: Growout}> $growouts
+ * @param list<array<string, mixed>>    $seedCrosses
  * @param array<string, int>            $skipped
  */
 function printSummary(int $directional, array $seedCrosses, array $growouts, int $losses, int $plants, array $skipped, float $seconds): void

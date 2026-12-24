@@ -31,7 +31,7 @@ final class WideListsTest extends TestCase
     {
         $this->assertTrue((bool) preg_match(
             '/@media \(min-width: 701px\) and \(max-width: 980px\) \{\s*\.plant-list \.table__lesser,\s*\.cross-list \.list-blocks__lesser \{\s*display: none;\s*\}\s*'
-            . '\.plant-list \.plant-list__stage \{\s*min-width: 7\.5em;\s*\}\s*\}/',
+            . '\.plant-list \.plant-list__stage \{\s*min-width: 7\.5em;\s*\}/',
             self::css()
         ));
     }
@@ -50,7 +50,7 @@ final class WideListsTest extends TestCase
         $this->assertTrue($start !== false, 'A block for up to 767 px.');
         $block = explode("\n}\n", substr($css, (int) $start), 2)[0];
 
-        foreach (['.table.table--sort-select thead {', '.sort-select {', '.plant-list tr {', '.list-blocks tbody tr {', '.table.home-growouts thead {'] as $rule) {
+        foreach (['.table.table--sort-select thead,', '.sort-select {', '.plant-list tr {', '.list-blocks tbody tr {', '.table.home-growouts thead {'] as $rule) {
             $this->assertTrue(str_contains($block, $rule), $rule);
         }
 

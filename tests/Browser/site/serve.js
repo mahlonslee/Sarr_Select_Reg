@@ -37,7 +37,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 async function serve(folder, url) {
     const server = spawn(phpCommand(), [
         // The upload limits public/.htaccess gives Apache, as in tools/test-env.php.
-        '-d', 'upload_max_filesize=20M', '-d', 'post_max_size=210M', '-d', 'max_file_uploads=10',
+        '-d', 'upload_max_filesize=20M', '-d', 'post_max_size=210M', '-d', 'max_file_uploads=11',
         '-S', new URL(url).host, '-t', 'public', 'tools/test-site-router.php',
     ], {
         cwd: folder,

@@ -63,6 +63,18 @@ final class AccountServiceTest extends TestCase
         $this->assertTrue(isset($errors['display_name'], $errors['email'], $errors['password']));
     }
 
+    public function testADisplayNameIsOneLineOfCharactersThatCanBeSeen(): void
+    {
+        $user = $this->accounts->register(" Ann\n  Grower\u{00A0}", 'ann@example.org', self::PASSWORD, self::PASSWORD, 'v');
+        $this->assertSame('Ann Grower', $user->displayName);
+
+        $hidden = "Ann\u{200B} Grower";
+        $errors = $this->assertThrows(ValidationException::class, fn () => $this->accounts->register($hidden, 'b@example.org', self::PASSWORD, self::PASSWORD, 'v'))->errors();
+        $this->assertSame(['display_name'], array_keys($errors));
+        $errors = $this->assertThrows(ValidationException::class, fn () => $this->accounts->updateProfile($user, $hidden, 'ann@example.org', '', false, '', ''))->errors();
+        $this->assertSame(['display_name'], array_keys($errors));
+    }
+
     public function testRegisterRejectsMismatchedPasswords(): void
     {
         $error = $this->assertThrows(
@@ -95,6 +107,25 @@ final class AccountServiceTest extends TestCase
             fn () => $this->accounts->register('Person 6', 'p6@example.org', self::PASSWORD, self::PASSWORD, 'same-visitor')
         );
         $this->assertTrue(isset($error->errors()['form']));
+    }
+
+    public function testEveryTryToRegisterIsCountedSoTheFormCannotBeAskedAboutManyAddresses(): void
+    {
+        $this->accounts->register('Ann', 'ann@example.org', self::PASSWORD, self::PASSWORD, 'someone else');
+        $try = fn (string $email, string $password): array => $this->assertThrows(
+            ValidationException::class,
+            fn () => $this->accounts->register('Eve', $email, $password, $password, 'eve')
+        )->errors();
+
+        // A password that is too short still brings the answer about the address, so that try counts too.
+        for ($i = 1; $i <= 10; $i++) {
+            $this->assertTrue(isset($try('ann@example.org', self::PASSWORD)['email']));
+            $this->assertFalse(isset($try("free$i@example.org", 'short')['email']));
+        }
+        $this->assertSame(['form'], array_keys($try('ann@example.org', self::PASSWORD)));
+
+        // Another visitor is not held up.
+        $this->assertSame('Bob', $this->accounts->register('Bob', 'bob@example.org', self::PASSWORD, self::PASSWORD, 'bob')->displayName);
     }
 
     public function testSignInSucceedsWithTheRightPasswordAndAnyEmailCase(): void
@@ -257,7 +288,7 @@ final class AccountServiceTest extends TestCase
         foreach ([str_repeat('a', 73), str_repeat('é', 36) . 'a', str_repeat('a', 201)] as $long) {
             $error = $this->assertThrows(ValidationException::class,
                 fn () => $this->accounts->register('Ann', 'ann@example.org', $long, $long, 'v'));
-            $this->assertTrue(str_contains($error->errors()['password'], 'at most 72 bytes'));
+            $this->assertTrue(str_contains($error->errors()['password'], 'That password is too long.'));
         }
         $short = str_repeat('é', 9);
         $error = $this->assertThrows(ValidationException::class,

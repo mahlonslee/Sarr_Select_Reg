@@ -75,7 +75,10 @@ use SarrSelectReg\Settings\Setting;
 
     <section class="card">
         <h2><a href="<?= $this->e($this->url('/admin/settings')) ?>">Settings</a></h2>
-        <p>The site name, the guidelines for a Cultivar, and who approves a Registered Cultivar.</p>
+        <p>
+            The site name, the guidelines for a Cultivar and a Registered Cultivar, who approves a Registered
+            Cultivar, whether new accounts wait for approval, and how to reach an Admin.
+        </p>
         <p class="muted small">
             <?= $settingsChanged === 0 ? 'All at their defaults' : (int) $settingsChanged . ' changed from the default' ?>
         </p>

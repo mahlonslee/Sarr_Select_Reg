@@ -32,7 +32,7 @@ use SarrSelectReg\Users\User;
  *   GrowerCopyCloneService calls endWithLastClone()).
  * - "Received from" is optional: a member other than the holder, or a typed
  *   name, never both (D41). The acquired date is optional and cannot be
- *   after the date the copy ended.
+ *   after the date the copy ended; nor can a later receipt (endProblem()).
  * - "Held in N collections" counts the growing copies of a plant (D39, D40).
  * - While a plant record is removed or merged away (D27), its copies stay as
  *   they are, are hidden with it, and cannot be changed.
@@ -57,7 +57,8 @@ final class GrowerCopyService
         private readonly FieldValueService $fieldValues,
         private readonly ChangeLog $changeLog,
         private readonly GrowerCopyReader $reader,
-        private readonly GrowerCopyDetails $details
+        private readonly GrowerCopyDetails $details,
+        private readonly LaterReceiptRepository $receipts
     ) {
     }
 
@@ -164,9 +165,8 @@ final class GrowerCopyService
             $errors = [];
             $reason = ModeratorReason::read($actor, $copy->userId, $input['reason'] ?? '', $errors);
             $columns = GrowerCopyDetails::endedColumns($input, $errors);
-            if (!isset($errors['ended_date']) && $copy->acquiredDate !== null
-                && PartialDate::fromStored($columns['ended_date'], false)->isSurelyBefore($copy->acquiredDate)) {
-                $errors['ended_date'] = 'The date cannot be before the plant was acquired (' . $copy->acquiredDate->format() . ').';
+            if (!isset($errors['ended_date'])) {
+                $errors += array_filter(['ended_date' => $this->endProblem($copy, $columns['ended_date'])]);
             }
             if ($errors !== []) {
                 throw new ValidationException($errors);
@@ -176,6 +176,28 @@ final class GrowerCopyService
             $this->changeLog->record($actor->id, 'end', self::ENTITY, $copy->id, 'ended_date', null, $columns['ended_date'], $columns['ended_note']);
             ModeratorReason::log($this->changeLog, $actor, self::ENTITY, $copy->id, $reason);
         });
+    }
+
+    /**
+     * Why the copy cannot have ended on this date: it was acquired later, or
+     * more of the plant arrived later (LaterReceiptService refuses the same
+     * from its side). Null when it can. A date that may be either is allowed.
+     *
+     * @param string $endedDate as GrowerCopyDetails::endedColumns() stores it
+     */
+    public function endProblem(GrowerCopy $copy, string $endedDate): ?string
+    {
+        $ended = PartialDate::fromStored($endedDate, false);
+        if ($copy->acquiredDate !== null && $ended->isSurelyBefore($copy->acquiredDate)) {
+            return 'The date cannot be before the plant was acquired (' . $copy->acquiredDate->format() . ').';
+        }
+        foreach ($this->receipts->forCopy($copy->id) as $receipt) {
+            if ($receipt->receivedDate !== null && $ended->isSurelyBefore($receipt->receivedDate)) {
+                return 'The date cannot be before a later receipt of the plant (' . $receipt->receivedDate->format() . ').';
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -38,7 +38,9 @@ final class RehearsalRecords
             'report_file' => $reportFile,
             'made_at'     => $madeAt,
         ];
-        if (file_put_contents($this->path($source), json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n") === false) {
+        // A file name with letters that are not UTF-8 must not leave an empty record: they are replaced.
+        $json = json_encode($record, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+        if (file_put_contents($this->path($source), $json . "\n") === false) {
             throw new \RuntimeException('Cannot write the rehearsal record ' . $this->path($source) . '.');
         }
     }

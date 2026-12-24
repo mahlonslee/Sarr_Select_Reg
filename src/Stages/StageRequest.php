@@ -41,6 +41,7 @@ final class StageRequest
         public readonly ?int $decidedBy,
         public readonly ?string $decidedByName,
         public readonly ?string $decidedAt,
+        /** The note as it is stored; pages show decisionNoteShown(). */
         public readonly ?string $decisionNote,
         /** Who gave the first of two approvals for Registered Cultivar (D86); null when none is standing. */
         public readonly ?int $firstApprovedBy = null,
@@ -107,6 +108,15 @@ final class StageRequest
             $this->icpsAction === IcpsService::CLEAR => 'ICPS designation: clear',
             default                        => 'ICPS designation: ' . (string) $this->icpsName,
         };
+    }
+
+    /** The note as the pages show it: the site's own "Placed directly" says who, by the name they have now. */
+    public function decisionNoteShown(): ?string
+    {
+        $saysWho = $this->status === RequestStatus::Closed && $this->decidedByName !== null
+            && in_array($this->decisionNote, [RequestCloser::PLACED_DIRECTLY, RequestCloser::ICPS_SET, RequestCloser::ICPS_CLEARED], true);
+
+        return $saysWho ? "{$this->decisionNote} by {$this->decidedByName}" : $this->decisionNote;
     }
 
     /** Is the request open with the first of two approvals given, waiting for the second (D86)? */

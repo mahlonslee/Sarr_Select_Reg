@@ -64,6 +64,27 @@ final class BackupServiceTest extends TestCase
         rmdir($this->folder);
     }
 
+    public function testABackupThatCannotBeWrittenSaysSoAndLeavesNothing(): void
+    {
+        // A file where the backups folder should be, so no folder can be made in it.
+        file_put_contents($this->backupsFolder, 'in the way');
+        $error = $this->assertThrows(BackupException::class, fn () => $this->service()->make());
+        $this->assertTrue(str_starts_with($error->getMessage(), 'A folder for the backup could not be made. Is the disk full?'));
+        $this->assertSame('in the way', file_get_contents($this->backupsFolder));
+    }
+
+    public function testACheckWhoseResultCannotBeKeptSaysSo(): void
+    {
+        $name = $this->service()->make()->backup->name;
+        // A folder where the result's file should be, so it cannot be written.
+        $result = $this->backupsFolder . '/' . $name . '/' . BackupService::VERIFY_FILE;
+        unlink($result);
+        mkdir($result);
+
+        $error = $this->assertThrows(BackupException::class, fn () => $this->service()->verify($name));
+        $this->assertTrue(str_contains($error->getMessage(), "The result of checking backup $name could not be saved"));
+    }
+
     public function testABackupIsMadeAndVerifies(): void
     {
         $databaseBefore = hash_file('sha256', $this->databasePath);

@@ -207,7 +207,7 @@ final class ChangeLogPagesTest extends ControllerTestCase
         // Every kind of record with a page of its own is linked to it.
         $links = [
             '/crosses/DC-000001' => 'DC-000001', '/seed-crosses/SC-000001' => 'SC-000001', '/growouts/GO-000001' => 'GO-000001',
-            '/plants/SARR-000017' => 'SARR-000017', '/copies/3' => 'Grower copy 3', '/photos/4/view' => 'Photo 4',
+            '/plants/SARR-000017' => 'SARR-000017', '/copies/3' => 'Collection record 3', '/photos/4/view' => 'Photo 4',
             '/requests/5' => 'Request 5', '/admin/field/' . $field->id => 'Pitcher colour',
         ];
         foreach ($links as $path => $name) {

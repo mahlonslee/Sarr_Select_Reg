@@ -148,7 +148,7 @@ function serveTestSite(TestEnvironment $environment, string $projectRoot): int
         PHP_BINARY,
         '-d', 'upload_max_filesize=20M',
         '-d', 'post_max_size=210M',
-        '-d', 'max_file_uploads=10',
+        '-d', 'max_file_uploads=11',
         '-S', TestEnvironment::SITE_HOST . ':' . TestEnvironment::SITE_PORT,
         '-t', $projectRoot . '/public',
         $projectRoot . '/tools/test-site-router.php',

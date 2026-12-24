@@ -18,6 +18,7 @@ follow when changing it. Read this before writing code for the site.
 | `tools/` | Command-line scripts (migrate, backup, …) | No |
 | `tests/` | Automated tests (`tests/run.php`) | No |
 | `tests/Browser/` | Tests in a real browser, for developers (its `README.md`); the site needs nothing in it | No |
+| `tests/StaticAnalysis/` | A check of the code without running it (PHPStan), for developers (its `README.md`); the site needs nothing in it | No |
 | `docs/` | This documentation | No |
 
 The root `.htaccess` sends every web request into `public/`, so nothing outside
@@ -125,8 +126,10 @@ to the trait of its area, rather than creating services inside controllers.
   epoch a session signed in under and treats a session with an older one as signed out.
   `App::handle()` sends a member whose `mustChangePassword` is true to
   `/account/new-password` whatever they ask for (only that page and `/sign-out` are open);
-  `AccountService::chooseNewPassword()` ends it. Anything else that should end a member's
-  sign-ins can add one to `session_epoch`.
+  `AccountService::chooseNewPassword()` ends it.
+- **What ends a member's sign-ins** adds one to `users.session_epoch`: a temporary password, the
+  member's own change of password, which leaves the browser making it signed in (D203), and closing
+  the account (D186). Anything else that should end them can do the same.
 - **Approval of new accounts (D147, D148, D202).** `users.approval` is a `Users\Approval`: approved,
   waiting or declined. `AccountService::register()` makes the account waiting while the
   setting `Setting::ApproveNewAccounts` is on, as it is by default (`App` hands the setting to the service);
@@ -190,8 +193,9 @@ to the trait of its area, rather than creating services inside controllers.
   (`PlantMakeup::classContradiction()`) and by the integrity check.
   `PlantMakeup::line()` is the makeup in words and `barParts()` the parts of the bar, which
   `templates/plants/show/makeup.php` draws as an SVG: the Content-Security-Policy allows no
-  inline style, so a width cannot be written in a `style` attribute. A species' colour is
-  its place in the list, modulo `PlantMakeup::BAR_COLOURS` (`--species-1` … in `site.css`).
+  inline style, so a width cannot be written in a `style` attribute. A share's colour goes by
+  the fixed key of its species or variety (`SpeciesShare::colour()`, `PlantMakeup::SPECIES_COLOURS`),
+  so it stays the same whatever the list's order.
   **A share is a species and an optional variety** (D193): `Plants\Variety`, the choices of
   the system list `OptionList::VARIETIES`, which depends on the species list (each variety
   under one species). The form sends `makeup[rows][n][species|variety|percent]`;
@@ -369,13 +373,13 @@ to the trait of its area, rather than creating services inside controllers.
   Growers list and Admin > Users both do. Only in an ORDER BY, never in an index or a table: it
   exists only while the site has the database open.
 - **A list in blocks on a phone** (D181). A table with `class="table list-blocks"` (and
-  `list-blocks--thumb` when its first cell is a photo) becomes one block per row up to 700 px.
+  `list-blocks--thumb` when its first cell is a photo) becomes one block per row up to 767 px (D200).
   Mark the cell that names the row `list-blocks__title`, numbers that may share a line
   `list-blocks__count`, a dash-only cell `list-blocks__empty`, a column to drop on a phone
   `list-blocks__lesser`, and give a cell whose value needs its column's name a `data-label`.
   A row's main link that is not its title (`list-blocks__main`) stands at the end of the
   title's line. The Crosses and Growers lists, Home's "Newest growouts" (D187), the record
-  pages' tables and My collection (D188) and a plant's stage history (D189) use it; the Plants
+  pages' tables and My collection (D188), a plant's stage history (D189), suggestions, requests and Reviews (D226) use it; the Plants
   list has its own `.plant-list` rules.
 - **The breadcrumb line** above a page's heading is one partial,
   `templates/partials/breadcrumb.php` (a `<nav aria-label="Breadcrumb">`), given `crumbs` (label and path, in order); a template
@@ -418,7 +422,9 @@ to the trait of its area, rather than creating services inside controllers.
 - **The menu** (D185): `config/navigation.php` lists the items; an item with
   `'menu' => 'account'` is under the member's name (`templates/layout/account-menu.php`, a
   `<details>`; Escape closes it and returns focus to the name), the rest in the main menu
-  (`Pages\Navigation`).
+  (`Pages\Navigation`). `'also'` names other addresses whose pages mark the item as current.
+- **Work that takes seconds** calls `Session::release()` first, as the photo upload does, or the
+  member's other pages wait for it.
 - **Theme** (D185): `theme.js` applies the visitor's saved choice, else the device's
   `prefers-color-scheme`, before the page paints; the layout's `data-theme="dark"` is the
   fallback without JavaScript.
@@ -464,6 +470,7 @@ to the trait of its area, rather than creating services inside controllers.
   designation closes requests only: `correctionsOfPlant()` when a plant is removed or merged
   (`Plants\PlantRemovalService`) and `correctionsBy()` when a member is blocked
   (`Users\UserAdminService`), both through `Corrections\CorrectionCloser` (D162 (8)).
+  Its notes never hold a member's name: the page adds it (`StageRequest::decisionNoteShown()`, D210).
 - **Suggested corrections** (D161 point 14, D162; `docs/SUGGEST_CORRECTION_PLAN.md`) are in
   `src/Corrections/` and copy the shape of the stage requests. `CorrectionTarget` names the four
   kinds of record (Plant and the three cross levels); `CorrectionFields` is the one place that
@@ -597,8 +604,8 @@ with built-in field names. Rules worth knowing:
   - a choice that records have chosen keeps its parent choice;
   - a list's parent list changes only while the list is empty and no field uses it.
 
-- **A list the site itself uses** has a `system_key` (`OptionList::isSystem()`; so far only
-  `OptionList::SPECIES`). The code finds it by that key, whatever an Admin names it.
+- **A list the site itself uses** has a `system_key` (`OptionList::isSystem()`).
+  There are four: `SPECIES`, `VARIETIES`, `TRAITS` and `RECEIVED_AS`. The code finds it by that key, whatever an Admin names it.
   `OptionListService` refuses to delete or retire it, and `OptionItemService` to delete any of its choices;
   the Admin pages do not draw those buttons. A new one is made by a migration.
 
@@ -703,7 +710,8 @@ one may be deleted for real. Records themselves are never deleted (section 4).
 - **Who may read a row is decided in a reader class, not the template.** A list that holds
   private rows is passed through the reader first (`Reports\ReportReader::visibleTo()`),
   which drops what the viewer may not read and says what they may do with the rest. The
-  template only draws what it is given.
+  template only draws what it is given. The address of one row the viewer may not read answers
+  404, as for a number never used, not 403 (D210).
 - **Photos and reports each have a service and a reader**, as stage requests do.
   `Photos\PhotoService` (with `PhotoUploadService` and `PhotoVoteService`) and
   `Reports\ReportService` hold the actions that change something (the report's form checks are in
@@ -878,7 +886,11 @@ can also be changed on Admin > Settings (`/admin/settings`):
 
 - One stylesheet, `public/assets/css/site.css`. Colours come **only** from the
   CSS variables at the top (light and dark themes). Class names use BEM style:
-  `.block`, `.block__part`, `.block--variant`, state classes `.is-…`.
+  `.block`, `.block__part`, `.block--variant`, state classes `.is-…`. A rule another page
+  could use goes in section 4 (components), one page's own rule under that page's name in
+  section 5, and whatever changes with the width of the window in section 6, never beside
+  the rule itself. Before changing it without changing the look, take a baseline
+  (`tests/Browser/README.md`).
 - JavaScript is plain (no libraries, no build step), with one small file per
   behaviour in `public/assets/js/`, hooked to `data-…` attributes.
 - **No inline `<script>` or `style="…"`.** The Content-Security-Policy header
@@ -916,7 +928,7 @@ can also be changed on Admin > Settings (`/admin/settings`):
   reads the numbers from `App::settings()`. "Who runs the registry" is the owner's own text, in
   `templates/pages/about-who-runs.php` and nowhere else.
 - **Every table sits in a `<div class="table-scroll">`.** The phone layout depends on it
-  (`site.css` section 5, D155): up to 700 px wide a cell keeps the width of its own text, up
+  (`site.css` section 6, D155): up to 700 px wide a cell keeps the width of its own text, up
   to 16 em, and the table scrolls sideways inside that box, so the page itself never does. A
   table with long text or small forms in its cells can be given `.table--stack` instead (one
   block a row up to 500 px); only the clones table has it. Photo strips (`.photo-strip`) are
@@ -1027,6 +1039,10 @@ extend `SarrSelectReg\Tests\TestCase`, and have methods starting with `test`.
 Add tests for every business rule (parent matching, stage approval, permissions)
 as it is built. Run the whole suite before and after every change. `tests/TestRunner.php` runs
 one test; a `setUp()` or `tearDown()` that throws fails that test and the run goes on.
+
+Run `C:\xampp\php\php.exe tests\StaticAnalysis\run.php` after a change too. It reads the code and the
+templates without running them and names what does not fit together (D220). A template's docblock
+is what it goes by: list there every variable the template uses.
 
 Test accounts whose password is never checked use `self::unusedPasswordHash()`; a real
 `password_hash()` in every set-up makes the suite take minutes instead of seconds.

@@ -7,6 +7,7 @@ namespace SarrSelectReg\Users;
 use SarrSelectReg\Audit\ChangeLog;
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\RateLimiter;
+use SarrSelectReg\Core\Text;
 use SarrSelectReg\Core\ValidationException;
 
 /**
@@ -23,9 +24,10 @@ final class AccountService
     public const MIN_PASSWORD_LENGTH = 10;
     // bcrypt only uses the first 72 bytes. Apply this to newly chosen passwords
     // so existing members can still sign in and change a longer password.
+    // Members read "about 70 characters": an accented letter takes two bytes or more.
     private const MAX_PASSWORD_BYTES = 72;
-    public const PASSWORD_HELP = 'At least ' . self::MIN_PASSWORD_LENGTH . ' characters, up to '
-        . self::MAX_PASSWORD_BYTES . ' bytes. Some characters use more than one byte.';
+    public const PASSWORD_HELP = 'At least ' . self::MIN_PASSWORD_LENGTH
+        . ' characters. Very long passwords, over about 70 characters, are refused.';
 
     /** Limits that slow down password guessing and spam sign-ups. */
     private const SIGN_IN_FAILURES_PER_EMAIL = 5;
@@ -33,6 +35,7 @@ final class AccountService
     private const SIGN_IN_WINDOW_SECONDS = 900;      // 15 minutes
     private const TOO_MANY_FAILURES = 'Too many unsuccessful attempts. Please wait 15 minutes and try again.';
     private const REGISTRATIONS_PER_VISITOR = 5;
+    private const REGISTRATION_TRIES_PER_VISITOR = 20;
     private const REGISTRATION_WINDOW_SECONDS = 86400; // 1 day
 
     /**
@@ -71,6 +74,10 @@ final class AccountService
      * Admin approves it (UserAdminService::approve()). The caller must look at
      * the returned account's approval before signing it in.
      *
+     * The form says when an email address already has an account (D202 (5)), so
+     * every try is counted, whatever is wrong with it. Otherwise it could be
+     * asked about one address after another (D210).
+     *
      * @param string $visitorKey identifies the visitor for rate limits (Request::visitorKey())
      */
     public function register(
@@ -83,6 +90,10 @@ final class AccountService
         if ($this->rateLimiter->tooMany('register', $visitorKey, self::REGISTRATIONS_PER_VISITOR, self::REGISTRATION_WINDOW_SECONDS)) {
             throw new ValidationException(['form' => 'Too many new accounts from this connection today. Please try again tomorrow.']);
         }
+        if ($this->rateLimiter->tooMany('register_try', $visitorKey, self::REGISTRATION_TRIES_PER_VISITOR, self::REGISTRATION_WINDOW_SECONDS)) {
+            throw new ValidationException(['form' => 'Too many tries from this connection today. Please try again tomorrow.']);
+        }
+        $this->rateLimiter->hit('register_try', $visitorKey);
 
         $approval = $this->newAccountsWait ? Approval::Waiting : Approval::Approved;
         $id = $this->insertAccount($displayName, $email, $password, $passwordConfirm, Role::Grower, $approval);
@@ -123,7 +134,7 @@ final class AccountService
         Role $role,
         Approval $approval = Approval::Approved
     ): int {
-        $displayName = trim($displayName);
+        $displayName = Text::oneLine($displayName);
         $email = mb_strtolower(trim($email));
 
         $errors = array_merge(
@@ -208,7 +219,7 @@ final class AccountService
         string $currentPassword
     ): User {
         $values = [
-            'display_name'  => trim($displayName),
+            'display_name'  => Text::oneLine($displayName),
             'email'         => mb_strtolower(trim($email)),
             'location'      => self::nullIfEmpty($location),
             'show_location' => $showLocation ? 1 : 0,
@@ -350,6 +361,10 @@ final class AccountService
         if ($length < 2 || $length > 60) {
             return ['display_name' => 'Enter a name between 2 and 60 characters.'];
         }
+        // Someone could otherwise look exactly like another member (D210).
+        if (Text::hasInvisible($name)) {
+            return ['display_name' => 'The name holds a character that cannot be seen. Type the name again instead of pasting it.'];
+        }
 
         return [];
     }
@@ -376,7 +391,7 @@ final class AccountService
     private function checkNewPassword(string $password, string $confirm, string $field): array
     {
         if (strlen($password) > self::MAX_PASSWORD_BYTES) {
-            return [$field => 'Use a password of at most ' . self::MAX_PASSWORD_BYTES . ' bytes. Some characters use more than one byte.'];
+            return [$field => 'That password is too long. Use one of at most about 70 characters, or fewer with accented letters.'];
         }
         if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
             return [$field => 'Use a password of at least ' . self::MIN_PASSWORD_LENGTH . ' characters.'];

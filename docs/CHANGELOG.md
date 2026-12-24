@@ -3,6 +3,57 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — What the holiday reviews found, mended (D210)
+
+The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's shared folder.
+**Migration `0053`.**
+
+- **Accounts.** Every try on the Register page counts towards a limit. A display name with
+  invisible characters is refused. After signing in again you come back to the whole address. The
+  password limit is told in characters.
+- **Requests.** The site's own notes no longer store a name (`0053` cleans the old ones). The page
+  that asks for a stage says when another Cultivar has the plant's name.
+- **Collections.** A holding cannot end before a later receipt arrived. The merge form says that
+  holders' collection records do not move to the kept plant.
+- **What may be known.** A private note's addresses answer "not found" to whoever may not read it.
+  A removed plant is not named on the pages that ask about it.
+- **Photos.** More than ten photos sent without JavaScript are refused with a message
+  (`max_file_uploads` is 11). Your other pages open while your photos upload (`Session::release()`).
+- **A full disk** leaves no half-written photo, and Admin > Backups says what went wrong.
+- **Small things.** A dropdown choice of just "0" is kept. "Crosses" is the current menu item on Seed
+  Cross and Growout pages. "Grower copy" reads "Collection record" in the change log and Admin >
+  Custom fields. Texts on the upload, Settings, Admin and change log pages.
+- The documents and comments that no longer matched the code are corrected.
+
+## 2026-12-22 — Layout problems on phones and tablets
+
+What the browser tests had listed as known problems is mended (D226), and their list is empty.
+
+- A plant's name that is one very long word breaks instead of making its page and the Plants list too wide.
+- Ended clones, retired choices and plants no longer held are in the muted colour, not faded, so they can be read.
+- My collection fits a tablet held upright. Suggestions, Reviews, My requests and a plant's earlier
+  requests are blocks on a phone, and on a tablet a suggestion's note has room.
+- On a phone "Menu" stays beside the site's name, and the Admin menu shows the page you are on.
+- The makeup bar is as wide as its card, and a list with no photos has no empty photo column.
+
+Tests in `tests/Browser/specs/pages/breakpoints.spec.js`. No migration.
+
+## 2026-12-22 — The style sheet put in order
+
+`site.css` looks the same and is easier to work in (D225): what several pages use, one page's own
+rules, and what changes with the width of the window each have a section, and the file's first lines
+say where a new rule goes. Rules written out several times (the pills, the menus' links, the hidden
+column headings of a phone) are written once. The comparison of the browser tests found no
+difference on any page. No migration.
+
+## 2026-12-22 — Automatic code checks (D220)
+
+`tests/StaticAnalysis/run.php` reads all PHP and templates with PHPStan, without running them. A tool
+for developers: the site needs none of it. It found one fault: the rehearsal of an import was lost
+when the workbook's file name was not UTF-8 (`RehearsalRecords`). `assertThrows()` now shows the
+message it is given, type notes that did not match the code are corrected, and four methods nothing
+used are gone. A test now runs `tools/suggest-varieties.php`, which nothing did before. No migration.
+
 ## 2026-12-22 — The holiday work combined
 
 The changes of 2026-12-21 and 22 below were made apart and joined here. With them:
@@ -14,6 +65,7 @@ The changes of 2026-12-21 and 22 below were made apart and joined here. With the
   after a change of the style sheet. A tool for developers: the site needs none of it.
 - The two test pages of `tests/browser/` moved to `tests/Browser/`. Windows takes those two names
   for one folder.
+
 ## 2026-12-22 — The watermark's font comes with the site
 
 The name on a photo is drawn with DejaVu Sans Bold, kept in `src/Photos/fonts/` with its licence, and
@@ -65,6 +117,7 @@ older, good backups were then deleted. Verifying now also asks for the two files
 photo in the database (`BackupVerifier`, `SnapshotDatabase::photoFileNames()`). Photos are
 copied before and after the database, so one added or taken down meanwhile does no harm.
 Tests: `BackupServiceTest`. No migration.
+
 ## 2026-12-22 — "Primary Hybrid" is now "Two-species hybrid" (D208)
 
 The label only, everywhere the class is shown; the stored value stays `simple_hybrid`. Lines
@@ -108,6 +161,20 @@ The list of small things noted and not done, and what `ACCESSIBILITY.md` had ope
 
 New tests: `NaturalOrderTest`, `FormErrorTest`, `TestRunnerTest`, and cases in
 `ErrorPageBackLinkTest`, `SettingsPageTest`, `UserListOrderTest` and `PaginationTest`. No migration.
+
+## 2026-12-16 — Password findings S1 and S2 (D203) and six small fixes
+
+- **Changing a password signs out the member's other browsers** (S1, D203); the browser making the
+  change stays signed in.
+- **A new password longer than 72 bytes is refused** (S2), because bcrypt ignores the rest.
+- **Photo upload.** Choosing photos again quickly keeps each photo with its own date. One unusable
+  photo no longer drops the others.
+- **Search suggestions** still on their way do not open after typing on, Escape or leaving the box.
+- **Wording.** The Home page with nothing to feature; the wait for approval, with a link to how to
+  reach an Admin.
+- **Tests.** `BackupRestoreTest` compares real paths. Two test pages for the photo and search scripts.
+
+No migration.
 
 ## 2026-12-14 — Security choices before launch (D202)
 

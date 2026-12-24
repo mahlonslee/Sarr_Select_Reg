@@ -38,10 +38,10 @@ final class CorrectionRecord
         return $this->target->pathOf($this->id);
     }
 
-    /** The record's kind, ID and, for a plant, its name: 'Plant SARR-000017 · Big Red'. */
+    /** The record's kind, ID and, for a plant that was not removed, its name: 'Plant SARR-000017 · Big Red'. */
     public function label(): string
     {
-        $name = $this->record instanceof Plant ? $this->record->name : null;
+        $name = $this->record instanceof Plant && !$this->isRemoved ? $this->record->name : null;
 
         return $this->target->label() . ' ' . $this->code() . ($name !== null && $name !== '' ? ' · ' . $name : '');
     }

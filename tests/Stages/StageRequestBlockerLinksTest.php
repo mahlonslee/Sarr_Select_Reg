@@ -51,6 +51,32 @@ final class StageRequestBlockerLinksTest extends ControllerTestCase
         }
     }
 
+    public function testANameThatAnotherCultivarHasIsGivenAsTheReasonToEveryone(): void
+    {
+        $plants = $this->app()->plantService();
+        $plants->update($this->grower, $this->plant->id, ['name' => 'Big Red', 'clone_name' => 'Big Red'], []);
+        $twin = $plants->createDirect($this->otherGrower, ['name' => 'Big Red', 'clone_name' => 'Big Red', 'no_cross' => '1'], []);
+        $this->app()->plantStageService()->change($this->admin, $twin->id, Stage::Cultivar->value, 'Set up for the test');
+
+        foreach ([[$this->otherGrower, 'Suggest another name as a correction'], [$this->grower, 'Edit SARR-000001</a> to give it another name.']] as [$member, $offer]) {
+            $page = self::oneLine($this->send('GET', $this->plant->path() . '/requests/new', $member)->body());
+            $this->assertTrue(str_contains($page, "is already that of {$twin->code()}, a Cultivar."), $member->displayName);
+            $this->assertTrue(str_contains($page, $offer), $member->displayName);
+            $this->assertFalse(str_contains($page, 'needs a clone name') || str_contains($page, 'fill in its clone name'), $member->displayName);
+        }
+    }
+
+    public function testARemovedPlantIsNotNamedOnThePagesAboutIt(): void
+    {
+        $this->app()->plantRemovalService()->remove($this->moderator, $this->plant->id, 'Made by mistake');
+
+        foreach ([[$this->plant->path() . '/requests/new', []], ['/corrections/new', ['kind' => 'plant', 'id' => '1']]] as [$address, $query]) {
+            $page = $this->send('GET', $address, $this->otherGrower, [], $query)->body();
+            $this->assertTrue(str_contains($page, 'SARR-000001') && str_contains($page, 'removed'), $address);
+            $this->assertFalse(str_contains($page, 'Big Red'), "$address does not name it.");
+        }
+    }
+
     public function testAPlantWithAnOpenRequestLinksToThatRequest(): void
     {
         $this->app()->plantService()->update($this->grower, $this->plant->id, ['name' => 'Big Red', 'clone_name' => 'Big Red'], []);

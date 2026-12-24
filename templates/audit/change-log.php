@@ -20,7 +20,8 @@ use SarrSelectReg\Core\Text;
 <h1>Change log</h1>
 <p class="muted">
     Every change to an account or a shared record: who made it, when, and what it was before and
-    after. Entries are never edited or deleted. Times are in your time zone.
+    after. Entries are never edited or deleted, except that a closed account's name, email address and
+    location are emptied in them. Times are in your time zone.
 </p>
 
 <form method="get" action="<?= $this->e($this->url('/admin/change-log')) ?>" class="filter-form">

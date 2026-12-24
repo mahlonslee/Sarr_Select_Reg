@@ -320,6 +320,23 @@ final class DevelopmentToolsTest extends TestCase
         $this->assertTrue(str_contains($output, 'Test copy OFF'), $output);
     }
 
+    public function testTheListOfVarietiesIsMadeWithoutTouchingTheDatabase(): void
+    {
+        // The tool builds its own services on a copy, so a change of their constructors can break it alone.
+        $this->writeLocalConfig(self::DEVELOPMENT, self::STRONG_SECRET);
+        self::copyFolder(dirname(__DIR__, 2) . '/database/migrations', $this->project . '/database/migrations');
+        [$exitCode, , $errors] = $this->runTool('migrate.php', ['run']);
+        $this->assertSame(0, $exitCode, $errors);
+        $database = $this->project . '/storage/database/registry.sqlite';
+        $before = hash_file('sha256', $database);
+
+        [$exitCode, $output, $errors] = $this->runTool('suggest-varieties.php', []);
+
+        $this->assertSame(0, $exitCode, $errors);
+        $this->assertTrue(str_contains($output, 'Proposals: 0'), $output);
+        $this->assertSame($before, hash_file('sha256', $database), 'Only a copy is written to.');
+    }
+
     public function testAFailedBesideLeavesNoCopyAndSaysSo(): void
     {
         $this->writeLocalConfig(self::DEVELOPMENT, self::STRONG_SECRET);

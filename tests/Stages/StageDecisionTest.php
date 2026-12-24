@@ -166,13 +166,44 @@ final class StageDecisionTest extends ControllerTestCase
         $this->moveTo($this->plant, Stage::Cultivar);
 
         $closed = $this->reader->find($this->made->id);
-        $this->assertSame([RequestStatus::Closed, 'Placed directly by Ada Admin'], [$closed->status, $closed->decisionNote]);
+        $this->assertSame([RequestStatus::Closed, 'Placed directly by Ada Admin'], [$closed->status, $closed->decisionNoteShown()]);
         $this->assertSame(null, $closed->evidenceDecided, 'Nobody decided it.');
         $this->assertSame(
-            [['action' => 'close', 'new_value' => 'closed', 'note' => 'Placed directly by Ada Admin']],
+            [['action' => 'close', 'new_value' => 'closed', 'note' => 'Placed directly']],
             $this->db->fetchAll("SELECT action, new_value, note FROM change_log WHERE entity_type = 'stage_request' AND action = 'close'")
         );
         $this->assertThrows(ValidationException::class, fn () => $this->requests->decide($this->moderator, $this->made->id, 'approve', 'Yes.'));
+    }
+
+    public function testTheNoteFollowsTheNameOfWhoeverMovedThePlant(): void
+    {
+        $this->app()->plantStageService()->change($this->grower, $this->plant->id, 'candidate', 'Lost its colour');
+        $page = fn (): string => $this->send('GET', $this->made->path(), $this->moderator)->body();
+        $this->assertTrue(str_contains($page(), 'Placed directly by Gus Grower'));
+
+        $this->app()->userAdminService()->close($this->admin, $this->grower->id);
+
+        $this->assertTrue(str_contains($page(), 'Placed directly by ' . UserAdminService::CLOSED_NAME));
+        $this->assertFalse(str_contains($page(), 'Gus Grower'));
+        foreach (['stage_requests' => 'decision_note', 'change_log' => 'note'] as $table => $column) {
+            $this->assertSame(0, (int) $this->db->fetchValue("SELECT COUNT(*) FROM $table WHERE $column LIKE '%Gus Grower%'"), $table);
+        }
+    }
+
+    public function testTheMigrationTakesTheNamesOutOfOlderNotes(): void
+    {
+        $this->app()->plantStageService()->change($this->grower, $this->plant->id, 'candidate', 'Lost its colour');
+        $note = function (string $stored): string {
+            $this->db->updateById('stage_requests', $this->made->id, ['decision_note' => $stored]);
+            $this->db->executeScript((string) file_get_contents(dirname(__DIR__, 2) . '/database/migrations/0053_request_notes_without_names.sql'));
+
+            return (string) $this->reader->find($this->made->id)->decisionNote;
+        };
+
+        $this->assertSame('Placed directly', $note('Placed directly by Old Name'));
+        $this->assertSame('The ICPS designation was set', $note('The ICPS designation was set by Old Name'));
+        $this->assertSame('The ICPS designation was cleared', $note('The ICPS designation was cleared by Old Name'));
+        $this->assertSame('The plant record was removed', $note('The plant record was removed'));
     }
 
     public function testTheGrowerSettingThePlantBackClosesItsRequestToo(): void
@@ -180,7 +211,7 @@ final class StageDecisionTest extends ControllerTestCase
         $this->app()->plantStageService()->change($this->grower, $this->plant->id, 'candidate', 'Lost its colour');
 
         $closed = $this->reader->find($this->made->id);
-        $this->assertSame([RequestStatus::Closed, 'Placed directly by Gus Grower'], [$closed->status, $closed->decisionNote]);
+        $this->assertSame([RequestStatus::Closed, 'Placed directly by Gus Grower'], [$closed->status, $closed->decisionNoteShown()]);
         // A closed request is no decline: once it is a Select again, the next request need not say what changed.
         $this->moveTo($this->reread($this->plant), Stage::Select);
         $this->assertTrue($this->requests->ask($this->otherGrower, $this->plant->id, 'Again.', '')->isOpen());

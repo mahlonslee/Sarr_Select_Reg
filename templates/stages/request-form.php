@@ -10,6 +10,7 @@
  * @var \SarrSelectReg\Stages\StageRequest|null  $openRequest the plant's open request, if it has one
  * @var 'edit'|'suggest'|null                    $nameFix  when the name stands in the way: the member can edit the plant,
  *                                                         or can suggest a correction; null otherwise
+ * @var bool                                     $nameTaken true when that is because another plant has the name already
  * @var \SarrSelectReg\Stages\StageRequest|null  $declined the earlier decline this request must answer (D108)
  * @var array<string, mixed>                     $evidence EvidenceService::summary()
  * @var array{reason: string, changed_since: string} $old
@@ -18,7 +19,8 @@
 use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Stages\StageRequestService;
 
-$plantLabel = $plant->code() . ($plant->name !== null ? ' · ' . $plant->name : '');
+// A removed plant is called by its ID alone, as on its own page (D161 point 9).
+$plantLabel = $plant->code() . ($plant->name !== null && !$plant->isRemoved() ? ' · ' . $plant->name : '');
 ?>
 <?= $this->partial('partials/breadcrumb', ['crumbs' => [
     ['label' => 'Plants', 'path' => '/plants'],
@@ -38,7 +40,12 @@ $plantLabel = $plant->code() . ($plant->name !== null ? ' · ' . $plant->name : 
                 <a href="<?= $this->e($this->url($openRequest->path())) ?>">Read the open request</a>.
             </p>
         <?php elseif ($nameFix === 'edit'): ?>
-            <p><a href="<?= $this->e($this->url($plant->path() . '/edit')) ?>">Edit <?= $this->e($plant->code()) ?></a> to fill in its clone name.</p>
+            <p><a href="<?= $this->e($this->url($plant->path() . '/edit')) ?>">Edit <?= $this->e($plant->code()) ?></a> to <?= $nameTaken ? 'give it another name' : 'fill in its clone name' ?>.</p>
+        <?php elseif ($nameFix === 'suggest' && $nameTaken): ?>
+            <p>
+                <a href="<?= $this->e($this->url('/corrections/new', ['kind' => CorrectionTarget::Plant->slug(), 'id' => $plant->id, 'field' => 'name'])) ?>">Suggest another name as a correction</a>.
+                The member who added <?= $this->e($plant->code()) ?> and the Moderators see your suggestion.
+            </p>
         <?php elseif ($nameFix === 'suggest'): ?>
             <p>
                 <a href="<?= $this->e($this->url('/corrections/new', ['kind' => CorrectionTarget::Plant->slug(), 'id' => $plant->id, 'field' => 'name'])) ?>">Suggest the clone name as a correction</a>:

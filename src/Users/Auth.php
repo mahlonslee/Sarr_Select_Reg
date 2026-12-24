@@ -17,8 +17,9 @@ use SarrSelectReg\Core\Session;
  * for an Admin's approval or was declined (User::canSignIn(), D148).
  *
  * So is a user whose session epoch has moved on since they signed in: an
- * Admin has issued a temporary password for the account, which ends every
- * sign-in made before it (DECISIONS D146).
+ * Admin issued a temporary password for the account (DECISIONS D146), the
+ * member changed the password in another browser (D203), or the account was
+ * closed. Each ends every sign-in made before it.
  */
 final class Auth
 {

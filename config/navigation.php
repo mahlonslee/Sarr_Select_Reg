@@ -22,6 +22,9 @@ declare(strict_types=1);
  * the member's name in the header shows them added up. What each name counts
  * is set where the menu is built, in Core\App::view().
  *
+ * 'also' (optional) lists other addresses whose pages belong to the item, so
+ * it is marked as the current one on them too.
+ *
  * Items are added here as each part of the site is built (see the build
  * phases in docs/REBUILD_PLAN.md). Hiding a menu item is only a convenience:
  * every page also checks permissions itself.
@@ -29,7 +32,7 @@ declare(strict_types=1);
 
 return [
     ['path' => '/',        'label' => 'Home',    'show' => 'everyone'],
-    ['path' => '/crosses', 'label' => 'Crosses', 'show' => 'everyone'],
+    ['path' => '/crosses', 'label' => 'Crosses', 'show' => 'everyone', 'also' => ['/seed-crosses', '/growouts']],
     ['path' => '/plants',  'label' => 'Plants',  'show' => 'everyone'],
     // Browse by classification (D194): class > species > variety > traits, with counts.
     ['path' => '/classification', 'label' => 'Classification', 'show' => 'everyone'],

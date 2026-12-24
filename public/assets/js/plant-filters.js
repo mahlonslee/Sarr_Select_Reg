@@ -19,7 +19,7 @@
     if (!fold || !window.matchMedia) {
         return;
     }
-    // The same width as the phone block of site.css (section 5).
+    // The same width as the phone block of site.css (section 6).
     var phone = window.matchMedia('(max-width: 700px)');
 
     function fit() {

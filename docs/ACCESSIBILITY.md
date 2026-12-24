@@ -67,9 +67,6 @@ the order of the Tab key, the page at 200% zoom and at 375 px, and how a screen 
 - **200% zoom** was not tried by hand; the 375 px check covers the same layout rules.
 - **A photo with no caption** is described only as "Photo by <name>". The caption is the
   description: the upload form could say so. The owner's call.
-- **Retired fields and list choices** (Admin pages) are faded to 60%, which takes their text
-  under 4.5 to 1. They are out of use, and still readable; a "Retired" word beside them would
-  be the full mend.
 - Safari, a real phone and real photos were not tried (the built-in browser is Chromium).
 
 **Added 2026-12-13 (D190):** `tests/Pages/AccessibilityTest.php` also checks that every `<th>` on

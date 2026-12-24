@@ -47,8 +47,8 @@ enum LoggedKind: string
             self::SeedCross        => 'Seed Cross',
             self::Growout          => 'Growout',
             self::Plant            => 'Plant',
-            self::GrowerCopy       => 'Grower copy',
-            self::GrowerCopyClone  => 'Division of a grower copy',
+            self::GrowerCopy       => 'Collection record',
+            self::GrowerCopyClone  => 'Division of a collection record',
             self::Report           => 'Grow report or note',
             self::Photo            => 'Photo',
             self::StageRequest     => 'Request',
@@ -140,7 +140,6 @@ enum LoggedKind: string
             self::GrowerCopy       => '/copies/' . $id,
             self::Photo            => '/photos/' . $id . '/view',
             self::StageRequest     => '/requests/' . $id,
-            // The page is built in step 2 of job 8e (SUGGEST_CORRECTION_PLAN.md section 4).
             self::CorrectionSuggestion => '/corrections/' . $id,
             self::FieldDefinition  => '/admin/field/' . $id,
             self::OptionList       => '/admin/lists/' . $id,

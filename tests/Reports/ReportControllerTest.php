@@ -141,8 +141,8 @@ final class ReportControllerTest extends ControllerTestCase
                 $this->assertFalse(str_contains($this->send('GET', $path, $viewer)->body(), 'Half written.'), $path);
             }
         }
-        $this->assertSame(403, $this->send('GET', '/reports/3/edit', $this->moderator)->status());
-        $this->assertSame(403, $this->send('POST', '/reports/3/strike', $this->moderator, ['reason' => 'Looking'])->status());
+        $this->assertSame(404, $this->send('GET', '/reports/3/edit', $this->moderator)->status());
+        $this->assertSame(404, $this->send('POST', '/reports/3/strike', $this->moderator, ['reason' => 'Looking'])->status());
         $page = $this->send('GET', '/copies/1', $this->grower)->body();
         $this->assertTrue(str_contains($page, 'Half written.') && str_contains($page, 'draft, only you see it'));
         $this->assertTrue(str_contains($this->send('GET', '/reports/3/edit', $this->grower)->body(), 'value="draft" checked'));
@@ -238,6 +238,22 @@ final class ReportControllerTest extends ControllerTestCase
         $this->assertTrue($this->app()->reportRepository()->find(2)->isStruck());
         $this->assertFalse(str_contains($this->send('GET', '/growouts/GO-000001')->body(), 'Batch note text.'));
         $this->assertSame(403, $this->send('GET', '/reports/2/edit', $this->grower)->status());
+    }
+
+    public function testAReportTheMemberMayNotReadIsNotFoundOnEveryAddress(): void
+    {
+        $this->db->run('UPDATE reports SET is_public = 0 WHERE id = 1');
+        $words = 'There is no note or grow report at that address.';
+        $this->assertTrue(str_contains($this->send('GET', '/reports/99/edit', $this->otherGrower)->body(), $words), 'A number never used.');
+
+        $hidden = $this->send('GET', '/reports/1/edit', $this->otherGrower);
+        $this->assertSame(404, $hidden->status());
+        $this->assertTrue(str_contains($hidden->body(), $words), 'The same words.');
+        foreach (['edit' => self::FORM, 'kind' => ['to' => 'grow-report', 'note' => 'x'], 'strike' => ['reason' => 'x'], 'photos/new' => []] as $page => $post) {
+            $this->assertSame(404, $this->send('POST', "/reports/1/$page", $this->otherGrower, $post)->status(), $page);
+        }
+        $this->assertSame(404, $this->send('GET', '/reports/1/photos/new', $this->otherGrower)->status());
+        $this->assertSame(200, $this->send('GET', '/reports/1/edit', $this->moderator)->status(), 'A Moderator may read a private one.');
     }
 
     public function testUnknownAddressesAreNotFound(): void

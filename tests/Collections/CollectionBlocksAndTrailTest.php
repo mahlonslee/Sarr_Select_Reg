@@ -56,7 +56,7 @@ final class CollectionBlocksAndTrailTest extends ControllerTestCase
     {
         $body = $this->send('GET', '/my/collection', $this->grower)->body();
 
-        $this->assertTrue(str_contains($body, '<table class="table list-blocks list-blocks--thumb">'), 'One table, desktop and phone alike.');
+        $this->assertTrue(str_contains($body, '<table class="table list-blocks list-blocks--thumb collection-list">'), 'One table, desktop and phone alike.');
         $this->assertTrue(str_contains($body, '<td class="nowrap list-blocks__title"><a href="/plants/SARR-000001">SARR-000001</a></td>'));
         $this->assertTrue(
             str_contains($body, '<td class="nowrap list-blocks__main"><a href="/copies/1" aria-label="My record of SARR-000001">My record</a></td>'),

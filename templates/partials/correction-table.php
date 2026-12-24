@@ -20,26 +20,27 @@ $showNote ??= true;
 $short = static fn (string $text): string => mb_strlen($text) > 80 ? mb_substr($text, 0, 77) . '…' : $text;
 ?>
 <div class="table-scroll">
-    <table class="table">
+    <?php // .list-blocks: on a phone each suggestion is a block, as in the other lists (D188, D226). ?>
+    <table class="table list-blocks suggestion-list">
         <thead>
             <tr>
-                <th scope="col">Suggestion</th><th scope="col">Record</th><th scope="col">Field</th><th scope="col">Suggested</th><?= $showBy ? '<th scope="col">By</th>' : '' ?><th scope="col">Made</th>
+                <th scope="col">Suggestion</th><th scope="col">Record</th><th scope="col">Field</th><th scope="col">Suggested</th><?= $showBy ? '<th scope="col">By</th>' : '' ?><th scope="col"<?= $showOutcome && $showNote ? ' class="suggestion-list__made"' : '' ?>>Made</th>
                 <?php if ($showOutcome): ?><th scope="col">Status</th><?= $showNote ? '<th scope="col">Note</th>' : '' ?><?php endif; ?>
             </tr>
         </thead>
         <tbody>
         <?php foreach ($suggestions as $item): ?>
             <tr>
-                <td><a href="<?= $this->e($this->url($item->path())) ?>">Suggestion <?= $this->e((string) $item->id) ?></a></td>
-                <td>
+                <td class="list-blocks__title"><a href="<?= $this->e($this->url($item->path())) ?>">Suggestion <?= $this->e((string) $item->id) ?></a></td>
+                <td data-label="Record">
                     <a href="<?= $this->e($this->url($item->target->pathOf($item->recordId))) ?>"><?= $this->e($item->target->codeOf($item->recordId)) ?></a>
                 </td>
-                <td><?= $this->e($item->fieldLabel) ?></td>
-                <td><?= $this->e($short($item->suggestedValue)) ?></td>
-                <?php if ($showBy): ?><td><?= $this->e($item->suggestedByName) ?></td><?php endif; ?>
-                <td class="nowrap"><?= $this->e($this->localDate($item->createdAt)) ?></td>
+                <td data-label="Field"><?= $this->e($item->fieldLabel) ?></td>
+                <td data-label="Suggested"><?= $this->e($short($item->suggestedValue)) ?></td>
+                <?php if ($showBy): ?><td data-label="By"><?= $this->e($item->suggestedByName) ?></td><?php endif; ?>
+                <td class="nowrap<?= $showOutcome && $showNote ? ' suggestion-list__made' : '' ?>" data-label="Made"><?= $this->e($this->localDate($item->createdAt)) ?></td>
                 <?php if ($showOutcome): ?>
-                    <td>
+                    <td data-label="Status">
                         <?= $this->e($item->statusLabel()) ?><?php if ($item->decidedAt !== null): ?>,
                         <span class="nowrap"><?= $this->e($this->localDate($item->decidedAt)) ?></span><?php endif; ?>
                         <?php if ($item->decidedByName !== null && in_array($item->status, [RequestStatus::Approved, RequestStatus::Declined], true)): ?>
@@ -47,7 +48,8 @@ $short = static fn (string $text): string => mb_strlen($text) > 80 ? mb_substr($
                         <?php endif; ?>
                     </td>
                     <?php if ($showNote): ?>
-                        <td><?= $this->e($short((string) ($item->decisionNote ?? $item->creatorNote))) ?></td>
+                        <?php $note = $short((string) ($item->decisionNote ?? $item->creatorNote)); ?>
+                        <td<?= $note === '' ? ' class="list-blocks__empty"' : ' class="suggestion-list__note" data-label="Note"' ?>><?= $this->e($note) ?></td>
                     <?php endif; ?>
                 <?php endif; ?>
             </tr>

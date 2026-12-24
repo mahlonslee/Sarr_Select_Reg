@@ -82,15 +82,6 @@ final class ImportLedger
         ]);
     }
 
-    /** How many rows of this file and sheet are in the ledger. */
-    public function countFor(SheetSource $source): int
-    {
-        return (int) $this->db->fetchValue(
-            'SELECT COUNT(*) FROM import_ledger WHERE file_fingerprint = ? AND sheet_name = ?',
-            [$source->fingerprint, $source->sheetName]
-        );
-    }
-
     /** @param array<string, mixed> $line */
     private static function describe(array $line): string
     {

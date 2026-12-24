@@ -25,7 +25,7 @@ through growouts and selection, to Registered Cultivar.
   the test copy open the database with `Pdo\Sqlite`, and the tests read pages with
   `Dom\HTMLDocument`; both are new in 8.4 (decision D177). GitHub is set up to run the
   tests on PHP 8.4 and 8.5 for every pull request (`.github/workflows/tests.yml`), but that
-  workflow is **switched off for now** (see "The code on GitHub" below).
+  workflow runs it on every pull request (see "The code on GitHub" below).
 - Apache with `mod_rewrite` and `.htaccess` allowed (XAMPP's default).
 
 ## Running it on this PC (XAMPP)
@@ -46,6 +46,7 @@ Run these from the project folder (`C:\xampp\htdocs\Sarr_Select_Reg`):
 | Apply database migrations | `C:\xampp\php\php.exe tools\migrate.php run` |
 | See which migrations are applied | `C:\xampp\php\php.exe tools\migrate.php status` |
 | Run the automated tests | `C:\xampp\php\php.exe tests\run.php` |
+| Look for mistakes in the code without running it (`../tests/StaticAnalysis/README.md`) | `C:\xampp\php\php.exe tests\StaticAnalysis\run.php` |
 | Run the browser tests (needs Node.js; `../tests/Browser/README.md`) | `npm test` in `tests\Browser` |
 | Create an account (e.g. the first Admin) | `C:\xampp\php\php.exe tools\create-user.php --name="Name" --email=address --role=admin` |
 
@@ -87,9 +88,9 @@ D170). As of 2026-12-22:
 - **The repository is public**, so anyone can read everything committed to it (D170 describes
   it as private, as it was when it was made). Never commit a password, a secret, a member's
   details or a copy of the data.
-- **The automatic test run is switched off** (GitHub: Actions > Tests), since 2026-12-20, until
-  a time limit has been added to it. Until it is on again a pull request shows no test
-  result: run the whole suite yourself before a merge (see "Command-line tasks" above).
+- **The automatic test run is on** (GitHub: Actions > Tests): every pull request, and every
+  merge to `main`, runs the suite on PHP 8.4 and 8.5, for ten minutes at most. The browser tests
+  and the code checks (`tests/StaticAnalysis/`) do not run there: run them yourself.
 
 ## Backups of the code
 
@@ -97,10 +98,11 @@ GitHub holds the code (see above). `.gitignore` leaves out the live data in `sto
 this computer's `config/config.local.php`, so GitHub does **not** hold the plant records or
 photos: back those up as the next section says.
 
-A dated copy of the whole project folder, **outside** `htdocs`, also keeps those left-out files:
+A dated copy of the whole project folder on the other disk, **`D:\Sarr_Select_Reg\`** and not C:,
+also keeps those left-out files:
 
 ```powershell
-robocopy C:\xampp\htdocs\Sarr_Select_Reg "C:\xampp\Sarr_Select_Reg_backups\2026-12-05_phase1-done" /E
+robocopy C:\xampp\htdocs\Sarr_Select_Reg "D:\Sarr_Select_Reg\Archive\2026-12-05_phase1-done" /E
 ```
 
 Name the folder `<date>_<reason>`. To restore, copy the folder back.

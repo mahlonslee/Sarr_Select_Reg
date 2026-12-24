@@ -119,6 +119,12 @@ final class Request
         return $this->path;
     }
 
+    /** The path with what follows the "?", as it can be put in a link: /corrections/new?kind=plant&id=17. */
+    public function address(): string
+    {
+        return $this->path . ($this->query === [] ? '' : '?' . http_build_query($this->query));
+    }
+
     public function isPost(): bool
     {
         return $this->method === 'POST';
@@ -207,12 +213,6 @@ final class Request
             && !preg_match('/[\x00-\x20\x7F\\\\]/', $next);
 
         return $isLocalPath ? $next : $default;
-    }
-
-    /** @return array<string, mixed> */
-    public function files(): array
-    {
-        return $this->files;
     }
 
     /**

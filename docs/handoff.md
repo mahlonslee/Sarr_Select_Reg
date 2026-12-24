@@ -11,25 +11,24 @@ number or a date instead of reading them whole.
 
 ## Where things stand (2026-12-22)
 
-- **Code:** GitHub `main` is `e75ddc6` (2026-12-16). It holds D200 to D203 and eight fixes made
-  that day: the two password findings of the security review (S1, a password change signs out
-  other browsers, D203; S2, the 72-byte limit), photo selection and upload, search suggestions,
-  the Home page's empty message, the approval and Admin-contact wording, and one test. On that
-  commit the suite passed on the PC: 1569 passed, 0 failed.
+- **Code:** GitHub `main` was `138106c` when this was written: D200 to D203, the fixes of
+  2026-12-16, and a time limit on the automatic test run. The holiday work below goes on top of it.
 - **The site has never run on a real host.** It runs on the owner's PC under XAMPP, with the
   real data.
 - **The PC's copy** was last seen on 2026-12-19 with its `main` still at `f4b6125`. Check with
   `git log -1`, and bring it up to date with `git switch main` and `git pull --ff-only`.
-- **Database:** migrations up to **`0052`** are applied to the real database; the next new one is
-  `0053`. The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
+- **Database:** migrations up to **`0052`** are applied to the real database. **`0053`** (D210) is
+  written and must be run on the PC, after a backup. The next new one is `0054`.
+  The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
 - **GitHub** is back after a suspension from 2026-12-13 to 2026-12-16. The repository is public,
-  and the automatic test run is switched off (`README.md`, "The code on GitHub"). Secret
-  scanning, push protection and Dependabot alerts are off too (S10 of the security review).
+  and the automatic test run is on again (`README.md`, "The code on GitHub"). Secret scanning,
+  push protection and Dependabot alerts are off too (S10 of the security review).
 - **Built and finished:** the phases up to the import, round 1 of the owner's walk-through
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
-- **The holiday work of 2026-12-21 and 22** (D204 to D209, `CHANGELOG.md`) is joined on top of
-  `e75ddc6`: no migration. After it is on the PC, `config\config.local.php` stays as it is.
+- **The holiday work of 2026-12-21 and 22** (D204 to D210, D220, D225, D226, `CHANGELOG.md`)
+  comes in two pull requests: the first without a migration, the second with `0053`.
+  `config\config.local.php` on the PC stays as it is.
 
 ## Waiting for the owner
 
@@ -43,7 +42,10 @@ number or a date instead of reading them whole.
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206 and D208.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220, D225 and D226.
+- **Whether a merge should move holders' collection records** to the kept plant. D64 says no, and the
+  merge form now says so; a finished change that moves them is
+  `plans/holiday/combined-wave3/optional-merge-moves.patch` in the project's shared folder.
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of
@@ -55,13 +57,15 @@ number or a date instead of reading them whole.
 
 ## Open in the code
 
-The holiday reviews' findings that are not mended are listed in `plans/holiday/combined/report.md`
-in the project's shared folder. The browser tests' own list is `tests/Browser/support/known-problems.js`.
+The holiday reviews' findings that are not mended are listed in
+`plans/holiday/combined-wave3/report.md` in the project's shared folder. The browser
+tests' own list is `tests/Browser/support/known-problems.js`.
 
-The designs of D209 (other names, F1 and backcross, pedigree view, cultivar records) are accepted
-and wait for the owner's go.
+The designs of D209 (other names, F1 and backcross, pedigree view, cultivar records) are accepted.
+The owner gave the go for wave 4 on 2026-12-22, which starts with other names and F1 and backcross.
 
-Larger work not built: email of any kind and the other launch items (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).
+Larger work not built: email of any kind and the other launch items
+(`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).
 
 ## Rules for changing things
 
@@ -81,6 +85,7 @@ Larger work not built: email of any kind and the other launch items (`HOSTING_CH
   folder. A new page goes in the list in `tests/Pages/AccessibilityTest.php`; a new pair of
   colours in `tests/Pages/ThemeContrastTest.php`; a new route in
   `tests/Permissions/RoutePermissionsTest.php`, or that test fails.
+- **The code check** (`tests/StaticAnalysis/README.md`, D220) needs only PHP; run it beside the tests.
 - **The browser tests** (`tests/Browser/README.md`) need Node.js. A new page goes in their
   `support/pages.js`.
 - **Two older test pages**, `tests/Browser/photo-selection.html` and `search-suggestions.html`, are

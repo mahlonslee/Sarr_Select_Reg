@@ -75,7 +75,11 @@ final class BackupManifest
         );
     }
 
-    /** Write this manifest into a backup's folder. */
+    /**
+     * Write this manifest into a backup's folder.
+     *
+     * @throws BackupException when it cannot be written, as on a full disk
+     */
     public function write(string $backupFolder): void
     {
         $json = json_encode([
@@ -84,9 +88,12 @@ final class BackupManifest
             'last_migration' => $this->lastMigration,
             'tables'         => $this->rowCounts,
             'files'          => $this->files,
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
 
-        file_put_contents($backupFolder . '/' . self::FILE, $json . "\n", LOCK_EX);
+        // PHP only warns when the disk fills up part way, so the bytes written are counted.
+        if (@file_put_contents($backupFolder . '/' . self::FILE, $json, LOCK_EX) !== strlen($json)) {
+            throw new BackupException('The manifest (' . self::FILE . ') could not be written. Is the disk full?');
+        }
     }
 
     /**

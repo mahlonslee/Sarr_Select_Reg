@@ -85,7 +85,7 @@ final class CorrectionPageTest extends CorrectionTestCase
         $this->assertFalse(str_contains($creator->body(), 'name="field_key"'), 'No form.');
         $this->assertTrue(str_contains($creator->body(), '/plants/SARR-000001/edit'));
 
-        $this->assertRedirect($this->send('GET', '/corrections/new', null, [], $query), '/sign-in?next=%2Fcorrections%2Fnew');
+        $this->assertRedirect($this->send('GET', '/corrections/new', null, [], $query), '/sign-in?' . http_build_query(['next' => '/corrections/new?' . http_build_query($query)]));
         $this->assertSame(404, $this->send('GET', '/corrections/new', $this->otherGrower, [], ['kind' => 'photo', 'id' => '1'])->status());
         $this->assertSame(404, $this->send('GET', '/corrections/new', $this->otherGrower, [], ['kind' => 'plant', 'id' => '999'])->status());
         $this->assertSame(404, $this->send('GET', '/corrections/new', $this->otherGrower, [], ['kind' => 'plant', 'id' => 'x'])->status());
@@ -103,6 +103,23 @@ final class CorrectionPageTest extends CorrectionTestCase
         $this->assertSame('seed_count', $made->fieldKey);
         $this->assertSame('120', $made->suggestedValue);
         $this->assertSame(['create'], $this->loggedActions());
+    }
+
+    public function testTheListsOfSuggestionsAreMarkedUpForAPhonesBlocks(): void
+    {
+        $this->send('POST', '/corrections/new', $this->otherGrower, [
+            'kind' => 'seed-cross', 'id' => (string) $this->seedCross->id, 'field_key' => 'seed_count',
+            'suggested_value' => '120', 'reason' => 'I counted the packet I was sent.',
+        ]);
+
+        foreach (['/my/suggestions' => $this->otherGrower, '/reviews' => $this->moderator] as $path => $user) {
+            $page = $this->send('GET', $path, $user)->body();
+            $this->assertTrue(str_contains($page, '<table class="table list-blocks suggestion-list">'), $path);
+            $this->assertTrue(str_contains($page, '<td data-label="Suggested">120</td>'), "$path: a cell names its column.");
+        }
+        // Only beside a note does a tablet's table leave the date out (D226): Reviews has no note.
+        $this->assertTrue(str_contains($this->send('GET', '/my/suggestions', $this->otherGrower)->body(), 'suggestion-list__made'));
+        $this->assertFalse(str_contains($this->send('GET', '/reviews', $this->moderator)->body(), 'suggestion-list__made'));
     }
 
     public function testARefusedSuggestionKeepsWhatWasTyped(): void

@@ -198,6 +198,12 @@ if ($mainPhoto !== null) {
         Parent links that point here move to that record. This record's name and its parts, makeup (hybrid class and
         species shares), traits, stage history and custom fields are not copied, so check the other record first. A merge cannot be undone with Restore.
     </p>
+    <?php // D64: PHASE6_PLAN.md, "Step 1 as built", choice 3. ?>
+    <p>
+        <strong>Collection records are not moved either.</strong> A member who holds this plant no longer finds it under My collection,
+        and their notes, grow reports and photos of it are hidden with this record. If members hold both plants or only this one,
+        copy what matters to the other record first, or merge that record into this one instead.
+    </p>
     <form method="post" action="<?= $this->e($this->url($plant->path() . '/merge')) ?>" class="form-stack">
         <?= $this->csrfField() ?>
         <?= $this->partial('partials/form-field', [

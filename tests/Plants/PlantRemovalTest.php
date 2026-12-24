@@ -163,6 +163,12 @@ final class PlantRemovalTest extends ControllerTestCase
         $this->assertThrows(ValidationException::class, fn () => $this->removal->restore($this->moderator, $this->twin->id));
     }
 
+    public function testTheMergeFormSaysWhatHappensToTheHoldersRecords(): void
+    {
+        $page = $this->send('GET', $this->twin->path(), $this->moderator)->body();
+        $this->assertTrue(str_contains($page, 'Collection records are not moved either.'));
+    }
+
     public function testAMergeFollowsOnWhenTheKeptRecordIsMergedLater(): void
     {
         $this->removal->merge($this->moderator, $this->twin->id, 'SARR-1', 'Same plant');

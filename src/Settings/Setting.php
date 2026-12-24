@@ -151,7 +151,7 @@ enum Setting: string
      * The answers offered as a dropdown, by the text the form sends; empty
      * for a setting that is typed into a box.
      *
-     * @return array<string, string>
+     * @return array<int|string, string> PHP turns the key '1' into the number 1, so compare a key as text
      */
     public function choices(): array
     {

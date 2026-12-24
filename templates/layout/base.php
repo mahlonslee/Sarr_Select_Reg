@@ -7,7 +7,7 @@
  * @var \SarrSelectReg\Core\PageMeta $pageMeta  what the page tells search engines and link previews
  * @var string                    $content     the page's own HTML (already rendered)
  * @var string                    $siteName
- * @var array<string, array{label: string, menu: string, waiting: int}> $navigation the menu items this
+ * @var array<string, array{label: string, menu: string, waiting: int, areas: list<string>}> $navigation the menu items this
  *                                            visitor sees, path => item (Pages\Navigation::visibleItems())
  * @var string                    $currentPath path of the current request
  * @var \SarrSelectReg\Users\User|null $currentUser the signed-in user, or null
@@ -41,7 +41,7 @@ use SarrSelectReg\Pages\Navigation;
 <header class="site-header">
     <?php /* On a phone the header is one row, the site's name and "Menu"; the button opens a panel with
              the tools (theme, the member's menu, Sign out) and the main menu under it (D190). A
-             wider screen shows everything and hides the button (site.css, sections 3 and 5). */ ?>
+             wider screen shows everything and hides the button (site.css, sections 3 and 6). */ ?>
     <div class="site-header__inner">
         <a class="site-header__brand" href="<?= $this->e($this->url('/')) ?>"><?= $this->e($siteName) ?></a>
         <button type="button" class="btn btn--header site-header__menu-button"
@@ -64,7 +64,7 @@ use SarrSelectReg\Pages\Navigation;
     </div>
     <nav id="main-nav" class="main-nav" aria-label="Main menu">
         <?php foreach (Navigation::itemsOf($navigation, Navigation::MAIN) as $path => $item): ?>
-            <?php $isCurrent = $path === '/' ? $currentPath === '/' : str_starts_with($currentPath, $path); ?>
+            <?php $isCurrent = Navigation::isCurrent($item, $currentPath); ?>
             <a href="<?= $this->e($this->url($path)) ?>"
                class="main-nav__link<?= $isCurrent ? ' is-current' : '' ?>"
                <?= $isCurrent ? 'aria-current="page"' : '' ?>><?= $this->e($item['label']) ?></a>

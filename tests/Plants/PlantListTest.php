@@ -401,7 +401,7 @@ final class PlantListTest extends ControllerTestCase
         $phone = explode('@media (max-width: 500px)', explode('@media (max-width: 700px)', $css, 2)[1], 2)[0];
         $this->assertTrue((bool) preg_match('#\.sort-select \{\s*display: none;#', $css));
         $this->assertTrue((bool) preg_match('#\.sort-select \{\s*display: flex;#', $phone));
-        $this->assertTrue((bool) preg_match('#\.table\.table--sort-select thead \{\s*position: absolute;#', $phone));
+        $this->assertTrue((bool) preg_match('#\.table\.table--sort-select thead,[^{}]*\{\s*position: absolute;#', $phone));
         $this->assertTrue((bool) preg_match('#\.table\.table--sort-select thead:focus-within \{\s*position: static;#', $phone), 'A focused heading link shows.');
         $this->assertTrue((bool) preg_match('#\.sort-line__hint \{\s*display: none;#', $phone), 'The words about clicking a heading are hidden.');
     }
@@ -484,8 +484,9 @@ final class PlantListTest extends ControllerTestCase
         foreach (['.table-scroll .table:not(.table--stack):not(.plant-list) {', '.plant-list tr {', 'display: grid;', '.plant-list td.table__thumb {'] as $rule) {
             $this->assertTrue(str_contains($phone, $rule), $rule);
         }
-        // Outside the phone block the list has only its closer cells (D187); the rest of its desktop rules are on its parts.
-        $this->assertSame(2, preg_match_all('/\.plant-list[ ,{]/', str_replace($phone, '', $css)), 'Only ".plant-list th, .plant-list td" outside the phone block.');
+        // Before the rules for each width (section 6) the list has only its closer cells (D187); the rest of its desktop rules are on its parts.
+        $everyWidth = explode('/* 6. Screen widths', $css, 2)[0];
+        $this->assertSame(2, preg_match_all('/\.plant-list[ ,{]/', $everyWidth), 'Only ".plant-list th, .plant-list td" outside section 6.');
         $this->assertTrue((bool) preg_match('#\.plant-list th,\s*\.plant-list td \{\s*padding-left: 6px;\s*padding-right: 6px;\s*\}#', $css));
     }
 

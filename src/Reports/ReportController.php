@@ -15,6 +15,7 @@ use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\Users\User;
 
 /**
  * Notes and grow reports. They have no page of their own: they are listed on
@@ -98,7 +99,7 @@ final class ReportController extends Controller
     public function editForm(Request $request, array $params): Response
     {
         $user = $this->requireUser($request);
-        $report = $this->reportFrom($params);
+        $report = $this->reportFrom($user, $params);
         $this->app->reportService()->guardEditable($user, $report);
 
         $fieldValues = $this->app->fieldValueService();
@@ -120,7 +121,7 @@ final class ReportController extends Controller
     public function update(Request $request, array $params): Response
     {
         $user = $this->requireUser($request);
-        $report = $this->reportFrom($params);
+        $report = $this->reportFrom($user, $params);
         $input = self::reportInput($request);
         $customRaw = self::customInput($request);
 
@@ -153,7 +154,7 @@ final class ReportController extends Controller
     public function changeKind(Request $request, array $params): Response
     {
         $user = $this->requireUser($request);
-        $report = $this->reportFrom($params);
+        $report = $this->reportFrom($user, $params);
 
         try {
             $changed = $this->app->reportService()->changeKind($user, $report->id, ReportKind::fromSlug($request->post('to')), $request->post('note'));
@@ -177,7 +178,7 @@ final class ReportController extends Controller
     public function strike(Request $request, array $params): Response
     {
         $user = $this->requireUser($request);
-        $report = $this->reportFrom($params);
+        $report = $this->reportFrom($user, $params);
 
         try {
             $this->app->reportService()->strike($user, $report->id, $request->post('reason'));
@@ -297,13 +298,22 @@ final class ReportController extends Controller
         return $report->growoutId === null ? null : $this->app->growoutRepository()->find($report->growoutId);
     }
 
-    /** @param array<string, string> $params */
-    private function reportFrom(array $params): Report
+    /**
+     * The report an address names. One this member may not read answers "not
+     * found" like a number that was never used, so the answer does not tell
+     * them that someone has a draft or a private note there.
+     *
+     * @param array<string, string> $params
+     */
+    private function reportFrom(User $user, array $params): Report
     {
         $id = $params['id'] ?? '';
         $report = ctype_digit($id) ? $this->app->reportRepository()->find((int) $id) : null;
+        if ($report === null || !$this->app->reportReader()->canSee($user, $report)) {
+            throw HttpException::notFound('There is no note or grow report at that address.');
+        }
 
-        return $report ?? throw HttpException::notFound('There is no note or grow report at that address.');
+        return $report;
     }
 
     /** @param array<string, string> $params */

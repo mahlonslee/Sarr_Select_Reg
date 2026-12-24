@@ -223,11 +223,12 @@ final class StageRequestController extends Controller
         $user = $this->currentUser();
         $blockers = $reader->blockers($plant);
         $nameFix = null;
+        $nameTaken = $reader->nameIsTaken($plant);
         if ($reader->nameProblem($plant) !== null) {
             $nameFix = $this->app->plantService()->canEdit($user, $plant)
                 ? 'edit'
                 : ($this->app->correctionReader()->linkFor($user, CorrectionTarget::Plant, $plant->id)['canSuggest'] ? 'suggest' : null);
-            if ($nameFix !== 'edit') {
+            if ($nameFix !== 'edit' && !$nameTaken) {
                 // The rule's own sentence sends the reader to the Edit page, which this member does not have.
                 $blockers = [self::nameProblemForOthers($plant)];
             }
@@ -239,6 +240,7 @@ final class StageRequestController extends Controller
             'blockers'    => $blockers,
             'openRequest' => $reader->open($plant),
             'nameFix'     => $nameFix,
+            'nameTaken'   => $nameTaken,
             'declined'    => $reader->declineToAnswer($plant),
             'evidence'    => $this->app->evidenceService()->summary($plant),
             'old'         => $input,

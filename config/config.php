@@ -10,12 +10,13 @@ declare(strict_types=1);
  * only the values that differ there. config.local.php is loaded on top of
  * this file (see SarrSelectReg\Core\Config::load()).
  *
- * TEN SETTINGS CAN ALSO BE CHANGED ON THE SITE, at Admin > Settings: the
+ * ELEVEN SETTINGS CAN ALSO BE CHANGED ON THE SITE, at Admin > Settings: the
  * site name (app.name), the three guidelines for a Cultivar
  * (evidence.cultivar.*), the three higher ones for a Registered Cultivar
  * (evidence.registered_cultivar.*), the Registered Cultivar approval rule
- * (review.registered_cultivar.*) and whether new accounts wait for an
- * Admin's approval (accounts.approve_new). Each is marked "Admin > Settings" below.
+ * (review.registered_cultivar.*), whether new accounts wait for an Admin's
+ * approval (accounts.approve_new) and how to reach an Admin
+ * (app.admin_contact). Each is marked "Admin > Settings" below.
  * For those, the value here (or in config.local.php) is the DEFAULT: a value
  * an Admin saved on the page wins over both files until "Back to the default"
  * is pressed there. Every other setting is changed only in the files.

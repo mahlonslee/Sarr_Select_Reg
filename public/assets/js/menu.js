@@ -10,6 +10,9 @@
  * The member's own menu (data-account-menu) is a <details> list that opens and
  * closes by itself; this only closes it when the member clicks elsewhere or
  * presses Escape, as a menu is expected to.
+ *
+ * On a phone the Admin pages' second menu (.sub-nav) is one row that scrolls
+ * sideways; it is scrolled so that the page the Admin is on shows.
  */
 (function () {
     'use strict';
@@ -56,6 +59,20 @@
         });
     }
 
+    function showCurrentAdminPage() {
+        var bar = document.querySelector('.sub-nav');
+        var current = bar && bar.querySelector('.is-current');
+        if (!current) {
+            return;
+        }
+
+        // Only the bar is scrolled, not the page; a bar that fits its line does not move.
+        var link = current.getBoundingClientRect();
+        var box = bar.getBoundingClientRect();
+        bar.scrollLeft += link.left - box.left - (box.width - link.width) / 2;
+    }
+
     setUpMainMenu();
     setUpAccountMenu();
+    showCurrentAdminPage();
 }());

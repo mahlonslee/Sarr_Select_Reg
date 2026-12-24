@@ -93,7 +93,7 @@ final class PlantStageService
             $this->history->add($plant->id, $from, $to, $note, $actor->id);
             $this->changeLog->record($actor->id, 'stage', self::ENTITY, $plant->id, 'stage', $from->value, $to->value, $note);
             // A request starts from one stage (D104), so an open one cannot be decided any more.
-            $this->requestCloser->stageRequestOf($plant->id, $actor->id, 'Placed directly by ' . $actor->displayName);
+            $this->requestCloser->stageRequestOf($plant->id, $actor->id, RequestCloser::PLACED_DIRECTLY);
         });
 
         return $this->existing($plantId);

@@ -87,6 +87,7 @@ final class Database
     /**
      * First row of the result, or null when there are no rows.
      *
+     * @param array<int|string, mixed> $params
      * @return array<string, mixed>|null
      */
     public function fetchOne(string $sql, array $params = []): ?array
@@ -96,13 +97,22 @@ final class Database
         return $row === false ? null : $row;
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Every row of the result.
+     *
+     * @param array<int|string, mixed> $params
+     * @return list<array<string, mixed>>
+     */
     public function fetchAll(string $sql, array $params = []): array
     {
         return $this->run($sql, $params)->fetchAll();
     }
 
-    /** The first column of the first row (for COUNT(*) and similar), or null. */
+    /**
+     * The first column of the first row (for COUNT(*) and similar), or null.
+     *
+     * @param array<int|string, mixed> $params
+     */
     public function fetchValue(string $sql, array $params = []): mixed
     {
         $value = $this->run($sql, $params)->fetchColumn();
@@ -110,7 +120,12 @@ final class Database
         return $value === false ? null : $value;
     }
 
-    /** @return list<mixed> the first column of every row */
+    /**
+     * The first column of every row.
+     *
+     * @param array<int|string, mixed> $params
+     * @return list<mixed>
+     */
     public function fetchColumn(string $sql, array $params = []): array
     {
         return $this->run($sql, $params)->fetchAll(PDO::FETCH_COLUMN);

@@ -91,11 +91,12 @@ final class GrowerCopyReader
         $more = new ShowMore('holders', self::HOLDERS_SHOWN, $batches, $this->copies->countNamedGrowingForPlant($plant->id, $seesAll, $viewerId));
         $named = $this->copies->namedGrowingForPlant($plant->id, $seesAll, $more->limit(), $viewerId);
         $sources = [];
-        $receipts = $this->receipts->forCopies(array_map(static fn (GrowerCopy $copy): int => $copy->id, $named));
+        $receipts = [];
+        $receiptsByCopy = $this->receipts->forCopies(array_map(static fn (GrowerCopy $copy): int => $copy->id, $named));
         foreach ($named as $copy) {
             $sources[$copy->id] = $this->sourceShownTo($viewer, $copy);
-            foreach ($receipts[$copy->id] ?? [] as $i => $receipt) {
-                $receipts[$copy->id][$i] = ['receipt' => $receipt, 'source' => $this->sourceShownTo($viewer, $copy, $receipt)];
+            foreach ($receiptsByCopy[$copy->id] ?? [] as $receipt) {
+                $receipts[$copy->id][] = ['receipt' => $receipt, 'source' => $this->sourceShownTo($viewer, $copy, $receipt)];
             }
         }
 

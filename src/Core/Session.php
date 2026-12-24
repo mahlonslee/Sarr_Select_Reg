@@ -27,7 +27,7 @@ final class Session
     /** Where the time of the session's last page is kept (a Unix time). */
     private const LAST_ACTIVE_KEY = '_last_active';
 
-    /** The values when this is an in-memory session; null for the real PHP session. */
+    /** @var array<string, mixed>|null the values when this is an in-memory session; null for the real PHP session */
     private ?array $memory = null;
 
     /**
@@ -121,6 +121,19 @@ final class Session
             $this->clear();
         }
         $this->set(self::LAST_ACTIVE_KEY, $now);
+    }
+
+    /**
+     * Save the session and let go of its file before long work. PHP lets one
+     * page at a time use a session, so without this the member's other pages
+     * wait until the work is done. The next get() or set() opens it again and
+     * reads it afresh. Does nothing for an in-memory session.
+     */
+    public function release(): void
+    {
+        if ($this->memory === null && session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
     }
 
     public function get(string $key, mixed $default = null): mixed

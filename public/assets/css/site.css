@@ -2,11 +2,17 @@
    Sarracenia Selection & Registry — site styles
 
    Organisation:
-     1. Theme colours (light and dark) as CSS variables
-     2. Base elements
-     3. Layout: header, menu, page, footer
-     4. Components: cards, buttons, messages, fact lists, stage pills, forms, tables
-     5. Small screens
+     1. Theme colours (light and dark) and shared values, as CSS variables
+     2. Base elements: what a plain HTML element looks like
+     3. Layout: header, menus, page and footer
+     4. Components: parts that more than one page uses
+     5. Parts of one page
+     6. Screen widths: everything that changes with the width of the window
+
+   Where a new rule goes: in section 4 when another page could use it, otherwise
+   under its page's name in section 5. What it does at another width goes in
+   section 6, never beside the rule itself. There the blocks come in the order
+   in which they must overrule each other.
 
    Class names follow a simple BEM style: .block, .block__part, .block--variant.
    State classes start with "is-" (e.g. .is-current).
@@ -16,10 +22,12 @@
    Contrast (WCAG 2.2 AA, docs/ACCESSIBILITY.md): tests/Pages/ThemeContrastTest.php
    reads section 1 and fails when a pair of colours used together is too close,
    in either theme. A new pair of colours belongs in that test's list.
+
+   Changing this file without changing the look: tests/Browser/README.md.
    ========================================================================== */
 
 
-/* 1. Theme colours ---------------------------------------------------------- */
+/* 1. Theme colours and shared values --------------------------------------- */
 
 :root,
 [data-theme="light"] {
@@ -39,13 +47,19 @@
     --color-focus: #1d4ed8;           /* the outline around whatever has the keyboard focus */
     --color-header-background: #2f5233;
     --color-header-text: #f7f3ea;
+    --color-header-line: rgba(255, 255, 255, 0.45);   /* edges of buttons and menus in the header */
+    --color-header-line-hover: rgba(255, 255, 255, 0.7);
+    --color-header-hover: rgba(255, 255, 255, 0.08);  /* behind a menu item pointed at */
+    --color-header-button-hover: rgba(255, 255, 255, 0.1);
     --color-success: #2f6b35;
     --color-warning: #8a6a12;
     --color-error: #9b2226;
     --color-danger-text: #ffffff;     /* text on a button filled with the error colour */
 
-    /* The rounded corners of photos (the same as most cards and boxes). */
-    --radius: 6px;
+    /* Not colours, so the same in both themes. */
+    --radius: 6px;                    /* the rounded corners of photos, buttons, fields and boxes */
+    --font-text: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --font-heading: Georgia, "Palatino Linotype", "Book Antiqua", serif;
 
     /* Stage colours, lowest to highest stage. */
     --stage-1: #d9e4cf;
@@ -155,7 +169,7 @@
 }
 
 
-/* 2. Base elements ---------------------------------------------------------- */
+/* 2. Base elements --------------------------------------------------------- */
 
 *,
 *::before,
@@ -167,7 +181,7 @@ body {
     margin: 0;
     background: var(--color-background);
     color: var(--color-text);
-    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-family: var(--font-text);
     font-size: 16px;
     line-height: 1.55;
 }
@@ -175,14 +189,16 @@ body {
 h1,
 h2,
 h3 {
-    font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+    font-family: var(--font-heading);
     color: var(--color-heading);
     line-height: 1.25;
     margin: 0 0 0.5em;
 }
 
 h1 { font-size: 2rem; }
+
 h2 { font-size: 1.45rem; }
+
 h3 { font-size: 1.15rem; }
 
 /* A sub-heading that follows other content in a card needs air above it. */
@@ -191,6 +207,7 @@ h3 { font-size: 1.15rem; }
 }
 
 a { color: var(--color-link); }
+
 a:hover { color: var(--color-link-hover); }
 
 /* Keyboard focus: one outline for every link, button and form field, in a
@@ -224,10 +241,32 @@ main:focus {
 }
 
 p { margin: 0 0 0.8em; }
+
 p:last-child { margin-bottom: 0; }
 
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+select,
+textarea {
+    width: 100%;
+    font: inherit;
+    padding: 8px 10px;
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius);
+    background: var(--color-background);
+    color: var(--color-text);
+}
 
-/* 3. Layout ----------------------------------------------------------------- */
+textarea {
+    min-height: 5em;
+    resize: vertical;
+}
+
+
+/* 3. Layout: header, menus, page and footer -------------------------------- */
 
 /* "Skip to content": the first link of every page, for people who use the
    keyboard. Out of sight until it has the focus, then at the top left corner. */
@@ -237,7 +276,7 @@ p:last-child { margin-bottom: 0; }
     top: -100px;
     z-index: 10;
     padding: 8px 14px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--color-surface);
     color: var(--color-text);
 }
@@ -293,7 +332,7 @@ p:last-child { margin-bottom: 0; }
 
 /* Two classes, so this beats .btn (section 4), which also sets display. */
 .site-header__inner .site-header__menu-button {
-    display: none; /* shown on small screens with JavaScript, section 5 */
+    display: none; /* shown on small screens with JavaScript, section 6 */
 }
 
 /* The member's own menu under their name (layout/account-menu.php, D185): a <details>
@@ -324,28 +363,14 @@ p:last-child { margin-bottom: 0; }
     margin: 0;
     padding: 6px;
     list-style: none;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    border-radius: 6px;
+    border: 1px solid var(--color-header-line);
+    border-radius: var(--radius);
     background: var(--color-header-background);
 }
 
 .account-menu__link {
     display: block;
-    padding: 6px 12px;
-    border-radius: 6px;
-    color: var(--color-header-text);
-    text-decoration: none;
     white-space: nowrap;
-}
-
-.account-menu__link:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--color-header-text);
-}
-
-.account-menu__link.is-current {
-    background: var(--color-accent);
-    color: var(--color-accent-text);
 }
 
 .main-nav {
@@ -357,21 +382,49 @@ p:last-child { margin-bottom: 0; }
     gap: 6px;
 }
 
-.main-nav__link {
+/* The links of the main menu and of the member's menu. */
+.main-nav__link,
+.account-menu__link {
+    padding: 6px 12px;
+    border-radius: var(--radius);
     color: var(--color-header-text);
     text-decoration: none;
-    padding: 6px 12px;
-    border-radius: 6px;
 }
 
-.main-nav__link:hover {
-    background: rgba(255, 255, 255, 0.08);
+.main-nav__link:hover,
+.account-menu__link:hover {
+    background: var(--color-header-hover);
     color: var(--color-header-text);
 }
 
-.main-nav__link.is-current {
+/* The Admin pages' second menu. */
+.sub-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.sub-nav__link {
+    padding: 4px 12px;
+    border-radius: var(--radius);
+    text-decoration: none;
+}
+
+/* The page the visitor is on, in any of the menus. */
+.main-nav__link.is-current,
+.account-menu__link.is-current,
+.sub-nav__link.is-current {
     background: var(--color-accent);
     color: var(--color-accent-text);
+}
+
+/* "Fields ›" trail above a page heading. */
+.breadcrumb {
+    margin: 0 0 4px;
+    font-size: 0.9rem;
 }
 
 .page {
@@ -389,9 +442,11 @@ p:last-child { margin-bottom: 0; }
 }
 
 
-/* 4. Components ------------------------------------------------------------- */
+/* 4. Components: parts that more than one page uses ------------------------ */
 
-/* Cards: the boxed sections every page is built from. */
+/* Cards - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* The boxed sections every page is built from. */
 .card {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
@@ -400,23 +455,59 @@ p:last-child { margin-bottom: 0; }
     margin-bottom: 20px;
 }
 
-.card--hero h1 {
-    font-size: 2.2rem;
-}
-
 /* A narrower card for short forms such as Sign in. */
 .card--narrow {
     max-width: 480px;
 }
 
-/* Buttons. */
+/* Cards side by side, wrapping on narrow screens (Admin home). */
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.card-grid .card {
+    margin-bottom: 0;
+}
+
+/* A card heading with buttons on the right. */
+.card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.card__header h2 {
+    margin: 0;
+}
+
+/* Two cards of a plant's page side by side (Makeup and Traits) where there
+   is room for both, one above the other on a phone. A card that is not
+   drawn leaves the whole width to the other. The cards keep their own
+   bottom margin, so the pair needs none. */
+.card-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    column-gap: 20px;
+}
+
+.card--hero h1 {
+    font-size: 2.2rem;
+}
+
+/* Buttons - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
 .btn {
     display: inline-block;
     font: inherit;
     font-size: 0.95rem;
     line-height: 1.2;
     padding: 8px 16px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     border: 1px solid var(--color-accent);
     background: var(--color-accent);
     color: var(--color-accent-text);
@@ -445,20 +536,366 @@ p:last-child { margin-bottom: 0; }
 
 .btn--header {
     background: transparent;
-    border-color: rgba(255, 255, 255, 0.45);
+    border-color: var(--color-header-line);
     color: var(--color-header-text);
     padding: 5px 12px;
     font-size: 0.85rem;
 }
 
 .btn--header:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.7);
+    background: var(--color-header-button-hover);
+    border-color: var(--color-header-line-hover);
 }
 
 .btn--small {
     padding: 4px 10px;
     font-size: 0.85rem;
+}
+
+/* For actions that remove something for good. */
+.btn--danger {
+    background: var(--color-error);
+    border-color: var(--color-error);
+    color: var(--color-danger-text);
+}
+
+.btn--danger:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Pills and small labels - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* What every pill has in common; its colours follow. */
+.stage-pill,
+.class-pill,
+.trait-pill,
+.group-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Stage pills: one colour per stage, lowest (1) to highest (5). */
+.stage-pill { color: var(--stage-text); }
+.stage-pill--1 { background: var(--stage-1); }
+.stage-pill--2 { background: var(--stage-2); }
+.stage-pill--3 { background: var(--stage-3); }
+.stage-pill--4 { background: var(--stage-4); }
+.stage-pill--5 { background: var(--stage-5); color: var(--stage-5-text); }
+
+/* The hybrid class of a plant, beside its stage pill (not a stage, so its own colour). */
+.class-pill {
+    color: var(--class-pill-text);
+    background: var(--class-pill);
+}
+
+/* A trait the plant shows ("Anthocyanin-free") or carries ("Lidless carrier"), after the class pill. */
+.trait-pill {
+    color: var(--trait-pill-text);
+    background: var(--trait-pill);
+}
+
+/* Group-level pills: the three levels above a plant's own record (Directional Cross, Seed Cross,
+   Growout), widest group first. Their own colours, not stage colours: a group is not a stage. */
+.group-pill { color: var(--group-text); }
+.group-pill--1 { background: var(--group-1); }
+.group-pill--2 { background: var(--group-2); }
+.group-pill--3 { background: var(--group-3); }
+
+/* Where a cultivar is registered, directly after the stage pill: "Registered here", "ICPS" (not stages, so not pill colours). */
+.registration-label {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+/* The key to the trait pills (plants/trait-key.php, D197): "AF Anthocyanin-free · VL Veinless". */
+.trait-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.trait-key__entry {
+    white-space: nowrap;
+}
+
+.trait-key__sep {
+    color: var(--color-muted);
+}
+
+/* Messages - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* One-time messages (Flash). */
+.flash {
+    border: 1px solid currentColor;
+    border-left-width: 5px;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    background: var(--color-surface);
+}
+
+/* "For your information": nothing went wrong and nothing was changed. */
+.flash--info { color: var(--color-text); }
+.flash--success { color: var(--color-success); }
+.flash--warning { color: var(--color-warning); }
+.flash--error { color: var(--color-error); }
+
+/* Above a record's edit form opened with "Make this change" (partials/correction-banner). */
+.correction-banner {
+    border-left: 5px solid var(--color-heading);
+}
+
+/* Lists of facts - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* Fact lists: label on the left, value on the right (record details). */
+.facts {
+    display: grid;
+    grid-template-columns: minmax(9em, max-content) 1fr;
+    gap: 8px 20px;
+    margin: 0;
+}
+
+.facts dt {
+    font-weight: 600;
+    color: var(--color-muted);
+}
+
+.facts dd {
+    margin: 0;
+    overflow-wrap: break-word; /* a name may be one very long word */
+}
+
+.facts--compact {
+    margin-bottom: 16px;
+}
+
+/* Forms - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+.form-field {
+    margin-bottom: 14px;
+}
+
+.form-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.form-field__help {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+/* Something to look at that does not stop the save (D205). */
+.form-field__warning {
+    margin: 4px 0;
+    color: var(--color-warning);
+    font-size: 0.85rem;
+}
+
+.form-field__error {
+    color: var(--color-error);
+    font-size: 0.9rem;
+}
+
+.form-field.has-error input,
+.form-field.has-error select,
+.form-field.has-error textarea {
+    border-color: var(--color-error);
+}
+
+/* A checkbox with its text beside it. */
+.form-field .form-field__check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: normal;
+}
+
+/* "Converting photo 2 of 3..." under the file box of the upload form. */
+.form-field__status {
+    font-size: 0.9rem;
+}
+
+.form-field__status.is-error {
+    color: var(--color-error);
+}
+
+.form-footer {
+    margin-top: 16px;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+}
+
+.form-stack {
+    max-width: 520px;
+}
+
+/* A long form uses the card's whole width (Add and Edit a plant). Its groups
+   set their fields side by side with .form-columns; a field on its own keeps
+   the width of an ordinary form. */
+.form-stack--wide {
+    max-width: none;
+}
+
+.form-stack--wide > .form-field:not(.form-field__group),
+.form-stack--wide > .form-field__group > .form-field {
+    max-width: 520px;
+}
+
+/* Fields beside each other, two to a row where there is room, one under
+   another on a phone and in an ordinary form. */
+.form-columns {
+    display: grid;
+    /* At least 20rem each, and never three: 40% leaves room for two. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, 40%)), 1fr));
+    column-gap: 24px;
+}
+
+/* The heading of a section of custom fields in a form. */
+.form-section {
+    margin-top: 22px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+}
+
+/* Only the side margins are reset: a group that is also a .form-field keeps
+   that class's space below it, like every other field. */
+.form-field__group {
+    border: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding: 0;
+}
+
+.form-field__group legend {
+    font-weight: 600;
+    margin-bottom: 4px;
+    padding: 0;
+}
+
+/* A group's own help (the paragraph under its legend) is set apart from the
+   first field of the group, so the two do not read as one. */
+.form-field__group > .form-field__help:not(:last-child) {
+    margin-bottom: 12px;
+}
+
+/* The line that opens a folded part of a form. */
+.form-help-more > summary,
+.block-form summary {
+    cursor: pointer;
+    color: var(--color-link);
+    padding: 2px 0; /* at least 24 px tall, WCAG 2.2's smallest target (D185) */
+}
+
+/* "More about names" and its kind on Add a plant (D190): the field's help is
+   one line, and the full explanation is folded under this link. Its own
+   paragraphs keep the small muted type of the help. */
+.form-help-more {
+    margin: 4px 0 12px;
+}
+
+.form-help-more > summary {
+    font-size: 0.85rem;
+}
+
+.form-help-more p {
+    margin: 6px 0 0;
+}
+
+.check-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+}
+
+.check-list [hidden] {
+    display: none;
+}
+
+/* Short inputs: numbers, yes/no. */
+input.input--short,
+select.input--short {
+    max-width: 12em;
+}
+
+/* Year / month / day / approximate, side by side. */
+.date-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.date-input label {
+    display: grid;
+    gap: 2px;
+    font-weight: normal;
+}
+
+/* "Approximate" keeps its box beside its text, also where the date is not
+   inside a .form-field (the small forms of the clones table). */
+.date-input .form-field__check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.date-input select {
+    width: auto;
+}
+
+.date-input .date-input__year {
+    width: 6em;
+}
+
+/* Under a field of the settings page: its default, and the button back to it. */
+.setting-default {
+    margin: 6px 0 0;
+}
+
+.setting-default .btn {
+    margin-left: 6px;
+}
+
+/* "Block…" opens a small reason form inside the users table. */
+.block-form summary {
+    font-size: 0.9rem;
+}
+
+.block-form form {
+    margin-top: 6px;
+    display: grid;
+    gap: 6px;
+}
+
+/* An open form keeps clear of whatever follows it (often the next "…" link). */
+.block-form[open] {
+    margin-bottom: 10px;
+}
+
+/* The grid would stretch a button across the whole form; keep it its own width. */
+.block-form form .btn {
+    justify-self: start;
 }
 
 /* A form that sits inside a line of text or a table cell (e.g. Sign out). */
@@ -482,44 +919,105 @@ p:last-child { margin-bottom: 0; }
     flex: none;
 }
 
-/* The Plants list's filters on two lines (D175, D180): the search box, stage,
-   class and the Search button; under them the species and trait filters. Both
-   lines have the same columns, so the boxes line up: the search box and the
-   species box twice as wide as the others, the button in a column of its own.
-   The second line is a <details>; its "More filters" summary is for a phone
-   only (section 5), so here the line always shows. */
-.plant-filters {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 16px;
-}
+/* Tables - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-.plant-filters__line {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 6.5rem;
-    gap: 6px;
-    align-items: center;
-}
-
-.plant-filters__line input,
-.plant-filters__line select {
+.table {
     width: 100%;
-    min-width: 0;
+    border-collapse: collapse;
 }
 
-.plant-filters__more > summary {
+.table th,
+.table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+}
+
+.table th {
+    color: var(--color-muted);
+    font-weight: 600;
+}
+
+/* A further line under the one above it: a holder's later receipt in a plant's Collections table (D159). */
+.table__subline td:first-child {
+    padding-left: 26px;
+}
+
+/* A one-word result in a table: a backup that verified, or one that failed. */
+.status-word--good { color: var(--color-success); }
+.status-word--bad { color: var(--color-error); }
+
+/* A folder's full path is one long word: let it break rather than run off a phone's screen. */
+.path {
+    overflow-wrap: anywhere;
+}
+
+/* Wide tables scroll sideways on phones instead of breaking the page.
+   "position: relative" keeps a .visually-hidden label of a far column inside
+   the box; without it the label, placed off to the right, widens the whole page.
+   A box that does scroll can take the keyboard focus (table-scroll.js), so the
+   arrow keys scroll it. */
+.table-scroll {
+    position: relative;
+    overflow-x: auto;
+}
+
+/* The small square photo in the first column of a list of plants. */
+.table__thumb {
+    width: 48px;
+    padding-right: 0;
+}
+
+/* When no row of the list has a photo, the column is left out. */
+.table:not(:has(.table__thumb .list-thumb)) .table__thumb {
     display: none;
 }
 
-/* The second Search button, after "More filters", is for a phone only
-   (section 5, D198). */
-.plant-filters__submit--phone {
-    display: none;
+.list-thumb {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+/* A parent's name in a list with its plant's thumbnail in front of it
+   (partials/list-parents.php, D176). The thumbnail sits in the line of text,
+   so a long name still wraps as before, at every width. */
+.list-thumb--small {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    margin-right: 2px; /* with the space after it, about 6px */
+    vertical-align: middle;
+    border-radius: 3px;
+}
+
+/* A long heading that may wrap, such as "Pod parent × pollen parent" in the
+   Plants and Crosses lists: kept on one line it would be the narrowest its
+   column can be, and the list would be wider than a 1024 px window (D187). */
+.table__wrap-heading .sort-link {
+    white-space: normal;
+}
+
+/* What is out of use, such as a retired choice or an ended clone: still listed,
+   in the muted colour, which reads at 4.5 to 1. Its links and buttons keep their
+   own colours, because they still work; only its picture is faded. */
+.is-retired td {
+    color: var(--color-muted);
+}
+
+.is-retired .list-thumb {
+    opacity: 0.6;
+}
+
+.order-cell {
+    width: 1%;
 }
 
 /* The "Sort by" dropdown of a sorted list (partials/sort-select.php), shown
-   on a phone only (section 5), where the column headings of its table
+   on a phone only (section 6), where the column headings of its table
    (.table--sort-select) are hidden: the Plants, Crosses and Growers lists
    (D180, D187). */
 .sort-select {
@@ -560,6 +1058,41 @@ p:last-child { margin-bottom: 0; }
     opacity: 0.55;
 }
 
+/* The line under a search box that gives its full hint, when the box itself
+   holds only a short example (the Crosses list). */
+.search-hint {
+    margin: 4px 0 0;
+}
+
+/* More of a list: pages and "Show more" - - - - - - - - - - - - - - - - - */
+
+/* Previous / Next links under a list shown a page at a time (partials/pagination). */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-top: 16px;
+}
+
+/* An inactive "← Previous" or "Next →": the muted colour alone, which reads at 4.5 to 1
+   (made fainter, it did not). */
+.pagination__link.is-disabled {
+    color: var(--color-muted);
+}
+
+/* The "Show more" link under a section that shows its first rows only (partials/show-more). */
+.show-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-top: 16px;
+}
+
+/* Search suggestions - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
 /* Suggestions under a search box (search-suggest.js, D171). The script wraps
    the box in .search-suggest, which takes the room the box had in its line,
    and puts the list under it, over whatever follows. Without the script none
@@ -568,11 +1101,6 @@ p:last-child { margin-bottom: 0; }
     position: relative;
     flex: 1 1 14em;
     min-width: 0;
-}
-
-.home-search .search-suggest {
-    flex: 1 1 220px;
-    max-width: 420px;
 }
 
 .search-suggest__list {
@@ -589,7 +1117,7 @@ p:last-child { margin-bottom: 0; }
     list-style: none;
     background: var(--color-surface);
     border: 1px solid var(--color-field-border);
-    border-radius: 6px;
+    border-radius: var(--radius);
 }
 
 .search-suggest__option {
@@ -630,588 +1158,7 @@ p:last-child { margin-bottom: 0; }
     color: var(--color-accent-text);
 }
 
-/* The Seed Crosses and Growouts an ID search on /crosses also found (D171). */
-.id-matches__list {
-    margin: 0 0 8px;
-    padding-left: 1.2em;
-}
-
-/* One-time messages (Flash). */
-.flash {
-    border: 1px solid currentColor;
-    border-left-width: 5px;
-    border-radius: 6px;
-    padding: 10px 14px;
-    margin-bottom: 16px;
-    background: var(--color-surface);
-}
-
-/* "For your information": nothing went wrong and nothing was changed. */
-.flash--info { color: var(--color-text); }
-.flash--success { color: var(--color-success); }
-.flash--warning { color: var(--color-warning); }
-.flash--error { color: var(--color-error); }
-
-/* Fact lists: label on the left, value on the right (record details). */
-.facts {
-    display: grid;
-    grid-template-columns: minmax(9em, max-content) 1fr;
-    gap: 8px 20px;
-    margin: 0;
-}
-
-.facts dt {
-    font-weight: 600;
-    color: var(--color-muted);
-}
-
-.facts dd {
-    margin: 0;
-}
-
-.facts--compact {
-    margin-bottom: 16px;
-}
-
-/* A cross's parent in its facts list: the linked plant's thumbnail beside
-   the name (D173). Without a thumbnail the text starts where it always did. */
-.cross-parent {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.cross-parent__create {
-    margin-left: 0.5em;
-    white-space: nowrap;
-}
-
-/* Stage pills: one colour per stage, lowest (1) to highest (5). */
-.stage-pill {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--stage-text);
-    white-space: nowrap;
-}
-
-.stage-pill--1 { background: var(--stage-1); }
-.stage-pill--2 { background: var(--stage-2); }
-.stage-pill--3 { background: var(--stage-3); }
-.stage-pill--4 { background: var(--stage-4); }
-.stage-pill--5 { background: var(--stage-5); color: var(--stage-5-text); }
-
-/* The hybrid class of a plant, beside its stage pill (not a stage, so its own colour). */
-.class-pill {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--class-pill-text);
-    background: var(--class-pill);
-    white-space: nowrap;
-}
-
-/* A trait the plant shows ("Anthocyanin-free") or carries ("Lidless carrier"), after the class pill. */
-.trait-pill {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--trait-pill-text);
-    background: var(--trait-pill);
-    white-space: nowrap;
-}
-
-/* Group-level pills: the three levels above a plant's own record (Directional Cross, Seed Cross,
-   Growout), widest group first. Their own colours, not stage colours: a group is not a stage. */
-.group-pill {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--group-text);
-    white-space: nowrap;
-}
-
-.group-pill--1 { background: var(--group-1); }
-.group-pill--2 { background: var(--group-2); }
-.group-pill--3 { background: var(--group-3); }
-
-/* The levels in order, one pill after another, ending at the first stage pill.
-   About's classification levels (D196) are laid out the same way, with "›" as
-   the plant page's line has (see "Browse by classification" below, D197). */
-.group-levels,
-.classification-levels {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 4px;
-    list-style: none;
-    padding: 0;
-    margin: 0 0 12px;
-}
-
-.group-levels li + li::before {
-    content: "\2192";
-    content: "\2192" / "";       /* drawn only: the list itself says the order */
-    margin-right: 4px;
-    color: var(--color-muted);
-}
-
-/* Two cards of a plant's page side by side (Makeup and Traits) where there
-   is room for both, one above the other on a phone. A card that is not
-   drawn leaves the whole width to the other. The cards keep their own
-   bottom margin, so the pair needs none. */
-.card-pair {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-    column-gap: 20px;
-}
-
-/* The Makeup card of a plant's page: the makeup in words, then the bar. */
-.makeup-line {
-    margin-bottom: 10px;
-}
-
-/* An SVG 100 long, stretched to the card's width. Each species is a <rect>
-   with a thin gap after it; what the shares leave of 100 ("Unknown") shows
-   the bar's own background. */
-.makeup-bar {
-    display: block;
-    width: 100%;
-    max-width: 560px;
-    height: 12px;
-    border-radius: 6px;
-    background: var(--color-background);
-    overflow: hidden;
-}
-
-.makeup-bar__part--alata { fill: var(--species-alata); }
-.makeup-bar__part--flava { fill: var(--species-flava); }
-.makeup-bar__part--leucophylla { fill: var(--species-leucophylla); }
-.makeup-bar__part--minor { fill: var(--species-minor); }
-.makeup-bar__part--psittacina { fill: var(--species-psittacina); }
-.makeup-bar__part--purpurea { fill: var(--species-purpurea); }
-.makeup-bar__part--purpurea_purpurea { fill: var(--species-purpurea-purpurea); }
-.makeup-bar__part--purpurea_venosa { fill: var(--species-purpurea-venosa); }
-.makeup-bar__part--purpurea_montana { fill: var(--species-purpurea-montana); }
-.makeup-bar__part--purpurea_rosea { fill: var(--species-purpurea-rosea); }
-.makeup-bar__part--rubra { fill: var(--species-rubra); }
-.makeup-bar__part--rubra_jonesii { fill: var(--species-rubra-jonesii); }
-.makeup-bar__part--alabamensis { fill: var(--species-alabamensis); }
-/* Rubra var. Alabamensis (a variety since 0051, D193) keeps the shade it had as a species. */
-.makeup-bar__part--rubra_alabamensis { fill: var(--species-rubra-alabamensis); }
-.makeup-bar__part--oreophila { fill: var(--species-oreophila); }
-.makeup-bar__part--other { fill: var(--species-other); }
-
-/* Custom fields of the section "Makeup", under the bar. */
-.makeup-facts {
-    margin-top: 16px;
-}
-
-/* Custom fields of the section "Traits", when no trait is recorded above them. */
-.trait-facts {
-    margin-top: 16px;
-}
-
-/* The dropdowns of the plant form's Traits group: as many beside each other
-   as fit, each wide enough for its longest choice. */
-.trait-choices {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
-    gap: 10px 18px;
-    margin-top: 8px;
-}
-
-.trait-choices__one label {
-    display: block;
-    font-weight: 400;
-}
-
-/* The share rows of the plant form's Makeup group (D193, D198): species,
-   variety and share in three columns of the same width in every row. A row
-   whose variety is hidden (a species with no varieties, or none chosen:
-   dependent-select.js) keeps the variety's column empty, so the Share boxes
-   line up. On a phone (section 5) the species and the share share a line and
-   the variety goes under them. An error goes under its row. */
-.makeup-rows {
-    display: grid;
-    gap: 10px;
-    margin-top: 8px;
-}
-
-.makeup-row {
-    display: grid;
-    grid-template-columns: minmax(0, 14rem) minmax(0, 14rem) 7em;
-    grid-template-areas: "species variety share";
-    align-items: end;
-    gap: 6px 12px;
-}
-
-.makeup-row__species {
-    grid-area: species;
-}
-
-.makeup-row__variety {
-    grid-area: variety;
-}
-
-.makeup-row__percent {
-    grid-area: share;
-}
-
-.makeup-row__part select {
-    width: 100%;
-}
-
-.makeup-row .form-field__error {
-    grid-column: 1 / -1;
-}
-
-.makeup-row__part label {
-    display: block;
-    font-weight: 400;
-}
-
-.makeup-row__percent input[type="text"] {
-    width: 6em;
-}
-
-/* The running total under the rows (makeup-total.js): marked when the shares
-   come to less than 100 (the rest is "Unknown") or more (refused on Save). */
-.makeup-total {
-    margin: 8px 0 0;
-    font-weight: 700;
-}
-
-.makeup-total--short {
-    color: var(--color-warning);
-}
-
-.makeup-total--over {
-    color: var(--color-error);
-}
-
-/* Where a cultivar is registered, directly after the stage pill: "Registered here", "ICPS" (not stages, so not pill colours). */
-.registration-label {
-    display: inline-block;
-    padding: 1px 8px;
-    border: 1px solid currentColor;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-}
-
-.stage-list {
-    padding-left: 1.2em;
-}
-
-.stage-list li {
-    margin-bottom: 8px;
-}
-
-/* Forms. */
-.form-field {
-    margin-bottom: 14px;
-}
-
-.form-field label {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 4px;
-}
-
-.form-field__help {
-    color: var(--color-muted);
-    font-size: 0.85rem;
-}
-
-/* Something to look at that does not stop the save (D205). */
-.form-field__warning {
-    margin: 4px 0;
-    color: var(--color-warning);
-    font-size: 0.85rem;
-}
-
-.form-field__error {
-    color: var(--color-error);
-    font-size: 0.9rem;
-}
-
-.form-field.has-error input {
-    border-color: var(--color-error);
-}
-
-/* A checkbox with its text beside it. */
-.form-field .form-field__check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: normal;
-}
-
-/* Under a field of the settings page: its default, and the button back to it. */
-.setting-default {
-    margin: 6px 0 0;
-}
-
-.setting-default .btn {
-    margin-left: 6px;
-}
-
-.form-footer {
-    margin-top: 16px;
-    color: var(--color-muted);
-    font-size: 0.9rem;
-}
-
-.form-stack {
-    max-width: 520px;
-}
-
-/* A long form uses the card's whole width (Add and Edit a plant). Its groups
-   set their fields side by side with .form-columns; a field on its own keeps
-   the width of an ordinary form. */
-.form-stack--wide {
-    max-width: none;
-}
-
-.form-stack--wide > .form-field:not(.form-field__group),
-.form-stack--wide > .form-field__group > .form-field {
-    max-width: 520px;
-}
-
-/* Fields beside each other, two to a row where there is room, one under
-   another on a phone and in an ordinary form. */
-.form-columns {
-    display: grid;
-    /* At least 20rem each, and never three: 40% leaves room for two. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, 40%)), 1fr));
-    column-gap: 24px;
-}
-
-/* "Block…" opens a small reason form inside the users table. */
-.block-form summary {
-    cursor: pointer;
-    color: var(--color-link);
-    font-size: 0.9rem;
-    padding: 2px 0; /* at least 24 px tall, WCAG 2.2's smallest target (D185) */
-}
-
-.block-form form {
-    margin-top: 6px;
-    display: grid;
-    gap: 6px;
-}
-
-/* An open form keeps clear of whatever follows it (often the next "…" link). */
-.block-form[open] {
-    margin-bottom: 10px;
-}
-
-/* The grid would stretch a button across the whole form; keep it its own width. */
-.block-form form .btn {
-    justify-self: start;
-}
-
-/* A temporary password an Admin has just issued: large and evenly spaced, to be read or copied once. */
-.temporary-password {
-    display: inline-block;
-    padding: 8px 12px;
-    border: 1px solid var(--color-accent);
-    border-radius: 6px;
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 1.3rem;
-    letter-spacing: 0.08em;
-    overflow-wrap: anywhere;
-    user-select: all;
-}
-
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="number"],
-input[type="search"],
-select,
-textarea {
-    width: 100%;
-    font: inherit;
-    padding: 8px 10px;
-    border: 1px solid var(--color-field-border);
-    border-radius: 6px;
-    background: var(--color-background);
-    color: var(--color-text);
-}
-
-textarea {
-    min-height: 5em;
-    resize: vertical;
-}
-
-/* Tables (record lists). */
-.table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.table th,
-.table td {
-    text-align: left;
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--color-border);
-    vertical-align: middle;
-}
-
-.table th {
-    color: var(--color-muted);
-    font-weight: 600;
-}
-
-/* A cell of small buttons, kept from wrapping word by word: a later receipt's Change and Take off (D159). */
-.table__actions {
-    white-space: nowrap;
-}
-
-/* A further line under the one above it: a holder's later receipt in a plant's Collections table (D159). */
-.table__subline td:first-child {
-    padding-left: 26px;
-}
-
-/* A plant's Collections table (templates/plants/show/collections.php, D183).
-   It is also a .table--stack, so on a phone each grower is a block: the name
-   first, then one line for each value with its column's name before it (the
-   headings themselves are hidden there). A value not recorded is left out of
-   the block; on a wider screen it keeps its column in line. */
-@media (max-width: 500px) {
-    .holders-table__value::before {
-        content: attr(data-label) ": ";
-        color: var(--color-muted);
-    }
-
-    .holders-table td:has(> .holders-table__value--none) {
-        display: none;
-    }
-
-    /* A later receipt's block sits under its grower's, set in a little. */
-    .holders-table .table__subline {
-        padding-left: 16px;
-    }
-
-    .holders-table .table__subline td:first-child {
-        padding-left: 0;
-    }
-}
-
-/* A one-word result in a table: a backup that verified, or one that failed. */
-.status-word--good { color: var(--color-success); }
-.status-word--bad { color: var(--color-error); }
-
-/* A date and time in a table stays on one line; the table scrolls sideways instead. */
-.table__when {
-    white-space: nowrap;
-}
-
-/* A folder's full path is one long word: let it break rather than run off a phone's screen. */
-.path {
-    overflow-wrap: anywhere;
-}
-
-/* Wide tables scroll sideways on phones instead of breaking the page.
-   "position: relative" keeps a .visually-hidden label of a far column inside
-   the box; without it the label, placed off to the right, widens the whole page.
-   A box that does scroll can take the keyboard focus (table-scroll.js), so the
-   arrow keys scroll it. */
-.table-scroll {
-    position: relative;
-    overflow-x: auto;
-}
-
-/* Previous / Next links under a list shown a page at a time (partials/pagination). */
-.pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-top: 16px;
-}
-
-/* An inactive "← Previous" or "Next →": the muted colour alone, which reads at 4.5 to 1
-   (made fainter, it did not). */
-.pagination__link.is-disabled {
-    color: var(--color-muted);
-}
-
-/* The "Show more" link under a section that shows its first rows only (partials/show-more). */
-.show-more {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-    margin-top: 16px;
-}
-
-/* Growout loss entries: a struck-out entry stays listed but is crossed out. */
-.loss-row--struck .loss-row__value {
-    text-decoration: line-through;
-    color: var(--color-muted);
-}
-
-/* Notes and grow reports, listed one under another (partials/report-list.php). */
-.report {
-    border-top: 1px solid var(--color-border);
-    padding: 12px 0 4px;
-}
-
-.report__meta {
-    margin: 0 0 6px;
-    font-size: 0.9rem;
-}
-
-.report__body {
-    margin: 0 0 8px;
-}
-
-/* A struck-out entry is shown only to its author, Moderators and Admins. */
-.report--struck .report__body {
-    text-decoration: line-through;
-    color: var(--color-muted);
-}
-
-.report__struck-note {
-    margin: 0 0 6px;
-    color: var(--color-warning);
-    font-size: 0.9rem;
-}
-
-/* Admin sub-menu (Admin home, Users, Fields, Dropdown lists). */
-.sub-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 18px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.sub-nav__link {
-    padding: 4px 12px;
-    border-radius: 6px;
-    text-decoration: none;
-}
-
-.sub-nav__link.is-current {
-    background: var(--color-accent);
-    color: var(--color-accent-text);
-}
+/* Photos - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 /* Photos (partials/photo-thumbs.php): thumbnails in rows, each with its caption underneath. */
 .photo-strip {
@@ -1266,7 +1213,7 @@ textarea {
    The links inside take the keyboard's focus, which scrolls the row.
    It is a positioned box, so the hidden "Edit photo N" words of each photo
    (.visually-hidden, position: absolute) stay inside the scrolling row
-   instead of widening the page on a phone (R3-17). */
+   instead of widening the page on a phone. */
 .photo-strip--row {
     position: relative;
     display: flex;
@@ -1287,398 +1234,76 @@ textarea {
     font-size: 0.85em;
 }
 
-/* The picture on a photo's own page (photos/show.php). */
-.photo-full {
-    margin: 0 0 16px;
-}
-
-.photo-full img {
-    display: block;
-    max-width: 100%;
-    width: auto;
-    height: auto;
-    max-height: 80vh;
-    border-radius: var(--radius);
-    border: 1px solid var(--color-border);
-}
-
-/* Room between the photo's details and its buttons. */
-.photo-full ~ .button-row {
-    margin-top: 14px;
-}
-
-/* Choosing the thumbnail's square (photos/edit.php, photo-frame.js): the picture with the square drawn on it. */
-.photo-frame {
-    position: relative;
-    display: inline-block;
-    max-width: 100%;
-    line-height: 0;
-    cursor: crosshair;
-    touch-action: none;
-    user-select: none;
-}
-
-.photo-frame img {
-    display: block;
-    max-width: 100%;
-    width: auto;
-    height: auto;
-    max-height: 420px;
-}
-
-/* The wide shadow darkens everything outside the square. */
-.photo-frame__square {
-    position: absolute;
-    border: 2px solid #fff;
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
-    pointer-events: none;
-}
-
-.photo-frame {
-    overflow: hidden;
-}
-
-/* The header card of a plant's page: the main photo as a square thumbnail at
-   the left, the ID, name and pills beside it, the Edit button at the right.
-   On a phone the parts stack (section 5). */
-.plant-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 20px;
-}
-
-.plant-header__photo {
-    flex: none;
-    display: block;
-    width: 140px;
-    height: 140px;
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.plant-header__photo img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-/* No photo yet: a plain grey square holds the place. */
-.plant-header__photo--none {
-    background: var(--color-background);
-    border: 1px solid var(--color-border);
-}
-
-/* Takes the width that is left; min-width lets a long name wrap instead of pushing the card wide. */
-.plant-header__text {
-    flex: 1;
-    min-width: 0;
-}
-
-.plant-header h1 {
-    margin-bottom: 10px;
-    overflow-wrap: anywhere;
-}
-
-/* The record's ID, small, on its own line above the name. */
-.plant-header__code {
-    display: block;
-    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
-    font-size: 0.95rem;
-    font-weight: 400;
-    color: var(--color-muted);
-    margin-bottom: 4px;
-}
-
-/* The stage pill and, later, the pills for class and traits: they wrap. */
-.plant-header__pills {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-}
-
-/* A plant's name in the Plants list: room for a short name on one line, so
-   the parents column does not squeeze it to a word a line (D180). */
-.plant-list__name {
-    min-width: 8em;
-}
-
-/* The Plants list's cells are a little closer side by side than other
-   tables', so its eight columns fit a desktop page (D187). */
-.plant-list th,
-.plant-list td {
-    padding-left: 6px;
-    padding-right: 6px;
-}
-
-/* A long heading that may wrap, such as "Pod parent × pollen parent" in the
-   Plants and Crosses lists: kept on one line it would be the narrowest its
-   column can be, and the list would be wider than a 1024 px window (D187). */
-.table__wrap-heading .sort-link {
-    white-space: normal;
-}
-
-/* The stage pill in the Plants list may wrap, so "Individual Plant Record"
-   takes two short lines rather than the room of the parents (D187). Its
-   corners are rounded less, so two lines still read as one pill. */
-.plant-list__stage {
-    min-width: 8.5em;
-}
-
-.plant-list__stage .stage-pill {
-    white-space: normal;
-    border-radius: 0.8em;
-}
-
-/* A plant's class and trait pills under its name in the Plants list: the
-   pills of its page's header, on a line of their own, wrapping when many. */
-.plant-list__pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
-}
-
 /* A photo shown on a form, such as its own edit form. */
 .photo-preview {
     display: block;
     max-width: 100%;
     width: auto;
     height: auto;
-    max-height: 420px;
+    max-height: 260px;
     border-radius: var(--radius);
     border: 1px solid var(--color-border);
 }
 
-.photo-preview {
-    max-height: 260px;
+/* Notes and grow reports - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* Notes and grow reports, listed one under another (partials/report-list.php). */
+.report {
+    border-top: 1px solid var(--color-border);
+    padding: 12px 0 4px;
 }
 
-/* The small square photo in the first column of a list of plants. */
-.table__thumb {
-    width: 48px;
-    padding-right: 0;
-}
-
-.list-thumb {
-    display: block;
-    width: 48px;
-    height: 48px;
-    object-fit: cover;
-    border-radius: 4px;
-}
-
-/* A parent's name in a list with its plant's thumbnail in front of it
-   (partials/list-parents.php, D176). The thumbnail sits in the line of text,
-   so a long name still wraps as before, at every width. */
-.list-thumb--small {
-    display: inline-block;
-    width: 24px;
-    height: 24px;
-    margin-right: 2px; /* with the space after it, about 6px */
-    vertical-align: middle;
-    border-radius: 3px;
-}
-
-/* The line under a search box that gives its full hint, when the box itself
-   holds only a short example (the Crosses list, W3-12). */
-.search-hint {
-    margin: 4px 0 0;
-}
-
-/* The chosen files, each with its own date box, under the file box of the upload form. */
-.photo-dates {
-    list-style: none;
-    margin: 6px 0 0;
-    padding: 0;
-}
-
-.photo-dates li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    margin-bottom: 6px;
-}
-
-.photo-dates label {
-    font-weight: normal;
-    overflow-wrap: anywhere;
-}
-
-.form-field .photo-dates__box {
-    width: 9.5em;
-}
-
-/* "Converting photo 2 of 3..." under the file box of the upload form. */
-.form-field__status {
+.report__meta {
+    margin: 0 0 6px;
     font-size: 0.9rem;
 }
 
-.form-field__status.is-error {
-    color: var(--color-error);
+.report__body {
+    margin: 0 0 8px;
 }
 
-/* "Fields ›" trail above a page heading. */
-.breadcrumb {
-    margin: 0 0 4px;
+/* A struck-out entry is shown only to its author, Moderators and Admins. */
+.report--struck .report__body {
+    text-decoration: line-through;
+    color: var(--color-muted);
+}
+
+.report__struck-note {
+    margin: 0 0 6px;
+    color: var(--color-warning);
     font-size: 0.9rem;
 }
 
-/* Cards side by side, wrapping on narrow screens (Admin home). */
-.card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px;
+/* The foot of a record - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* "History of changes" at the foot of a record's page. */
+.history-link {
+    margin-top: 14px;
 }
 
-.card-grid .card {
-    margin-bottom: 0;
-}
-
-/* A card heading with buttons on the right. */
-.card__header {
+/* The foot line of a plant's page: "Added by ..., last changed by ..." with
+   the history link beside it; the two wrap onto separate lines when narrow. */
+.record-foot {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
+    align-items: baseline;
+    gap: 4px 20px;
+    margin-top: 14px;
 }
 
-.card__header h2 {
+.record-foot p {
     margin: 0;
 }
 
-.button-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
+/* Helpers - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-/* For actions that remove something for good. */
-.btn--danger {
-    background: var(--color-error);
-    border-color: var(--color-error);
-    color: var(--color-danger-text);
-}
-
-.btn--danger:hover {
-    background: var(--color-accent-hover);
-    border-color: var(--color-accent-hover);
-}
-
-/* Retired fields and choices: still listed, but faded. */
-.is-retired td {
-    opacity: 0.6;
-}
-
-.nowrap {
+/* Text that stays on one line; a table too wide for it scrolls sideways
+   instead: a date and time, or a cell of small buttons (.table__actions). */
+.nowrap,
+.table__when,
+.table__actions,
+.change-log__when {
     white-space: nowrap;
-}
-
-.order-cell {
-    width: 1%;
-}
-
-/* Custom-field forms. */
-.form-section {
-    margin-top: 22px;
-    padding-top: 10px;
-    border-top: 1px solid var(--color-border);
-}
-
-/* Only the side margins are reset: a group that is also a .form-field keeps
-   that class's space below it, like every other field. */
-.form-field__group {
-    border: 0;
-    margin-left: 0;
-    margin-right: 0;
-    padding: 0;
-}
-
-.form-field__group legend {
-    font-weight: 600;
-    margin-bottom: 4px;
-    padding: 0;
-}
-
-/* A group's own help (the paragraph under its legend) is set apart from the
-   first field of the group, so the two do not read as one. */
-.form-field__group > .form-field__help:not(:last-child) {
-    margin-bottom: 12px;
-}
-
-/* "More about names" and its kind on Add a plant (D190): the field's help is
-   one line, and the full explanation is folded under this link. Its own
-   paragraphs keep the small muted type of the help. */
-.form-help-more {
-    margin: 4px 0 12px;
-}
-
-.form-help-more > summary {
-    cursor: pointer;
-    color: var(--color-link);
-    font-size: 0.85rem;
-    padding: 2px 0; /* at least 24 px tall, WCAG 2.2's smallest target (D185) */
-}
-
-.form-help-more p {
-    margin: 6px 0 0;
-}
-
-.check-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 18px;
-}
-
-.check-list [hidden] {
-    display: none;
-}
-
-/* Short inputs: numbers, yes/no. */
-input.input--short,
-select.input--short {
-    max-width: 12em;
-}
-
-/* Year / month / day / approximate, side by side. */
-.date-input {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px;
-}
-
-.date-input label {
-    display: grid;
-    gap: 2px;
-    font-weight: normal;
-}
-
-/* "Approximate" keeps its box beside its text, also where the date is not
-   inside a .form-field (the small forms of the clones table). */
-.date-input .form-field__check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.date-input select {
-    width: auto;
-}
-
-.date-input .date-input__year {
-    width: 6em;
-}
-
-.form-field.has-error select,
-.form-field.has-error textarea {
-    border-color: var(--color-error);
 }
 
 /* Long text values keep their line breaks. */
@@ -1686,7 +1311,6 @@ select.input--short {
     white-space: pre-line;
 }
 
-/* Small helpers. */
 .muted {
     color: var(--color-muted);
 }
@@ -1708,7 +1332,10 @@ select.input--short {
     border: 0;
 }
 
-/* Home page (templates/pages/home.php). */
+
+/* 5. Parts of one page ----------------------------------------------------- */
+
+/* Home - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 /* The search box under the introduction: the field takes the room the button leaves. */
 .home-search {
@@ -1716,6 +1343,11 @@ select.input--short {
     flex-wrap: wrap;
     gap: 8px;
     margin: 16px 0;
+}
+
+.home-search .search-suggest {
+    flex: 1 1 220px;
+    max-width: 420px;
 }
 
 .home-search input[type="search"] {
@@ -1813,27 +1445,82 @@ select.input--short {
     display: none;
 }
 
-@media (max-width: 700px) {
-    /* Two classes, to beat ".home-plants li" (display: flex). */
-    .home-plants .home-plants__more {
-        display: none;
-    }
+/* About - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-    .home-plants__show-more {
-        display: block;
-    }
-
-    .home-plants__show-more .show-more {
-        margin: 0 0 16px;
-    }
+.stage-list {
+    padding-left: 1.2em;
 }
 
+.stage-list li {
+    margin-bottom: 8px;
+}
 
-/* Browse by classification (D194, D197) -------------------------------------
-   The plants by class > species > variety (templates/plants/classification.php),
-   the Plants list's variety filter, the classification line on a plant's
-   page (templates/plants/show/header.php), About's classification levels and
-   the key to the trait pills (templates/plants/trait-key.php). */
+/* The levels in order, one pill after another, ending at the first stage pill.
+   About's classification levels (D196) are laid out the same way, with "›" as
+   the plant page's line has (see "Browse by classification" below, D197). */
+.group-levels,
+.classification-levels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 4px;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+}
+
+.group-levels li + li::before {
+    content: "\2192";
+    content: "\2192" / "";       /* drawn only: the list itself says the order */
+    margin-right: 4px;
+    color: var(--color-muted);
+}
+
+/* About's classification levels: "›" between them, as on a plant's page (D197). */
+.classification-levels li + li::before {
+    content: "\203A";
+    content: "\203A" / "";      /* drawn only: the list itself says the order */
+    margin-right: 4px;
+    color: var(--color-muted);
+}
+
+/* The Plants list - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* The Plants list's filters on two lines (D175, D180): the search box, stage,
+   class and the Search button; under them the species and trait filters. Both
+   lines have the same columns, so the boxes line up: the search box and the
+   species box twice as wide as the others, the button in a column of its own.
+   The second line is a <details>; its "More filters" summary is for a phone
+   only (section 6), so here the line always shows. */
+.plant-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.plant-filters__line {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 6.5rem;
+    gap: 6px;
+    align-items: center;
+}
+
+.plant-filters__line input,
+.plant-filters__line select {
+    width: 100%;
+    min-width: 0;
+}
+
+.plant-filters__more > summary {
+    display: none;
+}
+
+/* The second Search button, after "More filters", is for a phone only
+   (section 6, D198). */
+.plant-filters__submit--phone {
+    display: none;
+}
 
 /* The species and its variety share the species' column of the filter grid
    (.plant-filters__line); the variety takes half once a species with
@@ -1857,6 +1544,45 @@ select.input--short {
 .plant-filters__variety select {
     width: 100%;
 }
+
+/* A plant's name in the Plants list: room for a short name on one line, so
+   the parents column does not squeeze it to a word a line (D180). A name that
+   is one very long word breaks, so it cannot make the list wider for everyone. */
+.plant-list__name {
+    min-width: 8em;
+    overflow-wrap: anywhere;
+}
+
+/* The Plants list's cells are a little closer side by side than other
+   tables', so its eight columns fit a desktop page (D187). */
+.plant-list th,
+.plant-list td {
+    padding-left: 6px;
+    padding-right: 6px;
+}
+
+/* The stage pill in the Plants list may wrap, so "Individual Plant Record"
+   takes two short lines rather than the room of the parents (D187). Its
+   corners are rounded less, so two lines still read as one pill. */
+.plant-list__stage {
+    min-width: 8.5em;
+}
+
+.plant-list__stage .stage-pill {
+    white-space: normal;
+    border-radius: 0.8em;
+}
+
+/* A plant's class and trait pills under its name in the Plants list: the
+   pills of its page's header, on a line of their own, wrapping when many. */
+.plant-list__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+/* Browse by classification - - - - - - - - - - - - - - - - - - - - - - - */
 
 /* The tree: each level indented under the one above, a count after each name. */
 .classification__heading {
@@ -1912,18 +1638,6 @@ select.input--short {
     padding-top: 0;
 }
 
-@media (min-width: 701px) {
-    .classification__list--species {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    /* Both items of the first row go without the line above. */
-    .classification__list--species > li:nth-child(2) {
-        border-top: 0;
-        padding-top: 0;
-    }
-}
-
 .classification__fold > summary {
     cursor: pointer;
     font-size: 0.9rem;
@@ -1958,28 +1672,67 @@ select.input--short {
     padding: 0;
 }
 
-/* About's classification levels: "›" between them, as on a plant's page (D197). */
-.classification-levels li + li::before {
-    content: "\203A";
-    content: "\203A" / "";      /* drawn only: the list itself says the order */
-    margin-right: 4px;
-    color: var(--color-muted);
+/* A plant's page - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* The header card of a plant's page: the main photo as a square thumbnail at
+   the left, the ID, name and pills beside it, the Edit button at the right.
+   On a phone the parts stack (section 6). */
+.plant-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
 }
 
-/* The key to the trait pills (plants/trait-key.php, D197): "AF Anthocyanin-free · VL Veinless". */
-.trait-key {
+.plant-header__photo {
+    flex: none;
+    display: block;
+    width: 140px;
+    height: 140px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.plant-header__photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* No photo yet: a plain grey square holds the place. */
+.plant-header__photo--none {
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+}
+
+/* Takes the width that is left; min-width lets a long name wrap instead of pushing the card wide. */
+.plant-header__text {
+    flex: 1;
+    min-width: 0;
+}
+
+.plant-header h1 {
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+/* The record's ID, small, on its own line above the name. */
+.plant-header__code {
+    display: block;
+    font-family: var(--font-text);
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--color-muted);
+    margin-bottom: 4px;
+}
+
+/* The stage pill and, later, the pills for class and traits: they wrap. */
+.plant-header__pills {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 8px;
-}
-
-.trait-key__entry {
-    white-space: nowrap;
-}
-
-.trait-key__sep {
-    color: var(--color-muted);
+    gap: 6px;
+    margin: 0;
 }
 
 /* Under a plant's name: "Pure Species › Purpurea › var. Venosa". */
@@ -1995,20 +1748,343 @@ select.input--short {
     color: var(--color-muted);
 }
 
+/* The Makeup card of a plant's page: the makeup in words, then the bar. */
+.makeup-line {
+    margin-bottom: 10px;
+}
 
-/* 5. Small screens ---------------------------------------------------------- */
+/* An SVG 100 long, stretched to the card's width. Each species is a <rect>
+   with a thin gap after it; what the shares leave of 100 ("Unknown") shows
+   the bar's own background. */
+.makeup-bar {
+    display: block;
+    width: 100%;
+    height: 12px;
+    border-radius: var(--radius);
+    background: var(--color-background);
+    overflow: hidden;
+}
+
+.makeup-bar__part--alata { fill: var(--species-alata); }
+.makeup-bar__part--flava { fill: var(--species-flava); }
+.makeup-bar__part--leucophylla { fill: var(--species-leucophylla); }
+.makeup-bar__part--minor { fill: var(--species-minor); }
+.makeup-bar__part--psittacina { fill: var(--species-psittacina); }
+.makeup-bar__part--purpurea { fill: var(--species-purpurea); }
+.makeup-bar__part--purpurea_purpurea { fill: var(--species-purpurea-purpurea); }
+.makeup-bar__part--purpurea_venosa { fill: var(--species-purpurea-venosa); }
+.makeup-bar__part--purpurea_montana { fill: var(--species-purpurea-montana); }
+.makeup-bar__part--purpurea_rosea { fill: var(--species-purpurea-rosea); }
+.makeup-bar__part--rubra { fill: var(--species-rubra); }
+.makeup-bar__part--rubra_jonesii { fill: var(--species-rubra-jonesii); }
+.makeup-bar__part--alabamensis { fill: var(--species-alabamensis); }
+
+/* Rubra var. Alabamensis (a variety since 0051, D193) keeps the shade it had as a species. */
+.makeup-bar__part--rubra_alabamensis { fill: var(--species-rubra-alabamensis); }
+.makeup-bar__part--oreophila { fill: var(--species-oreophila); }
+.makeup-bar__part--other { fill: var(--species-other); }
+
+/* Custom fields of the section "Makeup", under the bar, and of the section
+   "Traits", when no trait is recorded above them. */
+.makeup-facts,
+.trait-facts {
+    margin-top: 16px;
+}
+
+/* A plant's form - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* The dropdowns of the plant form's Traits group: as many beside each other
+   as fit, each wide enough for its longest choice. */
+.trait-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
+    gap: 10px 18px;
+    margin-top: 8px;
+}
+
+/* The share rows of the plant form's Makeup group (D193, D198): species,
+   variety and share in three columns of the same width in every row. A row
+   whose variety is hidden (a species with no varieties, or none chosen:
+   dependent-select.js) keeps the variety's column empty, so the Share boxes
+   line up. On a phone (section 6) the species and the share share a line and
+   the variety goes under them. An error goes under its row. */
+.makeup-rows {
+    display: grid;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.makeup-row {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 14rem) 7em;
+    grid-template-areas: "species variety share";
+    align-items: end;
+    gap: 6px 12px;
+}
+
+.makeup-row__species {
+    grid-area: species;
+}
+
+.makeup-row__variety {
+    grid-area: variety;
+}
+
+.makeup-row__percent {
+    grid-area: share;
+}
+
+.makeup-row__part select {
+    width: 100%;
+}
+
+.makeup-row .form-field__error {
+    grid-column: 1 / -1;
+}
+
+.makeup-row__percent input[type="text"] {
+    width: 6em;
+}
+
+/* The running total under the rows (makeup-total.js): marked when the shares
+   come to less than 100 (the rest is "Unknown") or more (refused on Save). */
+.makeup-total {
+    margin: 8px 0 0;
+    font-weight: 700;
+}
+
+.makeup-total--short {
+    color: var(--color-warning);
+}
+
+.makeup-total--over {
+    color: var(--color-error);
+}
+
+/* Crosses and Growouts - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* The Seed Crosses and Growouts an ID search on /crosses also found (D171). */
+.id-matches__list {
+    margin: 0 0 8px;
+    padding-left: 1.2em;
+}
+
+/* A cross's parent in its facts list: the linked plant's thumbnail beside
+   the name (D173). Without a thumbnail the text starts where it always did. */
+.cross-parent {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cross-parent__create {
+    margin-left: 0.5em;
+    white-space: nowrap;
+}
+
+/* Growout loss entries: a struck-out entry stays listed but is crossed out. */
+.loss-row--struck .loss-row__value {
+    text-decoration: line-through;
+    color: var(--color-muted);
+}
+
+/* Photo pages - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* The picture on a photo's own page (photos/show.php). */
+.photo-full {
+    margin: 0 0 16px;
+}
+
+.photo-full img {
+    display: block;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    max-height: 80vh;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+}
+
+/* Room between the photo's details and its buttons. */
+.photo-full ~ .button-row {
+    margin-top: 14px;
+}
+
+/* Choosing the thumbnail's square (photos/edit.php, photo-frame.js): the picture with the square drawn on it. */
+.photo-frame {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    line-height: 0;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+}
+
+.photo-frame img {
+    display: block;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    max-height: 420px;
+}
+
+/* The wide shadow darkens everything outside the square. White and black in
+   both themes, because they lie on the photo, not on the page. */
+.photo-frame__square {
+    position: absolute;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+/* The chosen files, each with its own date box, under the file box of the upload form. */
+.photo-dates {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+}
+
+.photo-dates li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 6px;
+}
+
+.photo-dates label {
+    font-weight: normal;
+    overflow-wrap: anywhere;
+}
+
+.form-field .photo-dates__box {
+    width: 9.5em;
+}
+
+/* Admin pages - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+/* A temporary password an Admin has just issued: large and evenly spaced, to be read or copied once. */
+.temporary-password {
+    display: inline-block;
+    padding: 8px 12px;
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius);
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+/* The filters above the change log: labelled boxes side by side, wrapping on
+   a narrow screen. */
+.filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 14px;
+    margin-bottom: 14px;
+}
+
+.filter-form__field {
+    display: flex;
+    flex: 1 1 150px;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.filter-form__field label {
+    font-size: 0.85rem;
+}
+
+.filter-form__field input[type="date"] {
+    width: 100%;
+    font: inherit;
+    padding: 7px 10px;
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius);
+    background: var(--color-background);
+    color: var(--color-text);
+}
+
+.filter-form__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+/* The change log: a long old or new value wraps inside its column instead of
+   stretching the table. */
+.change-log__value {
+    max-width: 22rem;
+    overflow-wrap: anywhere;
+}
+
+/* A record's name, a value or a note keeps a readable width on a phone, where the table scrolls
+   sideways; without it a sentence wraps into a tall, narrow column. */
+.change-log__record,
+.change-log__value:not(:empty) {
+    min-width: 9rem;
+}
+
+/* Admin > Varieties from names (D195): the three choices of a proposal
+   (Set, Strike, Leave for now) side by side in their cell, each kept on one
+   line. */
+.variety-matches__choice {
+    white-space: nowrap;
+}
+
+.variety-matches__choice label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+    font-weight: normal;
+}
+
+/* Each group of proposals ends with its own save button, set apart
+   from the next group's heading. */
+.variety-matches__group + .variety-matches__group {
+    margin-top: 28px;
+}
+
+.variety-matches__save {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+}
+
+
+/* 6. Screen widths --------------------------------------------------------- */
+
+/* Wider than a phone: the species of a class stand in two columns. */
+@media (min-width: 701px) {
+    .classification__list--species {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Both items of the first row go without the line above. */
+    .classification__list--species > li:nth-child(2) {
+        border-top: 0;
+        padding-top: 0;
+    }
+}
 
 /* A tablet held upright (701 to 980 px, such as 768, 810 or 820 px): the
    Plants and Crosses lists are still tables there, a little too wide for the
    page. The columns a record's own page also shows are left out, so each list
-   fits without scrolling sideways (R3-19): the Plants list's "From" and
+   fits without scrolling sideways: the Plants list's "From" and
    "Added" (.table__lesser), the Crosses list's "Added by" and "Added"
    (.list-blocks__lesser). The stage pill's cell takes a little less room
    (two lines still hold "Individual Plant Record"), so the Plants list fits a
-   768 px screen with its Makeup column. From 981 px
-   every column fits (measured with the large test data); below 768 px both
-   lists are blocks (below, D200), and these rules then only keep those
-   columns out of the blocks. */
+   768 px screen with its Makeup column. From 981 px every column fits
+   (measured with the large test data); below 768 px both lists are blocks
+   (below, D200), and these rules then only keep those columns out of the
+   blocks. */
 @media (min-width: 701px) and (max-width: 980px) {
     .plant-list .table__lesser,
     .cross-list .list-blocks__lesser {
@@ -2018,8 +2094,34 @@ select.input--short {
     .plant-list .plant-list__stage {
         min-width: 7.5em;
     }
+
+    /* My collection and the suggested corrections: their cells stand closer
+       together, a stage pill may take two lines, and the corrections leave out
+       "Made" where they have a note (.suggestion-list__made), to give the note
+       room; a suggestion's own page has the date. */
+    .collection-list th,
+    .collection-list td,
+    .suggestion-list th,
+    .suggestion-list td {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+
+    .collection-list .stage-pill {
+        white-space: normal;
+        border-radius: 0.8em;
+    }
+
+    .suggestion-list .suggestion-list__made {
+        display: none;
+    }
+
+    .suggestion-list .suggestion-list__note {
+        min-width: 10em;
+    }
 }
 
+/* Phones, and small windows. */
 @media (max-width: 700px) {
     /* The header on a phone is one row: the site's name, and "Menu" at the
        right (D190). The button opens the tools (theme, the member's menu,
@@ -2032,6 +2134,13 @@ select.input--short {
 
     .site-header__brand {
         font-size: 1.1rem;
+    }
+
+    /* The name takes the room beside "Menu", and a second line when it needs
+       one, so "Menu" never falls to a row of its own. */
+    .js .site-header__brand {
+        flex: 1;
+        min-width: 0;
     }
 
     .js .site-header__inner .site-header__menu-button {
@@ -2080,7 +2189,7 @@ select.input--short {
     }
 
     .facts {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr); /* no wider than the card, whatever is in it */
         gap: 2px;
     }
 
@@ -2149,6 +2258,31 @@ select.input--short {
             "species share"
             "variety variety";
     }
+
+    /* Two classes, to beat ".home-plants li" (display: flex). */
+    .home-plants .home-plants__more {
+        display: none;
+    }
+
+    .home-plants__show-more {
+        display: block;
+    }
+
+    .home-plants__show-more .show-more {
+        margin: 0 0 16px;
+    }
+
+    /* Admin > Varieties from names: each proposal is a block, as in the lists in
+       blocks; the plant, then the share, the proposal and what it was read from,
+       then the three choices on one line, which may wrap on the narrowest. */
+    .variety-matches__choice {
+        white-space: normal;
+        padding-top: 4px;
+    }
+
+    .variety-matches__choice label {
+        min-height: 24px;
+    }
 }
 
 /* Lists in blocks, up to 767 px: a phone, and a phone held sideways. The
@@ -2158,10 +2292,15 @@ select.input--short {
    them every list in blocks and the "Sort by" dropdown (D200). From 768 px
    (a tablet held upright) they are tables again. */
 @media (max-width: 767px) {
-    /* "Newest growouts" on the Home page (.list-blocks, D187). None of its
-       headings sorts, so none stands above the blocks: they are hidden from
-       view but still read out. Two classes, to beat .list-blocks's own rules
-       for its headings (below). */
+    /* Column headings with no use above blocks are hidden from view, but still
+       read out: all of a list whose "Sort by" dropdown sorts it instead
+       (.table--sort-select: Plants, Crosses and Growers, D180, D187), the ones
+       that do not sort in any other list in blocks, and all of "Newest
+       growouts" on Home, where none sorts (D187). Two classes where all are
+       hidden, to beat the rule that shows the headings of .list-blocks (below). */
+    .table--sort-select thead th:not(.table__sortable),
+    .list-blocks thead th:not(.table__sortable),
+    .table.table--sort-select thead,
     .table.home-growouts thead {
         position: absolute;
         width: 1px;
@@ -2170,23 +2309,9 @@ select.input--short {
         clip: rect(0 0 0 0);
     }
 
-    /* A sorted list with a "Sort by" dropdown (.table--sort-select: the
-       Plants, Crosses and Growers lists, D180, D187): the column headings
-       are hidden from view but still read out, the dropdown above the list
-       sorts it instead, and the line that says to click a heading leaves
-       that part out. Two classes, to come before the lists' own rules for
-       their headings (.list-blocks, below). */
-    .table.table--sort-select thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-    }
-
-    /* The heading links can still take the keyboard focus, so while one has
-       it they show, as a line above the list, rather than move the focus
-       out of sight. */
+    /* The hidden heading links of a list with the dropdown can still take the
+       keyboard focus, so while one has it they show, as a line above the list,
+       rather than move the focus out of sight. */
     .table.table--sort-select thead:focus-within {
         position: static;
         display: block;
@@ -2196,26 +2321,22 @@ select.input--short {
         clip: auto;
     }
 
-    .table--sort-select thead tr {
+    /* The headings that sort stand as one line of links above the blocks. */
+    .table--sort-select thead tr,
+    .list-blocks thead tr {
         display: flex;
         flex-wrap: wrap;
         gap: 4px 16px;
         padding: 0 0 8px;
     }
 
-    .table--sort-select thead th {
+    .table--sort-select thead th,
+    .list-blocks thead th {
         padding: 0;
         border-bottom: 0;
     }
 
-    .table--sort-select thead th:not(.table__sortable) {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-    }
-
+    /* "Click a heading to sort" has no heading to click here. */
     .sort-line__hint {
         display: none;
     }
@@ -2228,7 +2349,6 @@ select.input--short {
        it, one under another, the ID, the name with its pills, the makeup in
        short, the pod × pollen parents and the stage (D160, item 1). "From"
        and "Added" stay hidden (.table__lesser, above). */
-
     .plant-list,
     .plant-list tbody {
         display: block;
@@ -2261,6 +2381,11 @@ select.input--short {
         width: auto;
     }
 
+    /* No plant of the page has a photo: the text takes the whole width. */
+    .plant-list:not(:has(.table__thumb .list-thumb)) tr {
+        display: block;
+    }
+
     /* The ID names the block. */
     .plant-list td:nth-child(2) {
         font-weight: 600;
@@ -2275,9 +2400,8 @@ select.input--short {
         display: none;
     }
 
-    /* Lists in blocks (.list-blocks): the Crosses and Growers lists (D181,
-       W3-10), and the tables of the record pages and My collection (D188,
-       R2-7, R2-8). On a phone each row is a block, as in the Plants list: the
+    /* Lists in blocks (.list-blocks): the Crosses and Growers lists
+       (D181), and the tables of the record pages and My collection (D188). On a phone each row is a block, as in the Plants list: the
        cell that names the row (.list-blocks__title) first and in bold, then
        one cell under another, each with its column's name in front of it
        (data-label), since the headings are no longer above it. The numbers
@@ -2309,26 +2433,6 @@ select.input--short {
         display: block;
     }
 
-    .list-blocks thead tr {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 16px;
-        padding: 0 0 8px;
-    }
-
-    .list-blocks thead th {
-        padding: 0;
-        border-bottom: 0;
-    }
-
-    .list-blocks thead th:not(.table__sortable) {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-    }
-
     /* A table that cannot be sorted (a record page's) has no line of
        headings to leave room under. */
     .list-blocks thead tr:not(:has(.table__sortable)) {
@@ -2354,6 +2458,7 @@ select.input--short {
 
     .list-blocks td {
         flex: 1 0 100%;
+        overflow-wrap: anywhere;
         padding: 0;
         border-bottom: 0;
     }
@@ -2397,15 +2502,20 @@ select.input--short {
         color: var(--color-muted);
     }
 
+    /* A block has room for the date a tablet's table leaves out. */
+    .suggestion-list .suggestion-list__made {
+        display: block;
+    }
+
     .list-blocks .list-blocks__empty,
     .list-blocks .list-blocks__lesser {
         display: none;
     }
 
-    /* With a photo: a grid, the photo in the first column, every other cell
+    /* With a photo in any of its rows: a grid, the photo in the first column, every other cell
        across the rest, and the numbers side by side in the two middle
        columns, which take only the room the numbers need. */
-    .list-blocks--thumb tbody tr {
+    .list-blocks--thumb:has(.table__thumb .list-thumb) tbody tr {
         display: grid;
         grid-template-columns: 48px auto auto minmax(0, 1fr);
         gap: 2px 12px;
@@ -2444,12 +2554,11 @@ select.input--short {
     }
 }
 
-/* Phones (up to 500px).
-
-   A table with long text or small forms in its cells (.table--stack) shows each
-   row as a block, one cell under another, instead of columns. The column
-   headings are hidden from view but still read out. */
+/* Phones held upright. */
 @media (max-width: 500px) {
+    /* A table with long text or small forms in its cells (.table--stack) shows
+       each row as a block, one cell under another, instead of columns. The
+       column headings are hidden from view but still read out. */
     .table--stack thead {
         position: absolute;
         width: 1px;
@@ -2490,6 +2599,18 @@ select.input--short {
         padding: 16px;
     }
 
+    /* The header keeps in line with the page's edge, and the site's name fits
+       one line beside "Menu" on a 360 px phone. */
+    .site-header__inner,
+    .main-nav {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .site-header__brand {
+        font-size: 1rem;
+    }
+
     /* A plant's header card: the photo above the text, the Edit button last. */
     .plant-header {
         flex-direction: column;
@@ -2502,126 +2623,27 @@ select.input--short {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
     }
-}
 
-/* The filters above the change log: labelled boxes side by side, wrapping on
-   a narrow screen. */
-.filter-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px 14px;
-    margin-bottom: 14px;
-}
-
-.filter-form__field {
-    display: flex;
-    flex: 1 1 150px;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.filter-form__field label {
-    font-size: 0.85rem;
-}
-
-.filter-form__field input[type="date"] {
-    width: 100%;
-    font: inherit;
-    padding: 7px 10px;
-    border: 1px solid var(--color-field-border);
-    border-radius: 6px;
-    background: var(--color-background);
-    color: var(--color-text);
-}
-
-.filter-form__actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    white-space: nowrap;
-}
-
-/* The change log: the time stays on one line; a long old or new value wraps
-   inside its column instead of stretching the table. */
-.change-log__when {
-    white-space: nowrap;
-}
-
-.change-log__value {
-    max-width: 22rem;
-    overflow-wrap: anywhere;
-}
-
-/* A record's name, a value or a note keeps a readable width on a phone, where the table scrolls
-   sideways; without it a sentence wraps into a tall, narrow column. */
-.change-log__record,
-.change-log__value:not(:empty) {
-    min-width: 9rem;
-}
-
-/* "History of changes" at the foot of a record's page. */
-.history-link {
-    margin-top: 14px;
-}
-
-/* The foot line of a plant's page: "Added by ..., last changed by ..." with
-   the history link beside it; the two wrap onto separate lines when narrow. */
-.record-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 20px;
-    margin-top: 14px;
-}
-
-.record-foot p {
-    margin: 0;
-}
-
-/* Above a record's edit form opened with "Make this change" (partials/correction-banner). */
-.correction-banner {
-    border-left: 5px solid var(--color-heading);
-}
-
-/* Admin > Varieties from names (D195): the three choices of a proposal
-   (Set, Strike, Leave for now) side by side in their cell, each kept on one
-   line. */
-.variety-matches__choice {
-    white-space: nowrap;
-}
-
-.variety-matches__choice label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-right: 12px;
-    font-weight: normal;
-}
-
-/* Each group of proposals ends with its own save button (R3-8), set apart
-   from the next group's heading. */
-.variety-matches__group + .variety-matches__group {
-    margin-top: 28px;
-}
-
-.variety-matches__save {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-}
-
-/* On a phone each proposal is a block, as the lists in blocks are (R3-10):
-   the plant, then the share, the proposal and what it was read from, then
-   the three choices on one line, which may wrap on the narrowest screens. */
-@media (max-width: 700px) {
-    .variety-matches__choice {
-        white-space: normal;
-        padding-top: 4px;
+    /* A plant's Collections table (templates/plants/show/collections.php, D183).
+       It is also a .table--stack, so each grower is a block: the name first,
+       then one line for each value with its column's name before it. A value
+       not recorded is left out of the block; on a wider screen it keeps its
+       column in line. */
+    .holders-table__value::before {
+        content: attr(data-label) ": ";
+        color: var(--color-muted);
     }
 
-    .variety-matches__choice label {
-        min-height: 24px;
+    .holders-table td:has(> .holders-table__value--none) {
+        display: none;
+    }
+
+    /* A later receipt's block sits under its grower's, set in a little. */
+    .holders-table .table__subline {
+        padding-left: 16px;
+    }
+
+    .holders-table .table__subline td:first-child {
+        padding-left: 0;
     }
 }

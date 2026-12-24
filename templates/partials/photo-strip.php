@@ -11,7 +11,8 @@
  * @var bool        $linkCopy    optional: see partials/photo-thumbs.php
  * @var bool        $linkSubject optional: see partials/photo-thumbs.php
  * @var \SarrSelectReg\Core\ShowMore|null $more optional: for a section that shows its first photos only;
- *      $items then holds those, and $moreLink is needed too (partials/show-more.php)
+ *      $items then holds those, and $moreLink is needed too
+ * @var array{path: string, query: array<string, scalar>} $moreLink with $more only: see partials/show-more.php
  */
 $more ??= null;
 $linkSubject ??= false;

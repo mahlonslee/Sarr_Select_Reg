@@ -95,6 +95,7 @@ final class VarietyMatchPageTest extends ControllerTestCase
         ], $logged);
         $page = $this->send('GET', self::PAGE, $this->admin)->body();
         $this->assertTrue(str_contains($page, '<h2>Proposals (0)</h2>'), 'Set, so no longer proposed.');
+        $this->assertSame($this->admin->displayName, $this->app()->plantRepository()->find($plant->id)->updatedByName, 'The plant says who changed it last.');
     }
 
     public function testBothSharesOfAHybridCanBeSetAtOnce(): void

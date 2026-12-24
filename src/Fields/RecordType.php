@@ -30,7 +30,7 @@ enum RecordType: string
             self::SeedCross        => 'Seed Cross',
             self::Growout          => 'Growout',
             self::Plant            => 'Individual Plant Record',
-            self::GrowerCopy       => 'Grower copy',
+            self::GrowerCopy       => 'Collection record',
             self::Report           => 'Grow report / note',
         };
     }
@@ -108,7 +108,7 @@ enum RecordType: string
                 'Added, and when',
             ],
             self::Report => [
-                'What it is about (a grower copy or a Growout)',
+                'What it is about (a collection record or a Growout)',
                 'Label: Note or Grow report (custom fields show on grow reports only)',
                 'Written by',
                 'Date (year only is fine; can be approximate)',

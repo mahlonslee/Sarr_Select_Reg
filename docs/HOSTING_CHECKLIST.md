@@ -219,7 +219,7 @@ php tests/run.php
 ```
 
 It must end with every test passing when the whole project is there (a Git checkout, `docs/` and
-`tools/` included). With only the files of step 2.4, exactly 10 fail: eight in `DevelopmentToolsTest`
+`tools/` included). With only the files of step 2.4, exactly 11 fail: nine in `DevelopmentToolsTest`
 and two in `LineEndingsTest`, which look for files that were left out on purpose. Any other failure
 is a real one. This is the check that the host's PHP version and
 extensions do what the code expects (items 1.1–1.5). The tests do not touch the real
@@ -280,6 +280,8 @@ Also open `http://example.org/` (no "s"): the host must send you on to `https://
 Signed in, add to a plant: one photo of about 15 MB, then ten photos at once. Both must
 succeed and show their thumbnails. Then try one file over 20 MB: the site must refuse it
 with its own message ("is larger than 20 MB"), not with a blank page or a server error.
+`max_file_uploads` must be at least 11: with 10, PHP drops an eleventh photo in silence
+before the site can say that ten is the most.
 
 If large uploads fail, check the limits PHP really has: on the command line
 `php -i | findstr /i "upload_max_filesize post_max_size max_file_uploads memory_limit"`
@@ -337,7 +339,7 @@ approved; each needs the owner's decision and an estimate.
 | **A database integrity check** (2.2, question 2.1) | **Built 2026-12-10** (D161 point 13): `tools/check-integrity.php` opens the database read-only and reports broken links between records, orphaned photos and other faults (15 checks). It repairs nothing. | Nothing runs it by itself. Run it by hand before and after moving the data; it must end "nothing found". |
 | **Bringing over the old site's records** (DECISIONS D7) | "Decide at Phase 10; start empty." | Step 2.2. |
 | **The full hosting guide** | `docs/README.md` promised it for Phase 11. | This checklist is the first draft of it. |
-| **Owner confirmations still open** | D140 (proxy) and the others listed in `handoff.md`, "Waiting for the owner". | D140's nine "as built" points matter most here, if the host uses a proxy. |
+| **Owner confirmations still open** | Those listed in `handoff.md`, "Waiting for the owner". D140 (proxy) is confirmed (D161). | None of them stops the move to a host. |
 
 Also undecided and worth a thought before launch, though no plan lists them: who else holds
 an Admin account in case the owner cannot sign in, and how members report a problem. How to
@@ -352,7 +354,7 @@ chosen, add what its own logs keep to the page's first section.
 
 Gathered from the text above, so the first real host can be used to close each one:
 
-1. ~~PHP 8.3 and 8.4 (item 1.1).~~ Answered by D177: PHP 8.4 or newer; the tests have passed on 8.4 and 8.5 on GitHub (switched off for now, see `docs/README.md`).
+1. ~~PHP 8.3 and 8.4 (item 1.1).~~ Answered by D177: PHP 8.4 or newer; the tests have passed on 8.4 and 8.5 on GitHub.
 2. Any web server other than Apache (section 1a).
 3. A host with no command line (section 1b).
 4. ~~Linux file permissions~~ (rehearsed 2026-12-22, step 2.5). Still open: two different accounts for

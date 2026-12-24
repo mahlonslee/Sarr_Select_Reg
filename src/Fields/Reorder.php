@@ -38,6 +38,6 @@ final class Reorder
 
         [$ids[$position], $ids[$neighbour]] = [$ids[$neighbour], $ids[$position]];
 
-        return $ids;
+        return array_values($ids);
     }
 }

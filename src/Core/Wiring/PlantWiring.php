@@ -106,7 +106,7 @@ trait PlantWiring
     /** Admin > Varieties from names: varieties proposed from plant names, and the Admin's decisions (D195). */
     public function varietyMatchService(): VarietyMatchService
     {
-        return new VarietyMatchService($this->db(), new VarietyMatchRepository($this->db()), $this->plantMakeupService(), $this->changeLog());
+        return new VarietyMatchService($this->db(), new VarietyMatchRepository($this->db()), $this->plantMakeupService(), $this->plantRepository(), $this->changeLog());
     }
 
     public function plantTraitService(): PlantTraitService

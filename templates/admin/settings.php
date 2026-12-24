@@ -54,7 +54,7 @@ $groups = [
     ],
     [
         'title'    => 'Reaching an Admin',
-        'intro'    => 'How a member or visitor can reach the site\'s Admins, for example to ask for an account to be closed (D192).',
+        'intro'    => 'How a member or visitor can reach the site\'s Admins, for example to ask for an account to be closed.',
         'settings' => [Setting::AdminContact],
     ],
 ];
@@ -112,7 +112,8 @@ $groups = [
                     <?= $this->partial('partials/field-error', ['id' => $id, 'error' => $row['error']]) ?>
 
                     <p class="muted small setting-default">
-                        Default: <?= $this->e($row['default']) ?>.
+                        <?php // A default that is a sentence brings its own full stop. ?>
+                        Default: <?= $this->e(rtrim($row['default'], '.')) ?>.
                         <?php if ($row['isChanged']): ?>
                             Changed on this page.
                             <button type="submit" form="settings-reset" name="setting" value="<?= $this->e($setting->value) ?>"

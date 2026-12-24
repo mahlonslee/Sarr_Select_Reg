@@ -30,6 +30,7 @@ use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\Migrator;
 use SarrSelectReg\Plants\PlantMakeupRepository;
 use SarrSelectReg\Plants\PlantMakeupService;
+use SarrSelectReg\Plants\PlantRepository;
 use SarrSelectReg\Plants\VarietyMatchRepository;
 use SarrSelectReg\Plants\VarietyMatchRow;
 use SarrSelectReg\Plants\VarietyMatchService;
@@ -82,6 +83,7 @@ try {
         $copy,
         new VarietyMatchRepository($copy),
         new PlantMakeupService($copy, new PlantMakeupRepository($copy), $changeLog),
+        new PlantRepository($copy),
         $changeLog
     );
     ['proposals' => $proposals, 'unclear' => $unclear] = $service->rows();

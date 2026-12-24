@@ -85,6 +85,8 @@ final class PhotoUploadController extends Controller
 
         // Shrinking ten large photos takes longer than PHP's usual limit for one page.
         set_time_limit(180);
+        // The member's other pages need not wait for it.
+        $this->app->session()->release();
         try {
             $result = $this->app->photoUploadService()->upload($user, $subject, $parent->id, $request->uploads('photos'), $input);
         } catch (ValidationException $error) {
@@ -109,7 +111,7 @@ final class PhotoUploadController extends Controller
         $uploads = $this->app->photoUploadService();
 
         return $this->render('photos/upload', [
-            'action'     => self::uploadPath($subject, $parent),
+            'action'     => self::uploadPath($parent),
             'backPath'   => self::pageOf($parent),
             'about'      => self::describe($parent),
             // A collection record's pages share one breadcrumb (templates/photos/upload.php, R2-19).
@@ -147,12 +149,9 @@ final class PhotoUploadController extends Controller
         return $parent instanceof Report ? $parent->parentPath() : $parent->path();
     }
 
-    private static function uploadPath(PhotoSubject $subject, GrowerCopy|Report|Growout $parent): string
+    private static function uploadPath(GrowerCopy|Report|Growout $parent): string
     {
-        return match ($subject) {
-            PhotoSubject::Report => '/reports/' . $parent->id . '/photos/new',
-            default              => $parent->path() . '/photos/new',
-        };
+        return ($parent instanceof Report ? '/reports/' . $parent->id : $parent->path()) . '/photos/new';
     }
 
     /** What the photos are being added to, for the page's heading. */

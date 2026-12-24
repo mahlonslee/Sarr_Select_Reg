@@ -8,13 +8,15 @@ use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Stages\StageRequest;
+use SarrSelectReg\Stages\StageRequestService;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
 
 /**
  * The request and review pages after the second browser review (DECISIONS
  * D190): the Reviews queue leaves out the Note column of the suggested
  * corrections, My requests leaves out "By", a plant below Select says how it
- * moves on, and the evidence card's numbers have a thousands separator.
+ * moves on, and the evidence card's numbers have a thousands separator. On a
+ * phone each request is a block (D226).
  *
  * SARR-1 "Big Red" is a Cultivar added by $grower; $otherGrower asks for
  * Registered Cultivar.
@@ -53,7 +55,24 @@ final class RequestTablesTest extends ControllerTestCase
 
         // Elsewhere (a plant's page, beside another request) the table still says who asked.
         $table = $this->app()->view()->partial('partials/request-table', ['requests' => [$made]]);
-        $this->assertTrue(str_contains($table, '<th scope="col">By</th>') && str_contains($table, '<td>' . $this->otherGrower->displayName . '</td>'));
+        $this->assertTrue(str_contains($table, '<th scope="col">By</th>') && str_contains($table, '<td data-label="By">' . $this->otherGrower->displayName . '</td>'));
+    }
+
+    public function testARequestIsABlockOnAPhone(): void
+    {
+        $made = $this->ask();
+
+        $open = $this->send('GET', '/my/requests', $this->otherGrower)->body();
+        $this->assertTrue(str_contains($open, '<table class="table list-blocks">'));
+        $this->assertTrue(str_contains($open, '<td class="list-blocks__title"><a href="' . $made->path() . '">Request 1</a>'));
+        foreach (['Plant', 'Asked', 'For', 'Status'] as $label) {
+            $this->assertTrue(str_contains($open, 'data-label="' . $label . '"'), $label);
+        }
+        $this->assertTrue(str_contains($open, '<td class="list-blocks__empty"></td>'), 'Not decided yet: no note to show.');
+
+        $this->app()->stageRequestService()->decide($this->admin, $made->id, StageRequestService::DECLINE, 'More photos first.');
+        $declined = $this->send('GET', '/my/requests', $this->otherGrower)->body();
+        $this->assertTrue(str_contains($declined, '<td data-label="Note">More photos first.</td>'));
     }
 
     public function testAPlantBelowSelectSaysWhoMovesItOn(): void

@@ -11,15 +11,16 @@
  * in one row that scrolls sideways (partials/photo-thumbs.php, D189).
  *
  * @var \SarrSelectReg\Core\View $this
- * @var list<array{report: \SarrSelectReg\Reports\Report, customRows: list<array{section: ?string, label: string, value: string, is_public: bool}>, canEdit: bool, canStrike: bool, author: ?string}> $items
- *      Each may also carry 'photos' and 'photoAddPath', added by PhotoReader::withReportPhotos().
+ * @var list<array{report: \SarrSelectReg\Reports\Report, customRows: list<array{section: ?string, label: string, value: string, is_public: bool}>, canEdit: bool, canStrike: bool, author: ?string, photos?: list<array<string, mixed>>, photoAddPath?: ?string}> $items
+ *      'photos' and 'photoAddPath' are added by PhotoReader::withReportPhotos().
  * @var string      $heading    the section's heading
  * @var string|null $intro      optional line under the heading
  * @var string|null $addPath    where the viewer adds one (".../reports/new"), or null when they may not
  * @var bool        $linkCopy   optional: true on the plant page, to link each entry to the copy it is about
  * @var bool        $linkSubject optional: true on a grower's page, to link each entry to the record it is about
  * @var \SarrSelectReg\Core\ShowMore|null $more optional: for a section that shows its newest entries only;
- *      $items then holds those, and $moreLink is needed too (partials/show-more.php)
+ *      $items then holds those, and $moreLink is needed too
+ * @var array{path: string, query: array<string, scalar>} $moreLink with $more only: see partials/show-more.php
  */
 
 use SarrSelectReg\Reports\ReportKind;

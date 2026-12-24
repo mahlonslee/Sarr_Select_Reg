@@ -48,7 +48,8 @@ trait CollectionWiring
             $this->fieldValueService(),
             $this->changeLog(),
             $this->growerCopyReader(),
-            $this->growerCopyDetails()
+            $this->growerCopyDetails(),
+            $this->laterReceiptRepository()
         );
     }
 

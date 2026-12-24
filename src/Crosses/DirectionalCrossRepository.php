@@ -24,7 +24,7 @@ final class DirectionalCrossRepository
     /**
      * The pollen side of a cross as it is searched: the pollen parent's key, or
      * "self" for a self, so "flava x self" finds what the page shows as "S. flava × Self".
-     * Also used by Plants\PlantRepository for the plants of a cross.
+     * Also used by Plants\PlantListRepository for the plants of a cross.
      */
     public const POLLEN_SEARCH_KEY = "(CASE WHEN dc.is_self = 1 THEN 'self' ELSE dc.pollen_parent_key END)";
 
@@ -66,16 +66,6 @@ final class DirectionalCrossRepository
         );
 
         return $row === null ? null : DirectionalCross::fromRow($row);
-    }
-
-    /**
-     * Every cross, newest first.
-     *
-     * @return list<DirectionalCross>
-     */
-    public function all(): array
-    {
-        return array_map([DirectionalCross::class, 'fromRow'], $this->db->fetchAll(self::SELECT . ' ORDER BY dc.id DESC'));
     }
 
     /**

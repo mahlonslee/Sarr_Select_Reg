@@ -160,7 +160,7 @@ final class IcpsDesignationTest extends ControllerTestCase
 
         foreach ([$forStage, $suggestion] as $made) {
             $closed = $this->reader->find($made->id);
-            $this->assertSame([RequestStatus::Closed, 'The ICPS designation was set by Ada Admin'], [$closed->status, $closed->decisionNote]);
+            $this->assertSame([RequestStatus::Closed, 'The ICPS designation was set by Ada Admin'], [$closed->status, $closed->decisionNoteShown()]);
         }
     }
 

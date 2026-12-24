@@ -64,7 +64,7 @@ final class PlantName
 
     /**
      * The plain name the parts make, or null when none of the three is filled.
-     * Give the parts cleaned (cleanPart()).
+     * Give the parts cleaned (clean()).
      */
     public static function fromParts(string $speciesOrHybrid, string $variety, string $cloneName): ?string
     {
