@@ -107,6 +107,6 @@ trait CrossWiring
     /** The records offered under a search box while someone types (D171). */
     public function searchSuggestions(): SearchSuggestions
     {
-        return new SearchSuggestions($this->crossSearch(), $this->plantListRepository());
+        return new SearchSuggestions($this->crossSearch(), $this->plantListRepository(), $this->plantOtherNameService());
     }
 }

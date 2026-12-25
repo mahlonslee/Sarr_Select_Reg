@@ -10,9 +10,12 @@ use SarrSelectReg\Backups\SnapshotDatabase;
 use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Photos\PhotoSubject;
+use SarrSelectReg\Plants\ClassificationName;
+use SarrSelectReg\Plants\Generation;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantMakeup;
+use SarrSelectReg\Plants\PlantName;
 use SarrSelectReg\Plants\Species;
 use SarrSelectReg\Plants\Stage;
 
@@ -92,7 +95,10 @@ final class IntegrityCheck
             new IntegrityFinding('The database file (SQLite integrity check)', $this->snapshot->integrityProblems()),
             new IntegrityFinding('Links between records (every REFERENCES column)', $this->snapshot->brokenLinks()),
             $this->stageValues(),
+            $this->generationValues(),
             $this->plantNames(),
+            $this->otherNames(),
+            $this->classificationNames(),
             $this->photoSubjects(),
             $this->photoClones(),
             $this->mainPhotos(),
@@ -126,10 +132,80 @@ final class IntegrityCheck
         return new IntegrityFinding('Stage values (Plants\Stage)', $problems);
     }
 
+    /** Generations that are not one of Plants\Generation, on crosses and plants (D230). */
+    private function generationValues(): IntegrityFinding
+    {
+        $title = 'Generations (Plants\Generation)';
+        if ($this->rows("SELECT 1 FROM pragma_table_info('plants') WHERE name = 'generation'") === []) {
+            return new IntegrityFinding($title, ['migration 0057 is not applied yet: run tools\\migrate.php first']);
+        }
+        $known = array_map(static fn (Generation $generation): string => $generation->value, Generation::cases());
+        $problems = [];
+        foreach (['directional_crosses', 'plants'] as $table) {
+            foreach ($this->rows("SELECT id, generation FROM $table WHERE generation NOT IN (" . $this->marks($known) . ') ORDER BY id', $known) as $row) {
+                $problems[] = sprintf("%s row %d: generation is '%s', not a known generation", $table, $row['id'], $row['generation']);
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
+    }
+
     /** Plants whose stored name or name_key is not the one Plants\PlantName gives for their stage (PlantNameCheck). */
     private function plantNames(): IntegrityFinding
     {
         return PlantNameCheck::finding($this->rows('SELECT ' . PlantNameCheck::COLUMNS . ' FROM plants ORDER BY id'));
+    }
+
+    /** Other names of plants that hold quotation marks, or whose name_key is not the one of their name (D227). */
+    private function otherNames(): IntegrityFinding
+    {
+        $title = 'Other names of plants';
+        if (!$this->tableExists('plant_other_names')) {
+            return new IntegrityFinding($title, ['migration 0054 is not applied yet: run tools\\migrate.php first']);
+        }
+        $problems = [];
+        foreach ($this->rows('SELECT plant_id, name, name_key FROM plant_other_names ORDER BY plant_id, id') as $row) {
+            $where = RecordCode::format(Plant::CODE_PREFIX, (int) $row['plant_id']) . ": other name '{$row['name']}'";
+            if (PlantName::plain($row['name']) !== $row['name']) {
+                $problems[] = "$where has quotation marks or loose spaces";
+            }
+            if (PlantName::key($row['name']) !== $row['name_key']) {
+                $problems[] = "$where: its name_key is '{$row['name_key']}', not '" . PlantName::key($row['name']) . "'";
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
+    }
+
+    /**
+     * Other names of species, varieties and hybrids whose name_key is not the
+     * one of their name, or that name something that is no species or variety,
+     * so that no page shows them (D228).
+     */
+    private function classificationNames(): IntegrityFinding
+    {
+        $title = 'Other names of species and hybrids';
+        if (!$this->tableExists('classification_names')) {
+            return new IntegrityFinding($title, ['migration 0055 is not applied yet: run tools\\migrate.php first']);
+        }
+        $listed = array_column($this->rows(
+            "SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id WHERE l.system_key IN ('species', 'varieties')"
+        ), 'id');
+        $problems = [];
+        foreach ($this->rows('SELECT id, name, name_key, item_id, with_item_id FROM classification_names ORDER BY id') as $row) {
+            $where = "name {$row['id']}, '{$row['name']}'";
+            $key = ClassificationName::keyOf($row['name']);
+            if ($key !== $row['name_key']) {
+                $problems[] = "$where: its name_key is '{$row['name_key']}', not '$key'";
+            }
+            foreach (array_filter([$row['item_id'], $row['with_item_id']]) as $itemId) {
+                if (!in_array($itemId, $listed, true)) {
+                    $problems[] = "$where: choice $itemId is no species or variety";
+                }
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
     }
 
     // ---- Links that are not REFERENCES ---------------------------------------

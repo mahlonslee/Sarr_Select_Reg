@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SarrSelectReg\Crosses;
 
 use SarrSelectReg\Core\RecordIdSearch;
+use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantListFilter;
 use SarrSelectReg\Plants\PlantListRepository;
+use SarrSelectReg\Plants\PlantOtherNameService;
 
 /**
  * The records offered under a search box while someone types (D171).
@@ -18,7 +20,7 @@ use SarrSelectReg\Plants\PlantListRepository;
  * Crosses and Growouts whose ID contains the digits.
  *
  * Only what every visitor may see is offered: the code, the kind, a plant's
- * name or parents, a cross's parents (RecordMatch). Nothing depends on who
+ * name (with the other name it was found by, D227) or parents, a cross's parents (RecordMatch). Nothing depends on who
  * is signed in, so the answer is the same for everyone.
  *
  * Order: the records whose number an ID search names come first, then each
@@ -35,7 +37,8 @@ final class SearchSuggestions
 
     public function __construct(
         private readonly CrossSearch $crossSearch,
-        private readonly PlantListRepository $plants
+        private readonly PlantListRepository $plants,
+        private readonly PlantOtherNameService $otherNames
     ) {
     }
 
@@ -50,9 +53,12 @@ final class SearchSuggestions
 
         $groups = [];
         if ($scope->includesPlants()) {
+            $filter = new PlantListFilter($query);
+            $plants = $this->plants->page($filter, self::MAX, 0);
+            $foundBy = $this->otherNames->foundBy($plants, $filter->searchKey());
             $groups[] = array_map(
-                [RecordMatch::class, 'ofPlant'],
-                $this->plants->page(new PlantListFilter($query), self::MAX, 0)
+                static fn (Plant $plant): RecordMatch => RecordMatch::ofPlant($plant, $foundBy[$plant->id] ?? []),
+                $plants
             );
         }
         if ($scope->includesCrosses()) {

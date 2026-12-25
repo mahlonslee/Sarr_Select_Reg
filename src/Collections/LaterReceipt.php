@@ -58,6 +58,51 @@ final class LaterReceipt
         return $this->fromUserId !== null ? $this->fromUserName : $this->fromName;
     }
 
+    /** @return array<string, mixed> its columns in copy_receipts, without its ID and record */
+    public function columns(): array
+    {
+        return self::columnsFrom($this->receivedDate, $this);
+    }
+
+    /**
+     * A collection record's own (first) receipt, in the columns of a later
+     * one, for when two records become one (GrowerCopyMerger).
+     *
+     * @return array<string, mixed>
+     */
+    public static function columnsOfFirst(GrowerCopy $copy): array
+    {
+        return self::columnsFrom($copy->acquiredDate, $copy);
+    }
+
+    /**
+     * Does a receipt say anything? One with no date, no "received as", no
+     * number and no source does not, whatever its "show" box holds.
+     *
+     * @param array<string, mixed> $columns as columns() gives them
+     */
+    public static function saysSomething(array $columns): bool
+    {
+        return array_filter(
+            [$columns['received_date'], $columns['received_as'], $columns['number_received'], $columns['from_user_id'], $columns['from_name']],
+            static fn (mixed $value): bool => $value !== null
+        ) !== [];
+    }
+
+    /** @return array<string, mixed> */
+    private static function columnsFrom(?PartialDate $date, self|GrowerCopy $source): array
+    {
+        return [
+            'received_date'        => $date?->toStored(),
+            'received_date_approx' => (int) ($date?->approximate ?? false),
+            'received_as'          => $source->receivedAs,
+            'number_received'      => $source->numberReceived,
+            'from_user_id'         => $source->fromUserId,
+            'from_name'            => $source->fromName,
+            'show_source'          => (int) $source->showSource,
+        ];
+    }
+
     /** The web address its forms are sent to, under its collection record. */
     public function path(): string
     {

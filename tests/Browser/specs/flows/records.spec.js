@@ -11,9 +11,22 @@ test('a grower takes a cross to a plant, and a Moderator approves it as a Cultiv
         await page.goto('/crosses/new');
         await page.getByLabel('Pod parent (seed parent)').fill('Flow Pod Parent');
         await page.getByLabel('Pollen parent', { exact: true }).fill('Flow Pollen Parent');
+
+        // "Crossed back to" shows for a backcross with two parents only.
+        const crossedBackTo = page.getByLabel('Crossed back to');
+        await expect(crossedBackTo).toBeHidden();
+        await page.getByLabel('Generation (optional)').selectOption('Backcross 1 (BC1)');
+        await crossedBackTo.selectOption('Pollen parent');
+        await page.getByRole('checkbox', { name: /^Self-pollinated/ }).check();
+        await expect(crossedBackTo).toBeHidden();
+        await page.getByRole('checkbox', { name: /^Self-pollinated/ }).uncheck();
+        await expect(crossedBackTo).toHaveValue('pollen');
+        await page.getByLabel('Pollen parent', { exact: true }).fill('Flow Pollen Parent');
+
         await page.getByRole('button', { name: 'Record cross' }).click();
         await expect(page.getByText(/^Recorded .*Flow Pod Parent/)).toBeVisible();
         await expect(heading).toHaveText(/^DC-\d+$/);
+        await expect(page.getByText('Backcross (BC1) to Flow Pollen Parent')).toBeVisible();
     });
 
     await test.step('add the Seed Cross', async () => {
@@ -44,6 +57,8 @@ test('a grower takes a cross to a plant, and a Moderator approves it as a Cultiv
         await page.getByRole('button', { name: 'Add plant' }).click();
         await expect(page.getByText(/^Added .*, picked out of /)).toBeVisible();
         await expect(heading).toContainText('Flow Seedling');
+        // The plant is of its cross's generation.
+        await expect(page.getByText('Backcross (BC1) to Flow Pollen Parent')).toBeVisible();
     });
     const plantUrl = page.url();
 

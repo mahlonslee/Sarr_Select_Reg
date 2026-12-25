@@ -3,6 +3,52 @@
 What has been built, newest at the top. Each entry names the phase from
 `docs/REBUILD_PLAN.md`.
 
+## 2026-12-22 — A merge keeps the holders' records (D211)
+
+Merging two plants moves the collection records, with their notes, grow reports, photos and clones,
+and the votes of interest to the plant that is kept (`Collections\GrowerCopyMerger`). A member who
+held both has one record with everything from both. Tests: `GrowerCopyMergerTest`. No migration.
+
+## 2026-12-22 — Other names (D227 to D229)
+
+Design 1 of D209. **Migrations `0054` and `0055`.** No record changes.
+
+- **A plant** can have other names: earlier names, label names and different spellings. They stand
+  under its name as "Also known as", are edited on the Edit form, and the search finds the plant by them.
+  A rename offers to keep the old name.
+- **Species, varieties and hybrids** show what Kew and others call them, on Classification, About and the
+  Makeup card. A search for "S. × moorei" or "Burkii" leads to the plants it means. An Admin keeps
+  the list under Admin > Dropdown lists.
+- **The Plants list** can be narrowed to two species and no other, so the pairs on Classification are links.
+- **A merge** gives the kept record the other record's names.
+- `tools/check-integrity.php` has two more checks.
+
+## 2026-12-22 — F1, F2 and backcrosses (D230 to D232)
+
+A cross can say which generation it is. **Migration `0057`**, which changes no record.
+
+- **On the forms** of a Directional Cross and of a plant entered directly, after the parents:
+  Generation, and for a backcross "Crossed back to". Every plant from a cross shows the cross's.
+- **On the pages** of the cross, its Seed Crosses and Growouts, and in a plant's Origin:
+  "Generation: Backcross (BC1) to Leucophylla Covington".
+- **A suggestion** on the edit form when the linked parents or the reciprocal cross say enough.
+- **On the Plants list** a Generation filter under "More filters".
+- Members can suggest a correction of it, the change log shows it in words, the integrity check
+  reads it, and the test data has some.
+
+## 2026-12-22 — Import a spreadsheet (D233 to D235)
+
+**Migration `0059`.** My collection > Import a spreadsheet takes a grower's own list, whatever its
+columns are called.
+
+- The grower says what each column is; the site proposes what it recognises.
+- Every row is tried out and undone before anything is kept: what cannot be imported is shown with
+  the reason, and a plant that may be on the site already waits for a decision.
+- A plant on the site is found by its other names too (D227), and a generation column is read (D230).
+- Nothing is added before the last page, and then all the chosen rows or none.
+- For Moderators and Admins, each for their own collection.
+- `XlsxReader` can limit what a workbook unpacks to, and refuses one that defines its own entities.
+
 ## 2026-12-22 — What the holiday reviews found, mended (D210)
 
 The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's shared folder.
@@ -13,8 +59,7 @@ The list "Still unfixed" of `plans/holiday/combined/report.md` in the project's 
   password limit is told in characters.
 - **Requests.** The site's own notes no longer store a name (`0053` cleans the old ones). The page
   that asks for a stage says when another Cultivar has the plant's name.
-- **Collections.** A holding cannot end before a later receipt arrived. The merge form says that
-  holders' collection records do not move to the kept plant.
+- **Collections.** A holding cannot end before a later receipt arrived.
 - **What may be known.** A private note's addresses answer "not found" to whoever may not read it.
   A removed plant is not named on the pages that ask about it.
 - **Photos.** More than ten photos sent without JavaScript are refused with a message

@@ -96,7 +96,7 @@ final class LaterReceiptService
             $receipt = $this->receiptOf($copy, $receiptId);
             [$columns, $reason] = $this->validated($actor, $copy, $receipt, $input);
 
-            $before = self::columnsOf($receipt);
+            $before = $receipt->columns();
             $changes = array_filter(
                 $columns,
                 static fn (mixed $value, string $column): bool => $value !== $before[$column],
@@ -142,7 +142,7 @@ final class LaterReceiptService
             $reason = $this->copyService->reasonFrom($actor, $copy, $reason);
 
             $this->receipts->delete($receipt->id);
-            $this->changeLog->record($actor->id, 'remove_receipt', self::ENTITY, $copy->id, self::field($receipt->id), null, null, $this->summary(self::columnsOf($receipt)));
+            $this->changeLog->record($actor->id, 'remove_receipt', self::ENTITY, $copy->id, self::field($receipt->id), null, null, $this->summary($receipt->columns()));
             ModeratorReason::log($this->changeLog, $actor, self::ENTITY, $copy->id, $reason);
         });
     }
@@ -196,11 +196,7 @@ final class LaterReceiptService
             ? (int) !empty($input['show_source'])
             : (int) ($receipt?->showSource ?? false);
 
-        $said = array_filter(
-            [$columns['received_date'], $columns['received_as'], $columns['number_received'], $columns['from_user_id'], $columns['from_name']],
-            static fn (mixed $value): bool => $value !== null
-        );
-        if ($errors === [] && $said === []) {
+        if ($errors === [] && !LaterReceipt::saysSomething($columns)) {
             $errors['form'] = 'Fill in at least one box: the date, what it arrived as, how many, or who it came from.';
         }
         if ($errors !== []) {
@@ -236,20 +232,6 @@ final class LaterReceiptService
         ];
     }
 
-    /** @return array<string, mixed> the table columns of an existing receipt, as validated() builds them */
-    private static function columnsOf(LaterReceipt $receipt): array
-    {
-        return [
-            'received_date'        => $receipt->receivedDate?->toStored(),
-            'received_date_approx' => (int) ($receipt->receivedDate?->approximate ?? false),
-            'received_as'          => $receipt->receivedAs,
-            'number_received'      => $receipt->numberReceived,
-            'from_user_id'         => $receipt->fromUserId,
-            'from_name'            => $receipt->fromName,
-            'show_source'          => (int) $receipt->showSource,
-        ];
-    }
-
     /** The change log's field for a receipt, or for one of its columns: "receipt 4" or "receipt 4: received_as". */
     private static function field(int $receiptId, ?string $column = null): string
     {
@@ -263,7 +245,7 @@ final class LaterReceiptService
      * A list choice is shown by its label and a member by their name, as they
      * were when the line was written; the boxes left empty are left out.
      *
-     * @param array<string, mixed> $columns as validated() and columnsOf() build them
+     * @param array<string, mixed> $columns as validated() and LaterReceipt::columns() build them
      */
     private function summary(array $columns): string
     {

@@ -143,7 +143,7 @@ final class PlantListRepository
      * The WHERE part shared by page() and count(), so the count always matches
      * the list. Every part of the filter that is in use applies:
      *
-     *   search text  the plant's name, ICPS name, breeder code or "pod × pollen"
+     *   search text  the plant's name, an other name (D227), ICPS name, breeder code or "pod × pollen"
      *                parents contain it (compared as ParentName::key(), so case,
      *                spaces and "x"/"×" do not matter). The parents searched are
      *                the plant's own, or its cross's. A text with × in the middle
@@ -155,10 +155,14 @@ final class PlantListRepository
      *   class        plants.hybrid_class is that class.
      *   species      the plant has a share of that species (any share);
      *                with a variety, a share of that species and variety (D193).
+     *   crossed with the plant has a share of that second species (or variety)
+     *                too, and of no third species (D228).
      *   trait        the plant is recorded as showing it, carrying it, or either
      *                (TraitMatch, which also knows that a dominant trait shows
      *                in a Heterozygous plant); a possible carrier counts only with "possible
      *                carriers too", and "Unsure" never.
+     *   generation   the plant's cross is of that generation, or the plant
+     *                itself when it was entered directly (D230).
      *
      * The species and trait parts look the plants up through their tables'
      * indexes on the species, the variety and the trait (migrations 0051, 0037), never
@@ -182,13 +186,15 @@ final class PlantListRepository
             $contains = static fn (string $text): string => '%' . addcslashes($text, '\\%_') . '%';
             $matches = [
                 "p.name_key LIKE ? ESCAPE '\\'",
+                // A name it is also known by (D227).
+                "p.id IN (SELECT plant_id FROM plant_other_names WHERE name_key LIKE ? ESCAPE '\\')",
                 // The name it is registered under with the ICPS, which may differ from its name here (D112).
                 "p.icps_name_key LIKE ? ESCAPE '\\'",
                 // The breeder's code, which is not part of the name (D159).
                 "p.breeder_code_key LIKE ? ESCAPE '\\'",
                 "($pod || ' × ' || $pollen) LIKE ? ESCAPE '\\'",
             ];
-            array_push($params, ...array_fill(0, 4, $contains($keyContains)));
+            array_push($params, ...array_fill(0, 5, $contains($keyContains)));
             if ($podAndPollen !== null) {
                 $matches[] = "($pod LIKE ? ESCAPE '\\' AND $pollen LIKE ? ESCAPE '\\')";
                 array_push($params, $contains($podAndPollen[0]), $contains($podAndPollen[1]));
@@ -209,12 +215,18 @@ final class PlantListRepository
             $params[] = $filter->class->value;
         }
         if ($filter->species !== null) {
-            if ($filter->variety === null) {
-                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ?)';
-                $params[] = $filter->species->id;
-            } else {
-                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ? AND variety_item_id = ?)';
-                array_push($params, $filter->species->id, $filter->variety->id);
+            $items = [new ClassificationItem($filter->species, $filter->variety)];
+            if ($filter->crossedWith !== null) {
+                $items[] = $filter->crossedWith;
+            }
+            foreach ($items as $item) {
+                $conditions[] = 'p.id IN (SELECT plant_id FROM plant_species_shares WHERE species_item_id = ?'
+                    . ($item->variety === null ? '' : ' AND variety_item_id = ?') . ')';
+                array_push($params, $item->species->id, ...($item->variety === null ? [] : [$item->variety->id]));
+            }
+            if ($filter->crossedWith !== null) {
+                $conditions[] = 'NOT EXISTS (SELECT 1 FROM plant_species_shares WHERE plant_id = p.id AND species_item_id NOT IN (?, ?))';
+                array_push($params, $filter->species->id, $filter->crossedWith->species->id);
             }
         }
         if ($filter->trait !== null) {
@@ -223,6 +235,10 @@ final class PlantListRepository
             $conditions[] = "p.id IN (SELECT plant_id FROM plant_traits WHERE trait_item_id = ? AND state IN ($marks))";
             $params[] = $filter->trait->id;
             array_push($params, ...array_map(static fn (TraitState $state): string => $state->value, $states));
+        }
+        if ($filter->generation !== null) {
+            $conditions[] = 'COALESCE(dc.generation, p.generation) = ?';
+            $params[] = $filter->generation->value;
         }
 
         return [' WHERE ' . implode(' AND ', $conditions), $params];

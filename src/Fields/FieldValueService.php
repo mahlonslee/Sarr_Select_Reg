@@ -155,6 +155,32 @@ final class FieldValueService
     }
 
     /**
+     * Fill the fields one record leaves empty with another record's values,
+     * logging each. A value the record has is never changed. A choice that
+     * depends on another field (Variety under Species) is filled only when
+     * that field then holds the same choice on both records.
+     */
+    public function fillEmpty(RecordType $type, int $recordId, int $fromRecordId, int $userId): void
+    {
+        $from = $this->load($type, $fromRecordId);
+        $values = $this->load($type, $recordId);
+        $filled = $values + $from;
+
+        $keys = [];
+        foreach ($this->formFields($type) as $field) {
+            $keys[$field->id] = $field->key;
+        }
+        foreach ($this->formFields($type) as $field) {
+            $parent = $field->dependsOnFieldId === null ? null : ($keys[$field->dependsOnFieldId] ?? null);
+            if ($parent !== null && !isset($values[$field->key]) && ($filled[$parent] ?? null) !== ($from[$parent] ?? null)) {
+                unset($filled[$field->key]);
+            }
+        }
+
+        $this->save($type, $recordId, $filled, $userId);
+    }
+
+    /**
      * The normalised values stored for one record (retired fields included,
      * so their values still show on the record).
      *

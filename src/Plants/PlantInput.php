@@ -24,6 +24,9 @@ use SarrSelectReg\Crosses\ParentName;
  * stage (D166). Quotation marks typed in any name, part or parent are taken
  * out (Core\NameMarks): the site adds its own.
  *
+ * The generation of a plant entered directly (D230) goes with its parents: a
+ * plant from a Growout takes both from its cross.
+ *
  * What needs the database stays in PlantService: the custom fields
  * (PlantService::validated(), which calls columns() and then reads them), the
  * name rule from Cultivar upward (guardRename()), and the room left in a
@@ -37,7 +40,7 @@ final class PlantInput
      * at once; the columns are returned either way.
      *
      * @param Growout|null          $growout     the Growout the plant belongs to, if any
-     * @param bool                  $fromGrowout true: the parents come from the cross and are not read
+     * @param bool                  $fromGrowout true: the parents and the generation come from the cross and are not read
      * @param Stage                 $stage       the plant's stage, which decides the marks in its name
      * @param array<string, mixed>  $input
      * @param array<string, string> $errors
@@ -47,7 +50,8 @@ final class PlantInput
     {
         $columns = self::nameColumns($stage, $input, $errors) + self::pickedColumns($growout, $input, $errors);
         if (!$fromGrowout) {
-            $columns += self::parentColumns($input, $errors);
+            $columns += self::parentColumns($input, $errors)
+                + RecordedGeneration::columnsFrom($input, empty($input['no_cross']), $errors);
         }
 
         return $columns;
@@ -72,7 +76,7 @@ final class PlantInput
             'no_cross'      => !$plant->isFromGrowout() && !$plant->hasParents(),
             'pod_parent'    => (string) $plant->typedPodParent,
             'pollen_parent' => (string) $plant->typedPollenParent,
-        ];
+        ] + RecordedGeneration::toFormInput($plant->generation);
     }
 
     /** @return array<string, mixed> the table columns of an existing plant, as columns() builds them */
@@ -101,7 +105,7 @@ final class PlantInput
             'pod_parent_key'    => $key($plant->typedPodParent),
             'pollen_parent'     => $plant->typedPollenParent,
             'pollen_parent_key' => $key($plant->typedPollenParent),
-        ];
+        ] + RecordedGeneration::columnsOf($plant->generation);
     }
 
     /**

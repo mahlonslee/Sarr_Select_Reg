@@ -12,6 +12,7 @@ declare(strict_types=1);
  *   - about 200 Directional Crosses, about 20 of them in reciprocal pairs (A x B and B x A)
  *   - about 600 Seed Crosses, about 1,500 Growouts and about 3,000 growout losses
  *   - about 400 plants picked out of those Growouts, with their makeups (below)
+ * About two in three of the crosses have a generation (F1, a backcross..., D230).
  * Names are generic (species and "clone N"); no real people or nurseries. A fixed random
  * seed makes every run produce the same data.
  *
@@ -59,6 +60,7 @@ use SarrSelectReg\Crosses\DuplicateCrossException;
 use SarrSelectReg\Crosses\Growout;
 use SarrSelectReg\Crosses\ParentName;
 use SarrSelectReg\Crosses\SeedCross;
+use SarrSelectReg\Plants\Generation;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\PlantMakeup;
 use SarrSelectReg\Plants\PlantMakeupRepository;
@@ -66,6 +68,7 @@ use SarrSelectReg\Plants\PlantName;
 use SarrSelectReg\Plants\PlantTrait;
 use SarrSelectReg\Plants\PlantTraitRepository;
 use SarrSelectReg\Plants\PlantTraits;
+use SarrSelectReg\Plants\RecordedGeneration;
 use SarrSelectReg\Plants\Species;
 use SarrSelectReg\Plants\SpeciesShare;
 use SarrSelectReg\Plants\Stage;
@@ -269,10 +272,10 @@ function seedDirectionalCrosses(App $app, array $users): array
 {
     $created = [];
     $duplicates = 0;
-    foreach (planParentPairs() as [$pod, $pollen]) {
+    foreach (planParentPairs() as $index => [$pod, $pollen]) {
         $actor = pick($users);
         try {
-            $cross = $app->directionalCrossService()->create($actor, ['pod_parent' => $pod, 'pollen_parent' => $pollen], []);
+            $cross = $app->directionalCrossService()->create($actor, ['pod_parent' => $pod, 'pollen_parent' => $pollen] + plannedGeneration($index), []);
             $created[] = [$cross, $actor];
         } catch (DuplicateCrossException) {
             $duplicates++;
@@ -281,6 +284,26 @@ function seedDirectionalCrosses(App $app, array $users): array
     }
 
     return [$created, $duplicates];
+}
+
+/**
+ * The generation of the cross at this place in the list: by its place and not at random, so
+ * that adding it left every other record of the seed as it was.
+ *
+ * @return array{generation: ?string, backcross_to: ?string} the columns, which are also the form's values
+ */
+function plannedGeneration(int $index): array
+{
+    $plan = [
+        null,
+        new RecordedGeneration(Generation::F1),
+        new RecordedGeneration(Generation::F2),
+        null,
+        new RecordedGeneration(Generation::F1),
+        new RecordedGeneration(Generation::Backcross1, $index % 2 === 0 ? 'pod' : 'pollen'),
+    ];
+
+    return RecordedGeneration::columnsOf($plan[$index % count($plan)]);
 }
 
 /**
@@ -797,7 +820,7 @@ function largeDirectionalCrosses(\SarrSelectReg\Core\Database $db, array $users)
                 'pollen_parent_key' => ParentName::key($pollen),
                 'created_by'        => pick($users),
                 'created_at'        => \SarrSelectReg\Core\Clock::now(),
-            ]);
+            ] + plannedGeneration($index));
         }
         foreach ($reciprocals as [$forward, $reverse]) {
             $a = $ids[$forward];

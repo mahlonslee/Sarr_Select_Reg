@@ -29,7 +29,12 @@ trait StageWiring
 {
     public function plantVoteService(): PlantVoteService
     {
-        return new PlantVoteService($this->db(), $this->plantRepository(), new PlantVoteRepository($this->db()));
+        return new PlantVoteService($this->db(), $this->plantRepository(), $this->plantVoteRepository());
+    }
+
+    public function plantVoteRepository(): PlantVoteRepository
+    {
+        return new PlantVoteRepository($this->db());
     }
 
     public function evidenceService(): EvidenceService
@@ -40,7 +45,7 @@ trait StageWiring
             $this->growerCopyRepository(),
             $this->reportRepository(),
             $this->photoSectionReader(),
-            new PlantVoteRepository($this->db()),
+            $this->plantVoteRepository(),
             // The guidelines are settings: for a Cultivar (D84), and the higher ones for a Registered Cultivar (D184).
             [
                 'collections'    => $settings->int(Setting::EvidenceCollections),

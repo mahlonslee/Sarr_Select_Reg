@@ -1,7 +1,7 @@
 <?php
 /**
  * The header card of a plant's page: its main photo as a thumbnail, its ID,
- * its name, its place in the classification (when its class is recorded:
+ * its name, the other names it is known by ("Also known as", D227), its place in the classification (when its class is recorded:
  * "Pure Species › Purpurea › var. Venosa", each step a link to the Plants
  * list narrowed to it, D194), its stage and the traits it shows or carries,
  * with the Edit button for whoever may change it.
@@ -17,6 +17,7 @@
  *      its classification line, step by step (Plants\ClassificationLine::of()); empty when no class is recorded
  * @var list<array{short: string, full: string}> $traitPills its trait pills, in list order (PlantTraits::pills()): "AF", "Lidless Het."
  * @var bool                             $canEdit
+ * @var list<\SarrSelectReg\Plants\PlantOtherName> $otherNames its other names, with their kind and note
  */
 ?>
 <section class="card plant-header">
@@ -37,6 +38,12 @@
             <span class="plant-header__code"><?= $this->e($plant->code()) ?></span>
             <?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted">Not named</span>' ?>
         </h1>
+        <?php if ($otherNames !== []): ?>
+            <p class="also-known-as">
+                <span class="muted">Also known as:</span>
+                <?php foreach ($otherNames as $index => $name): ?><?= $index > 0 ? '; ' : '' ?><?= $this->e($name->name) ?> <span class="muted small">(<?= $this->e($name->about()) ?>)</span><?php endforeach; ?>
+            </p>
+        <?php endif; ?>
         <?php if ($classification !== []): ?>
             <?php
             // The class leads the line in its pill, as in the Plants list; the steps after it are links.

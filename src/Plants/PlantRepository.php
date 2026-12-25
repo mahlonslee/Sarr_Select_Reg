@@ -29,13 +29,14 @@ final class PlantRepository
         LEFT JOIN directional_crosses dc ON dc.id = sc.directional_cross_id';
 
     /**
-     * Adds the ids up the chain, the cross's parents and their links to plant
-     * records, and who added, last changed and removed the plant.
+     * Adds the ids up the chain, the cross's parents, their links to plant
+     * records and its generation, and who added, last changed and removed the plant.
      */
     public const SELECT = 'SELECT p.*, sc.id AS seed_cross_id, dc.id AS directional_cross_id,
             dc.pod_parent AS cross_pod_parent, dc.pollen_parent AS cross_pollen_parent,
             dc.pod_parent_plant_id AS cross_pod_parent_plant_id,
             dc.pollen_parent_plant_id AS cross_pollen_parent_plant_id, dc.is_self AS cross_is_self,
+            dc.generation AS cross_generation, dc.backcross_to AS cross_backcross_to,
             cu.display_name AS created_by_name, uu.display_name AS updated_by_name,
             du.display_name AS deleted_by_name'
         . self::FROM . '

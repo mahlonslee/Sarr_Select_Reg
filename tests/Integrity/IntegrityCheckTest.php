@@ -99,6 +99,14 @@ final class IntegrityCheckTest extends ControllerTestCase
         $this->assertSame(1, count(preg_grep('/^copy_receipts row \d+ points at a missing row of grower_copies$/', $problems)));
     }
 
+    public function testAnUnknownGenerationIsFound(): void
+    {
+        $this->db->run('DROP TRIGGER directional_crosses_generation_guard_update');
+        $this->db->run("UPDATE directional_crosses SET generation = 'f9' WHERE id = 1");
+
+        $this->assertSame(["directional_crosses row 1: generation is 'f9', not a known generation"], $this->check()['Generations (Plants\\Generation)']);
+    }
+
     public function testASharesSpeciesAndVarietyAreChecked(): void
     {
         $item = fn (string $list, string $key): int => (int) $this->db->fetchValue(
@@ -120,6 +128,32 @@ final class IntegrityCheckTest extends ControllerTestCase
             $this->assertTrue(str_contains($all, $expected), $expected);
         }
         $this->assertSame(1, count($found['The species of each trait']));
+    }
+
+    public function testAnOtherNameWithMarksOrTheWrongKeyIsFound(): void
+    {
+        $this->db->run("INSERT INTO plant_other_names (plant_id, name, name_key, kind, created_by, created_at)
+            VALUES (1, 'Evedine', 'evedine', 'spelling', 1, '2026-01-01'), (1, '\"Hot Lips\"', 'hot lips', 'label', 1, '2026-01-01'),
+                   (2, 'Big One', 'bigone', 'earlier', 1, '2026-01-01')");
+
+        $problems = $this->check()['Other names of plants'];
+        $this->assertSame(2, count($problems));
+        $this->assertTrue(str_contains($problems[0], 'has quotation marks'));
+        $this->assertTrue(str_contains($problems[1], "'bigone', not 'big one'"));
+    }
+
+    public function testANameOfAHybridWithTheWrongKeyOrOfNoSpeciesIsFound(): void
+    {
+        $this->assertSame([], $this->check()['Other names of species and hybrids'], 'The starting names are sound.');
+
+        $this->db->run("UPDATE classification_names SET name_key = 'moreii' WHERE id = (SELECT MIN(id) FROM classification_names WHERE name = 'Sarracenia × moorei')");
+        $this->db->run("UPDATE classification_names SET item_id = (SELECT i.id FROM option_items i JOIN option_lists l ON l.id = i.list_id
+            WHERE l.system_key IS NULL OR l.system_key NOT IN ('species', 'varieties') LIMIT 1) WHERE name = 'Sarracenia rosea'");
+
+        $problems = $this->check()['Other names of species and hybrids'];
+        $this->assertSame(2, count($problems));
+        $this->assertTrue(str_contains($problems[0], 'is no species or variety'));
+        $this->assertTrue(str_contains($problems[1], "'moreii', not 'moorei'"));
     }
 
     public function testAClassThatContradictsTheSharesAndSharesOverAHundredAreFound(): void

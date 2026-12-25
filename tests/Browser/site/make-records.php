@@ -66,12 +66,40 @@ $records += makeSeedlings($app, $growerA, $growerB, (int) $records['growoutId'])
 $records += makeFullPlant($app, $records, $users, $seedGrowers);
 $records += makeOtherPlants($app, $records, $users);
 $records += makeSuggestions($app, $records, $users);
+startImport($app, $admin);
 
 // An account waiting for an Admin's approval, for Admin > Users.
 $app->accountService()->register('Waiting Member', 'waiting-member@example.test', 'browser-tests-1', 'browser-tests-1', 'browser-tests');
 
 file_put_contents($resultFile, json_encode($records, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n");
 echo count($records) . ' named records for the browser tests.' . PHP_EOL;
+
+/**
+ * An import an Admin has not confirmed, with a row of each kind: ready, a possible
+ * duplicate, a name twice, one without a name, and words the site cannot place.
+ */
+function startImport(App $app, User $admin): void
+{
+    $path = tempnam(sys_get_temp_dir(), 'sheet');
+    $file = fopen($path, 'wb');
+    foreach ([
+        ['Plant name', 'Source', 'Date received', 'Qty', 'Leucophylla', 'Flava', 'Comments', 'Bench'],
+        ['Made-up Bog Star', 'A made-up nursery', '4/5/2024', '2', '50%', '50%', 'Tall, and late to open. The oldest of the bench, divided twice and given away once.', 'A1'],
+        ['Browser Test Beauty', 'A friend', '2023', '1', '', '', '', 'A2'],
+        [UNBROKEN_NAME . '-2', '', 'last spring', 'a few', '', '', LONG_PARENT, 'B1'],
+        ['made-up bog star', '', '2025', '', '', '', '', 'B2'],
+        ['', 'A made-up nursery', '2025', '3', '', '', '', 'B3'],
+    ] as $row) {
+        fputcsv($file, $row, ',', '"', '');
+    }
+    fclose($file);
+
+    $imports = $app->sheetImportService();
+    $imports->upload($admin, [['name' => 'made-up bench list 2026.csv', 'path' => $path, 'error' => UPLOAD_ERR_OK, 'size' => (int) filesize($path)]]);
+    unlink($path);
+    $draft = $imports->draftOf($admin) ?? throw new RuntimeException('The import did not start.');
+    $imports->matchColumns($admin, $draft, $app->columnTargets()->proposedFor($draft->table()), false, 'private');
+}
 
 function member(App $app, string $email): User
 {
@@ -120,15 +148,18 @@ function makeCustomFields(App $app, User $admin): array
 }
 
 /**
- * A cross with long parent names, its reciprocal, a Seed Cross, and a Growout
+ * A cross with long parent names that is a backcross to one of them, its reciprocal, a Seed Cross, and a Growout
  * with losses (one struck out), a report and photos.
  *
  * @return array<string, string|int>
  */
 function makeCrosses(App $app, User $growerA, User $growerB, User $moderator): array
 {
-    $cross = $app->directionalCrossService()->create($growerA, ['pod_parent' => LONG_PARENT, 'pollen_parent' => 'S. flava clone 7'], []);
-    $app->directionalCrossService()->create($growerB, ['pod_parent' => 'S. flava clone 7', 'pollen_parent' => LONG_PARENT], []);
+    $cross = $app->directionalCrossService()->create($growerA, [
+        'pod_parent' => LONG_PARENT, 'pollen_parent' => 'S. flava clone 7', 'generation' => 'bc1', 'backcross_to' => 'pod',
+    ], []);
+    // Its edit form suggests the generation of the cross above.
+    $reciprocal = $app->directionalCrossService()->create($growerB, ['pod_parent' => 'S. flava clone 7', 'pollen_parent' => LONG_PARENT], []);
     $seedCross = $app->seedCrossService()->create($growerA, $cross, [
         'made_by' => 'member', 'cross_date' => day('2021-04-20'), 'harvest_date' => day('2021-10-02'), 'seed_count' => '1250',
     ], []);
@@ -149,7 +180,7 @@ function makeCrosses(App $app, User $growerA, User $growerB, User $moderator): a
     addPhotos($app, $growerA, PhotoSubject::Growout, $growout->id, 8, 'Tray');
 
     return [
-        'cross' => $cross->code(), 'crossId' => $cross->id, 'seedCross' => $seedCross->code(),
+        'cross' => $cross->code(), 'crossId' => $cross->id, 'reciprocal' => $reciprocal->code(), 'seedCross' => $seedCross->code(),
         'growout' => $growout->code(), 'growoutId' => $growout->id, 'growoutReport' => $report->id,
     ];
 }
@@ -197,6 +228,12 @@ function makeFullPlant(App $app, array $records, array $users, array $seedGrower
         'species_or_hybrid' => '× moorei', 'variety' => 'f. heterophylla', 'clone_name' => 'Browser Test Beauty',
         'breeder_code' => 'BT 101', 'picked_date' => day('2023-06-15'),
         'makeup' => fullMakeup($app), 'traits' => fullTraits($app, fullMakeup($app)),
+        // One of each kind, one of them long (D227).
+        'other_names' => [
+            ['name' => 'Tray 4 best red', 'kind' => 'earlier', 'note' => ''],
+            ['name' => 'Browser Test Beuaty', 'kind' => 'spelling', 'note' => ''],
+            ['name' => 'BT 101 Large Red Tube with a Ruffled Lid', 'kind' => 'label', 'note' => 'sold under this label by two nurseries in 2024'],
+        ],
     ], customValues($app));
     $stages = $app->plantStageService();
     $stages->change($growerA, $plant->id, 'candidate', 'Noticed for its colour in the second season.');
@@ -282,6 +319,9 @@ function makeOtherPlants(App $app, array $records, array $users): array
         $decided[] = $request->id;
     }
 
+    // Another plant with one of the other names of the plant with everything (D227), and a named hybrid (D228).
+    $hybrid = $direct($growerB, ['clone_name' => 'Tray 4 Best Red', 'no_cross' => '1', 'makeup' => mooreiMakeup($app)]);
+
     foreach ([$registered, $cultivar, $declined, $long] as $plant) {
         addPhotoOfPlant($app, $plant === $registered ? $growerB : $growerA, $plant);
     }
@@ -296,6 +336,7 @@ function makeOtherPlants(App $app, array $records, array $users): array
         'barePlant' => $bare->code(), 'longPlant' => $long->code(),
         'registeredPlant' => $registered->code(), 'cultivar' => $cultivar->code(), 'declinedPlant' => $declined->code(),
         'decidedRequest' => $decided[1], 'removedPlant' => $removed->code(), 'mergedPlant' => $merged->code(),
+        'namedHybrid' => $hybrid->code(),
     ];
 }
 
@@ -316,6 +357,23 @@ function makeSuggestions(App $app, array $records, array $users): array
     $service->declineAsCreator($users['growerA'], $declined->id, 'It was a mix, not peat.');
 
     return ['suggestion' => $open->id];
+}
+
+/**
+ * Half Flava, half Leucophylla: Sarracenia × moorei.
+ *
+ * @return array{class: string, rows: list<array{species: string, variety: string, percent: string}>}
+ */
+function mooreiMakeup(App $app): array
+{
+    $rows = [];
+    foreach ($app->plantMakeupService()->allSpecies() as $species) {
+        if (in_array($species->key, ['flava', 'leucophylla'], true)) {
+            $rows[] = ['species' => (string) $species->id, 'variety' => '', 'percent' => '50'];
+        }
+    }
+
+    return ['class' => 'simple_hybrid', 'rows' => $rows];
 }
 
 /** Four shares, two of them with a variety, for a Complex Hybrid. */

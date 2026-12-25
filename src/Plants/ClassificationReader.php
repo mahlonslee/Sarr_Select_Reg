@@ -23,14 +23,16 @@ namespace SarrSelectReg\Plants;
  * ClassificationRepository, one grouped query per level (nine in all,
  * whatever the number of branches); this class only arranges them in the
  * order of the species, variety and trait lists. It reads nothing private:
- * every count is of plants anyone may list on /plants.
+ * every count is of plants anyone may list on /plants. Beside a species, a
+ * variety or a pair stand the names others use for it (D228).
  */
 final class ClassificationReader
 {
     public function __construct(
         private readonly ClassificationRepository $counts,
         private readonly PlantMakeupService $makeups,
-        private readonly PlantTraitService $traits
+        private readonly PlantTraitService $traits,
+        private readonly ClassificationNameService $names
     ) {
     }
 
@@ -52,6 +54,7 @@ final class ClassificationReader
         $species = $this->makeups->allSpecies();
         $varieties = $this->makeups->allVarieties();
         $traitList = $this->traits->allTraits();
+        $names = $this->names->all();
 
         $classes = [];
         foreach (HybridClass::cases() as $class) {
@@ -70,6 +73,7 @@ final class ClassificationReader
                     $species,
                     $varieties,
                     $traitList,
+                    $names,
                     $bySpecies[$key] ?? [],
                     $byVariety[$key] ?? [],
                     $withoutVariety[$key] ?? [],
@@ -77,7 +81,7 @@ final class ClassificationReader
                     $traitsOfVariety[$key] ?? []
                 ),
                 self::traitBranches($query, $traitList, $traitsOfClass[$key] ?? []),
-                $class === HybridClass::SimpleHybrid ? $this->pairBranches($species) : []
+                $class === HybridClass::SimpleHybrid ? $this->pairBranches($query, $species, $names) : []
             );
         }
         // The Plants list has no filter for "no class", so this branch is a count only.
@@ -102,6 +106,7 @@ final class ClassificationReader
      * @param list<Species>                                $species         the species list, retired ones included
      * @param list<Variety>                                $varieties       the variety list, retired ones included
      * @param list<PlantTrait>                             $traitList       the trait list, retired ones included
+     * @param ClassificationNames                          $names           what others call them
      * @param array<int, int>                              $bySpecies       species id => plants
      * @param array<int, array<int, int>>                  $byVariety       species id => variety id (0 for none) => plants
      * @param array<int, int>                              $withoutVariety  species id => plants with no variety of it recorded
@@ -115,6 +120,7 @@ final class ClassificationReader
         array $species,
         array $varieties,
         array $traitList,
+        ClassificationNames $names,
         array $bySpecies,
         array $byVariety,
         array $withoutVariety,
@@ -141,7 +147,8 @@ final class ClassificationReader
                     $count,
                     $varietyQuery,
                     [],
-                    self::traitBranches($varietyQuery, $traitList, $traitsOfVariety[$one->id][$variety->id] ?? [])
+                    self::traitBranches($varietyQuery, $traitList, $traitsOfVariety[$one->id][$variety->id] ?? []),
+                    names: self::nameLines($names, $variety->id)
                 );
             }
             // Said only under Pure Species (D197), and only for a species that has varieties to record:
@@ -157,7 +164,8 @@ final class ClassificationReader
                 $bySpecies[$one->id],
                 $speciesQuery,
                 $children,
-                self::traitBranches($speciesQuery, $traitList, $traitsOfSpecies[$one->id] ?? [])
+                self::traitBranches($speciesQuery, $traitList, $traitsOfSpecies[$one->id] ?? []),
+                names: self::nameLines($names, $one->id)
             );
         }
 
@@ -166,13 +174,15 @@ final class ClassificationReader
 
     /**
      * The Two-species hybrids by their two species, in the order of the species
-     * list ("Flava × Leucophylla" whichever was the pod parent). The Plants
-     * list cannot be narrowed to two species at once, so these are counts only.
+     * list ("Flava × Leucophylla" whichever was the pod parent), each a link to
+     * the Plants list narrowed to those two and no other (D228).
      *
-     * @param list<Species> $species the species list, retired ones included
+     * @param array<string, string> $query   the class's address values
+     * @param list<Species>         $species the species list, retired ones included
+     * @param ClassificationNames   $names   what others call the hybrids
      * @return list<ClassificationBranch>
      */
-    private function pairBranches(array $species): array
+    private function pairBranches(array $query, array $species, ClassificationNames $names): array
     {
         $place = [];
         foreach ($species as $index => $one) {
@@ -191,12 +201,23 @@ final class ClassificationReader
             }
             $pairs[] = [
                 'order'  => [$place[$first->id], $place[$second->id]],
-                'branch' => new ClassificationBranch($first->name . ' × ' . $second->name, $pair['plants'], null),
+                'branch' => new ClassificationBranch(
+                    $first->name . ' × ' . $second->name,
+                    $pair['plants'],
+                    $query + ['species' => (string) $first->id, 'with' => (string) $second->id],
+                    names: $names->pairLines($first->id, $second->id)
+                ),
             ];
         }
         usort($pairs, static fn (array $a, array $b): int => $a['order'] <=> $b['order']);
 
         return array_map(static fn (array $pair): ClassificationBranch => $pair['branch'], $pairs);
+    }
+
+    /** @return list<string> what others call a species or variety, a line for each source */
+    private static function nameLines(ClassificationNames $names, int $itemId): array
+    {
+        return array_map(static fn (ClassificationName $name): string => $name->line(), $names->of($itemId));
     }
 
     /**

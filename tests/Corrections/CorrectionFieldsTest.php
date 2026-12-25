@@ -22,8 +22,8 @@ final class CorrectionFieldsTest extends CorrectionTestCase
         $keys = fn (CorrectionTarget $target, int $id): array =>
             array_column($fields->offered($fields->find($target, $id)), 'key');
 
-        $this->assertSame(['name', 'pod_parent', 'pollen_parent', 'picked_date', 'other'], $keys(CorrectionTarget::Plant, $this->plant->id));
-        $this->assertSame(['pod_parent', 'pollen_parent', 'other'], $keys(CorrectionTarget::DirectionalCross, $this->cross->id));
+        $this->assertSame(['name', 'pod_parent', 'pollen_parent', 'generation', 'picked_date', 'other'], $keys(CorrectionTarget::Plant, $this->plant->id));
+        $this->assertSame(['pod_parent', 'pollen_parent', 'generation', 'other'], $keys(CorrectionTarget::DirectionalCross, $this->cross->id));
         $this->assertSame(['made_by', 'cross_date', 'harvest_date', 'seed_count', 'other'], $keys(CorrectionTarget::SeedCross, $this->seedCross->id));
         $this->assertSame(['grower', 'sown_date', 'seeds_sown', 'germinated', 'other'], $keys(CorrectionTarget::Growout, $this->growout->id));
     }
@@ -35,7 +35,7 @@ final class CorrectionFieldsTest extends CorrectionTestCase
             array_column($fields->offered($fields->find($target, $id)), 'value', 'key');
 
         $plant = $values(CorrectionTarget::Plant, $this->plant->id);
-        $this->assertSame(['Big Red', 'S. flava', 'S. purpurea', '', ''], array_values($plant), 'The parents come from the cross.');
+        $this->assertSame(['Big Red', 'S. flava', 'S. purpurea', '', '', ''], array_values($plant), 'The parents come from the cross.');
         $this->assertSame(['Gus Grower', '2025', '', '', ''], array_values($values(CorrectionTarget::SeedCross, $this->seedCross->id)));
         $this->assertSame(['Gus Grower', '2026', '20', '10', ''], array_values($values(CorrectionTarget::Growout, $this->growout->id)));
 

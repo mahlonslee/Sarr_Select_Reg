@@ -10,6 +10,7 @@ use SarrSelectReg\Core\Wiring\CollectionWiring;
 use SarrSelectReg\Core\Wiring\CorrectionWiring;
 use SarrSelectReg\Core\Wiring\CrossWiring;
 use SarrSelectReg\Core\Wiring\FieldWiring;
+use SarrSelectReg\Core\Wiring\GrowerSheetWiring;
 use SarrSelectReg\Core\Wiring\PhotoReportWiring;
 use SarrSelectReg\Core\Wiring\PlantWiring;
 use SarrSelectReg\Core\Wiring\StageWiring;
@@ -46,6 +47,7 @@ final class App
     use CorrectionWiring;
     use CrossWiring;
     use FieldWiring;
+    use GrowerSheetWiring;
     use PhotoReportWiring;
     use PlantWiring;
     use StageWiring;

@@ -14,6 +14,7 @@ use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Core\ValidationException;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
+use SarrSelectReg\GrowerSheets\ImportAccess;
 
 /**
  * Grower copy pages: who grows which plant.
@@ -51,6 +52,7 @@ final class CollectionController extends Controller
 
         return $this->render('collections/mine', [
             'copies'     => $copies,
+            'canImport'  => ImportAccess::allows($user),
             'pagination' => $found['pagination'],
             // Each plant's main photo, for the first column.
             'thumbs' => $this->app->photoReader()->mainOfPlants(

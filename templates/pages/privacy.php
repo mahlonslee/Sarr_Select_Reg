@@ -15,6 +15,7 @@
  * @var string $siteName
  * @var string $declinedKept  how long a declined account is kept, e.g. "6 months"
  * @var string $waitingKept   how long an undecided account is kept, e.g. "60 days"
+ * @var int    $sheetKept     how many days an unfinished import is kept
  * @var int    $backupsKept   how many backups are kept; 0 when every one is kept
  * @var string $closedName    the name a closed account's records show
  * @var string $adminContact  how to reach an Admin, the setting of that name (D192)
@@ -94,6 +95,10 @@
     </p>
     <ul>
         <li>Records of failed sign-in attempts, and photo view counting: one day.</li>
+        <?php /* GrowerSheets\SheetDraftRepository, D235. */ ?>
+        <li>A spreadsheet a Moderator or Admin uploads to import their plants: the file is not kept, only the text in it,
+            until they finish or cancel the import. One left unfinished is deleted
+            after <?= $this->e((string) $sheetKept) ?> days.</li>
         <?php /* Users\AccountRetention, D186. */ ?>
         <li>An account an Admin declines: <?= $this->e($declinedKept) ?>. An account no Admin has
             decided on: <?= $this->e($waitingKept) ?> from registering. Then its name, email address

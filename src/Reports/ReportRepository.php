@@ -234,6 +234,12 @@ final class ReportRepository
         );
     }
 
+    /** Move every note and grow report of one grower copy to another, drafts and struck-out ones too (Collections\GrowerCopyMerger). */
+    public function moveToCopy(int $fromCopyId, int $toCopyId): void
+    {
+        $this->db->run('UPDATE reports SET grower_copy_id = ? WHERE grower_copy_id = ?', [$toCopyId, $fromCopyId]);
+    }
+
     /**
      * @param list<mixed> $params
      * @return list<Report>

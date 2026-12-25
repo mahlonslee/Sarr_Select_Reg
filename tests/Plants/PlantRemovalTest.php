@@ -166,7 +166,7 @@ final class PlantRemovalTest extends ControllerTestCase
     public function testTheMergeFormSaysWhatHappensToTheHoldersRecords(): void
     {
         $page = $this->send('GET', $this->twin->path(), $this->moderator)->body();
-        $this->assertTrue(str_contains($page, 'Collection records are not moved either.'));
+        $this->assertTrue(str_contains($page, 'so do the collection records of the members who hold it'));
     }
 
     public function testAMergeFollowsOnWhenTheKeptRecordIsMergedLater(): void

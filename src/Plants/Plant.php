@@ -24,6 +24,7 @@ use SarrSelectReg\Crosses\SeedCross;
  * pollenParent() and the links to the parents' plant records give those of
  * the Growout's Directional Cross (DECISIONS D23). A plant entered directly
  * has the names typed for it, or none when it is not from a recorded cross (D21).
+ * $generation follows the same rule: the cross's, or the plant's own (D230).
  *
  * A removed record stays in the database (D27): isRemoved() is true, and
  * isMerged() too when it was removed as a second record of the same plant.
@@ -74,7 +75,9 @@ final class Plant
         /** The breeder's own code for the plant; shown and searched, never part of the name. */
         public readonly ?string $breederCode = null,
         /** True when $name was put together from the parts, false when it was typed (or there is none). */
-        public readonly bool $nameIsFromParts = false
+        public readonly bool $nameIsFromParts = false,
+        /** F1, a backcross...: the cross's for a plant from a Growout, else its own; null when not recorded. */
+        public readonly ?RecordedGeneration $generation = null
     ) {
     }
 
@@ -120,7 +123,10 @@ final class Plant
             isset($row['variety']) ? (string) $row['variety'] : null,
             isset($row['clone_name']) ? (string) $row['clone_name'] : null,
             isset($row['breeder_code']) ? (string) $row['breeder_code'] : null,
-            !empty($row['name_from_parts'])
+            !empty($row['name_from_parts']),
+            $row['growout_id'] !== null
+                ? RecordedGeneration::fromColumns($text('cross_generation'), $text('cross_backcross_to'))
+                : RecordedGeneration::fromColumns($text('generation'), $text('backcross_to'))
         );
     }
 
@@ -183,6 +189,12 @@ final class Plant
     public function parentsTitle(): ?string
     {
         return $this->hasParents() ? $this->podParent() . ' × ' . $this->pollenParent() : null;
+    }
+
+    /** The generation as shown, "F1" or "Backcross (BC1) to S. flava"; null when not recorded. */
+    public function generationLine(): ?string
+    {
+        return $this->generation?->line($this->podParent(), $this->pollenParent());
     }
 
     /** The plant record of the pod parent, when one is linked (its own link, or its cross's). */

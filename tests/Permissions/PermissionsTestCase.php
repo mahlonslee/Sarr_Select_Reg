@@ -11,6 +11,7 @@ use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Photos\PhotoStorage;
 use SarrSelectReg\Reports\ReportKind;
 use SarrSelectReg\Tests\Crosses\ControllerTestCase;
+use SarrSelectReg\Tests\GrowerSheets\MadeUpSheet;
 use SarrSelectReg\Users\Role;
 use SarrSelectReg\Users\User;
 use SarrSelectReg\Users\UserRepository;
@@ -34,6 +35,7 @@ use SarrSelectReg\Users\UserRepository;
  * - SARR-6, entered directly, in nobody's collection.
  * - Suggested correction 1, by ASKER, to SARR-1.
  * - Reports and photos of each visibility: the constants below.
+ * - An import in progress of MODERATOR's and one of ADMIN's, with the columns matched (D235).
  */
 abstract class PermissionsTestCase extends ControllerTestCase
 {
@@ -88,6 +90,14 @@ abstract class PermissionsTestCase extends ControllerTestCase
         $this->makeField(RecordType::Plant, 'Origin', 'dropdown', ['option_list_id' => $list->id]);
 
         $this->app()->plantRemovalService()->remove($this->admin, 5, 'Entered twice.');
+        $this->startImport($this->moderator);
+        $this->startImport($this->admin);
+    }
+
+    public function tearDown(): void
+    {
+        MadeUpSheet::cleanUp();
+        parent::tearDown();
     }
 
     /** The account a request is sent with; null for a visitor. */
@@ -166,6 +176,26 @@ abstract class PermissionsTestCase extends ControllerTestCase
         file_put_contents($file, $this->picture);
 
         return ['photos' => ['name' => ['a.jpg'], 'tmp_name' => [$file], 'error' => [UPLOAD_ERR_OK], 'size' => [filesize($file)]]];
+    }
+
+    /** A spreadsheet a form can upload, shaped as PHP's $_FILES. */
+    protected function uploadedSheet(): array
+    {
+        return MadeUpSheet::formFile($this->sheet());
+    }
+
+    /** The mark the confirm page sends: the same for both imports, which hold the same rows. */
+    protected function importMark(): string
+    {
+        $imports = $this->app()->sheetImportService();
+        $draft = $imports->draftOf($this->admin);
+
+        return ($draft === null ? null : $imports->planOf($this->admin, $draft)?->mark()) ?? $this->fail('No import to confirm.');
+    }
+
+    private function sheet(): string
+    {
+        return MadeUpSheet::csv([['Name', 'Source'], ['Bog Star', 'A nursery']]);
     }
 
     // ---- The records ----------------------------------------------------
@@ -250,6 +280,14 @@ abstract class PermissionsTestCase extends ControllerTestCase
                 $storage->store($name, $this->picture, $this->picture);
             }
         }
+    }
+
+    private function startImport(User $member): void
+    {
+        $imports = $this->app()->sheetImportService();
+        $imports->upload($member, MadeUpSheet::upload($this->sheet()));
+        $draft = $imports->draftOf($member) ?? $this->fail('The import did not start.');
+        $imports->matchColumns($member, $draft, ['A' => 'name'], false, 'public');
     }
 
     private function addRequestsAndSuggestion(): void

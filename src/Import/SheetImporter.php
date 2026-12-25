@@ -88,7 +88,7 @@ final class SheetImporter
     public function importedBefore(SheetSource $source, PlannedPlant $plant): ?string
     {
         foreach ($plant->records as $record) {
-            $where = $this->ledger->importedBefore($source, $record->row);
+            $where = $this->ledger->importedBefore($source, $record->row->forLedger());
             if ($where !== null) {
                 return 'row ' . $record->row->rowNumber . ' was imported before: ' . $where;
             }
@@ -147,7 +147,7 @@ final class SheetImporter
                     $this->addReceipt($holder, $copy->id, $record->kind, $later);
                 }
                 $reportId = $this->addNote($holder, $copy->id, $record->noteDate, $planned->noteBodyOf($record));
-                $this->ledger->add($source, $record->row, $plant->id, $copy->id, $receiptId, $reportId, $holder->id);
+                $this->ledger->add($source, $record->row->forLedger(), $plant->id, $copy->id, $receiptId, $reportId, $holder->id);
             }
 
             if ($planned->isPassedOn()) {

@@ -10,6 +10,7 @@ use SarrSelectReg\Core\Pagination;
 use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ValidationException;
+use SarrSelectReg\GrowerSheets\SheetDraftRepository;
 use SarrSelectReg\Settings\Setting;
 
 /**
@@ -44,6 +45,8 @@ final class UserAdminController extends Controller
     {
         $admin = $this->requireAdmin($request);
         $this->app->accountRetention()->clearExpired();
+        // Unfinished imports past their time go too, also when no member opens the import page.
+        new SheetDraftRepository($this->app->db())->deleteExpired();
         $users = $this->app->users();
         $search = self::searchFrom($request);
         $pagination = new Pagination(Pagination::pageFrom($request->query('page')), self::PER_PAGE, $users->countApproved($search));

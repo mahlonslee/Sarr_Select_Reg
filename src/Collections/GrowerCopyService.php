@@ -34,7 +34,8 @@ use SarrSelectReg\Users\User;
  *   name, never both (D41). The acquired date is optional and cannot be
  *   after the date the copy ended; nor can a later receipt (endProblem()).
  * - "Held in N collections" counts the growing copies of a plant (D39, D40).
- * - While a plant record is removed or merged away (D27), its copies stay as
+ * - A merge moves a plant's copies to the plant that is kept (D211; GrowerCopyMerger).
+ * - While a plant record is removed (D27), its copies stay as
  *   they are, are hidden with it, and cannot be changed.
  * - What it was received as, how many, and whether visitors may read the
  *   source (D159): the columns are read by CopyReceipt; who reads a source

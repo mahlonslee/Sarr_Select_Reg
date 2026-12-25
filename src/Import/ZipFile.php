@@ -43,9 +43,12 @@ final class ZipFile
     private readonly array $entries;
 
     /**
+     * @param int|null $maxUnpacked the largest file in the archive that is unpacked, in bytes; null for no limit.
+     *                              A small archive can hold a file that unpacks to gigabytes, so an
+     *                              archive from someone else is read with a limit.
      * @throws \RuntimeException when the file cannot be read or is not a zip this class reads
      */
-    public function __construct(string $path)
+    public function __construct(string $path, private readonly ?int $maxUnpacked = null)
     {
         $bytes = is_file($path) ? file_get_contents($path) : false;
         if ($bytes === false) {
@@ -69,6 +72,9 @@ final class ZipFile
     {
         $entry = $this->entries[$name] ?? throw new \RuntimeException('The archive has no file named ' . $name);
 
+        if ($this->maxUnpacked !== null && $entry['size'] > $this->maxUnpacked) {
+            throw new \RuntimeException("The archive holds a file that is too large: $name");
+        }
         $header = substr($this->bytes, $entry['offset'], self::LOCAL_HEADER_LENGTH);
         if (strlen($header) < self::LOCAL_HEADER_LENGTH || !str_starts_with($header, self::LOCAL_HEADER)) {
             throw new \RuntimeException('The archive is damaged at ' . $name);
@@ -80,7 +86,8 @@ final class ZipFile
 
         $contents = match ($entry['method']) {
             self::METHOD_STORED   => $data,
-            self::METHOD_DEFLATED => @gzinflate($data),
+            // Never more than the size the archive gives, which was checked above.
+            self::METHOD_DEFLATED => @gzinflate($data, max(1, $entry['size'])),
             default               => throw new \RuntimeException("The archive packs $name in a way this reader does not know."),
         };
         if ($contents === false || strlen($contents) !== $entry['size']) {

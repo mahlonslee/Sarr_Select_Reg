@@ -7,15 +7,20 @@ namespace SarrSelectReg\Core\Wiring;
 use SarrSelectReg\Pages\HomeReader;
 use SarrSelectReg\Pages\HomeRepository;
 use SarrSelectReg\Plants\ClassificationGuide;
+use SarrSelectReg\Plants\ClassificationNameRepository;
+use SarrSelectReg\Plants\ClassificationNameService;
 use SarrSelectReg\Plants\ClassificationReader;
 use SarrSelectReg\Plants\ClassificationRepository;
 use SarrSelectReg\Plants\CultivarNameRule;
+use SarrSelectReg\Plants\GenerationHints;
 use SarrSelectReg\Plants\IcpsService;
 use SarrSelectReg\Plants\ParentLinkService;
 use SarrSelectReg\Plants\PlantFamily;
 use SarrSelectReg\Plants\PlantListRepository;
 use SarrSelectReg\Plants\PlantMakeupRepository;
 use SarrSelectReg\Plants\PlantMakeupService;
+use SarrSelectReg\Plants\PlantOtherNameRepository;
+use SarrSelectReg\Plants\PlantOtherNameService;
 use SarrSelectReg\Plants\PlantRemovalService;
 use SarrSelectReg\Plants\PlantRepository;
 use SarrSelectReg\Plants\PlantSearch;
@@ -29,7 +34,7 @@ use SarrSelectReg\Plants\VarietyMatchService;
 
 /**
  * The wiring of Individual Plant Records: the plant's repository and
- * services (makeup, traits, stage, parent links, removal, ICPS designation, varieties from names),
+ * services (makeup, traits, other names, stage, parent links, removal, ICPS designation, varieties from names),
  * plant search, the plant's family, and what the Home page shows.
  *
  * Part of Core\App, which uses this trait; it is not used anywhere else.
@@ -66,7 +71,19 @@ trait PlantWiring
         return new ClassificationReader(
             new ClassificationRepository($this->db()),
             $this->plantMakeupService(),
-            $this->plantTraitService()
+            $this->plantTraitService(),
+            $this->classificationNameService()
+        );
+    }
+
+    /** What others call the species, varieties and hybrids, and who says so (D228). */
+    public function classificationNameService(): ClassificationNameService
+    {
+        return new ClassificationNameService(
+            $this->db(),
+            new ClassificationNameRepository($this->db()),
+            $this->plantMakeupService(),
+            $this->changeLog()
         );
     }
 
@@ -76,6 +93,12 @@ trait PlantWiring
         $makeups = $this->plantMakeupService();
 
         return ClassificationGuide::from($makeups->allSpecies(), $makeups->allVarieties(), $this->plantTraitService()->allTraits());
+    }
+
+    /** What the records suggest as the generation of a cross or a plant, for its edit form (D230). */
+    public function generationHints(): GenerationHints
+    {
+        return new GenerationHints($this->plantRepository(), $this->directionalCrossRepository(), $this->plantMakeupService());
     }
 
     public function plantFamily(): PlantFamily
@@ -93,9 +116,16 @@ trait PlantWiring
             $this->fieldValueService(),
             $this->plantMakeupService(),
             $this->plantTraitService(),
+            $this->plantOtherNameService(),
             new CultivarNameRule($this->plantRepository()),
             $this->changeLog()
         );
+    }
+
+    /** The other names of plants, "Also known as" (D227). */
+    public function plantOtherNameService(): PlantOtherNameService
+    {
+        return new PlantOtherNameService(new PlantOtherNameRepository($this->db()), $this->plantRepository(), $this->changeLog());
     }
 
     public function plantMakeupService(): PlantMakeupService
@@ -106,7 +136,14 @@ trait PlantWiring
     /** Admin > Varieties from names: varieties proposed from plant names, and the Admin's decisions (D195). */
     public function varietyMatchService(): VarietyMatchService
     {
-        return new VarietyMatchService($this->db(), new VarietyMatchRepository($this->db()), $this->plantMakeupService(), $this->plantRepository(), $this->changeLog());
+        return new VarietyMatchService(
+            $this->db(),
+            new VarietyMatchRepository($this->db()),
+            $this->plantMakeupService(),
+            $this->plantRepository(),
+            $this->classificationNameService(),
+            $this->changeLog()
+        );
     }
 
     public function plantTraitService(): PlantTraitService
@@ -161,14 +198,23 @@ trait PlantWiring
             $this->growoutRepository(),
             $this->plantService(),
             $this->parentLinkService(),
+            $this->plantOtherNameService(),
             $this->requestCloser(),
             new CultivarNameRule($this->plantRepository()),
+            $this->growerCopyMerger(),
+            $this->plantVoteRepository(),
             $this->changeLog()
         );
     }
 
     public function plantSearch(): PlantSearch
     {
-        return new PlantSearch($this->plantListRepository(), $this->plantMakeupService(), $this->plantTraitService());
+        return new PlantSearch(
+            $this->plantListRepository(),
+            $this->plantMakeupService(),
+            $this->plantTraitService(),
+            $this->plantOtherNameService(),
+            $this->classificationNameService()
+        );
     }
 }

@@ -87,6 +87,7 @@ final class PlantFormController extends Controller
         $this->flash()->success("Added {$plant->code()}.{$linked}" . (!empty($input['grows_it']) ? ' It is in your collection.' : ''));
         $this->noteMarksLeftOut($input);
         $this->warnAboutSameName($plant);
+        $this->warnAboutClashes($plant);
         $this->warnAboutClass($this->app->plantMakeupService()->of($plant->id));
 
         return $this->redirect($plant->path());
@@ -128,6 +129,7 @@ final class PlantFormController extends Controller
         $this->flash()->success("Added {$plant->code()}, picked out of {$growout->code()}. It is in your collection.");
         $this->noteMarksLeftOut($input);
         $this->warnAboutSameName($plant);
+        $this->warnAboutClashes($plant);
         $this->flash()->info('This form did not ask for its makeup and traits. Press "Add makeup and traits" below when you know them.');
 
         return $this->redirect($plant->path());
@@ -150,6 +152,9 @@ final class PlantFormController extends Controller
             self::withSuggestedReason(PlantInput::toFormInput($plant) + [
                 'makeup' => PlantMakeupService::toFormInput($this->app->plantMakeupService()->of($plant->id)),
                 'traits' => PlantTraitService::toFormInput($this->app->plantTraitService()->of($plant->id)),
+                'other_names'   => PlantOtherNameService::toFormInput($this->app->plantOtherNameService()->of($plant->id)),
+                // Starts ticked: a plant renamed here is still found by the name on people's labels (D227).
+                'keep_old_name' => true,
             ], $correction),
             FieldValueService::toFormInput($fieldValues->formFields(self::TYPE), $current),
             [],
@@ -167,6 +172,7 @@ final class PlantFormController extends Controller
         $customRaw = self::customInput($request);
         $correction = $this->correctionFor($request, CorrectionTarget::Plant, $plant->id);
         $makeupBefore = $this->app->plantMakeupService()->of($plant->id);
+        $clashesBefore = $this->app->plantOtherNameService()->clashesOf($plant);
 
         try {
             $changed = $this->app->plantService()->update($user, $plant->id, $input, $customRaw, $this->correctionToApply($correction));
@@ -188,6 +194,11 @@ final class PlantFormController extends Controller
         if (PlantName::key($saved->name) !== PlantName::key($plant->name)) {
             // Only when this edit gave it the name; not again on every later edit.
             $this->warnAboutSameName($saved);
+        }
+        $this->warnAboutClashes($saved, $clashesBefore);
+        $checkGeneration = RecordedGeneration::noteAfterParentChange($plant->generation, $saved->generation, $plant->parentsTitle(), $saved->parentsTitle());
+        if ($checkGeneration !== null) {
+            $this->flash()->warning($checkGeneration);
         }
         $makeup = $this->app->plantMakeupService()->of($plant->id);
         if ($makeup->classContradiction() !== $makeupBefore->classContradiction()) {
@@ -229,6 +240,28 @@ final class PlantFormController extends Controller
             "Another plant is also named “{$plant->name}”: $codes. That is allowed. "
             . 'If it is the same plant, ask a Moderator to merge the two records.'
         );
+    }
+
+    /**
+     * After a save: say so when a name of this plant is another plant's, and
+     * one of the two has it as an other name (D227). Allowed, like two plants
+     * with the same name.
+     *
+     * @param list<PlantNameClash> $before the clashes it had before this save, which are not said again
+     */
+    private function warnAboutClashes(Plant $plant, array $before = []): void
+    {
+        $words = static fn (PlantNameClash $clash): string => "{$clash->plant->code()} {$clash->says()}";
+        $new = array_diff(
+            array_map($words, $this->app->plantOtherNameService()->clashesOf($plant)),
+            array_map($words, $before)
+        );
+        if ($new !== []) {
+            $this->flash()->warning(
+                'Another plant goes by a name of this one: ' . implode('; ', $new) . '. That is allowed. '
+                . 'If it is the same plant, ask a Moderator to merge the two records.'
+            );
+        }
     }
 
     /**
@@ -286,6 +319,8 @@ final class PlantFormController extends Controller
             'fields'           => $fields,
             'options'          => $fieldValues->formOptions($fields, $current),
             'custom'           => $custom,
+            // What the linked parents say about its generation (D230).
+            'generationHints'  => $plant === null ? [] : $this->app->generationHints()->forPlant($plant),
             // What other plants have as species and variety, suggested in the Identity group.
             'namePartsInUse'   => $this->app->plantRepository()->namePartsInUse(),
             // The species the Makeup group offers; none when picking out, which does not ask for a makeup.
@@ -312,7 +347,7 @@ final class PlantFormController extends Controller
     {
         // "I grow this plant" starts ticked on a direct entry (D37), but not on the
         // record of a cross's parent (newForm()).
-        return array_fill_keys(array_keys(PlantName::PARTS), '') + ['name' => '', 'picked_date' => [], 'no_cross' => false, 'pod_parent' => '', 'pollen_parent' => '', 'grows_it' => true, 'makeup' => [], 'traits' => []];
+        return array_fill_keys(array_keys(PlantName::PARTS), '') + ['name' => '', 'picked_date' => [], 'no_cross' => false, 'pod_parent' => '', 'pollen_parent' => '', 'generation' => '', 'backcross_to' => '', 'grows_it' => true, 'makeup' => [], 'traits' => []];
     }
 
     /** @return array<string, mixed> the built-in fields as submitted (the date as an array) */
@@ -321,6 +356,7 @@ final class PlantFormController extends Controller
         $date = $request->postValue('picked_date');
         $makeup = $request->postValue('makeup');
         $traits = $request->postValue('traits');
+        $otherNames = $request->postValue('other_names');
 
         // The four parts of the name, each a text box named after its column.
         $parts = [];
@@ -334,9 +370,14 @@ final class PlantFormController extends Controller
             'no_cross'      => $request->checked('no_cross'),
             'pod_parent'    => $request->post('pod_parent'),
             'pollen_parent' => $request->post('pollen_parent'),
+            'generation'    => $request->post('generation'),
+            'backcross_to'  => $request->post('backcross_to'),
             'grows_it'      => $request->checked('grows_it'),
             'makeup'        => is_array($makeup) ? $makeup : [],
             'traits'        => is_array($traits) ? $traits : [],
+            // Read when a plant is edited only. A form without the group leaves the names as they are.
+            'other_names'   => is_array($otherNames) ? $otherNames : null,
+            'keep_old_name' => $request->checked('keep_old_name'),
             'reason'        => $request->post('reason'),
         ];
     }

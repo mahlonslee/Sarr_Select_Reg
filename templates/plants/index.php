@@ -1,8 +1,8 @@
 <?php
 /**
  * The plant list: Individual Plant Records, newest first, a page at a time,
- * with a search box and filters for stage, hybrid class, species, variety
- * and trait (D159, answer i; D194). The filters work together and stay in
+ * with a search box and filters for stage, hybrid class, species, variety,
+ * trait and generation (D159, answer i; D194; D230). The filters work together and stay in
  * the address, so a filtered list can be linked to and paged; Browse by
  * classification (/classification) links here with them set.
  *
@@ -26,14 +26,18 @@
  * The filters stand on two lines on one grid, so their boxes line up: the
  * search box, stage, class and the Search button; under them the species
  * (with its variety beside it once a species with varieties is chosen, D194)
- * and trait filters (D175, D180). On a phone every box is the screen's width,
+ * and trait filters (D175, D180), and the generation. On a phone every box is the screen's width,
  * the second line is folded under "More filters" unless it is in use
  * (plant-filters.js; without JavaScript it stays open), and the Search button
  * stands after it, under the boxes it sends (D198).
  *
  * Under the filters a line says that the search box reads names and parents,
  * with a "Find by ancestry" link: to the species filter when the text names
- * one species, else to Browse by classification (D205). A variety that was
+ * one species, else to Browse by classification (D205). A text that is a
+ * botanist's name of a species, variety or hybrid ("S. × moorei") gets a line
+ * that says what it means here and links to those plants instead (D228). A
+ * second species (?with=) comes from such a link or from Browse by
+ * classification; its dropdown is shown only while it is in use. A variety that was
  * asked for but belongs to another species is said to be left out.
  *
  * @var \SarrSelectReg\Core\View                         $this
@@ -44,16 +48,21 @@
  * @var array<int, \SarrSelectReg\Plants\PlantMakeup>    $makeups      plant id => its makeup, for this page's plants
  * @var bool                                             $makeupColumn true when a plant of this page has shares to show (PlantSearch::plantsListed())
  * @var array<int, \SarrSelectReg\Plants\PlantTraits>    $traits       plant id => its traits, for this page's plants
+ * @var array<int, list<string>>                         $foundBy      plant id => the other names it was found by, when its own name does not match (D227)
  * @var \SarrSelectReg\Core\Pagination                   $pagination
  * @var \SarrSelectReg\Plants\PlantListFilter            $filter       what the list is narrowed by
  * @var list<\SarrSelectReg\Plants\Species>              $speciesList  the species filter's choices
  * @var list<\SarrSelectReg\Plants\Variety>              $varietyList  the variety filter's choices, each under its species (D194)
  * @var list<\SarrSelectReg\Plants\PlantTrait>           $traitList    the trait filter's choices
  * @var \SarrSelectReg\Plants\Species|null               $ancestry     the one species the search text names (PlantSearch::speciesNamedIn()), or null
+ * @var array<string, list<\SarrSelectReg\Plants\ClassificationName>> $namedInSearch what the search text is another name of => those names (D228)
  * @var string|null                                      $missingCode  a record ID that was searched for but does not exist
  * @var bool                                             $canAdd       true when someone is signed in
  */
 use SarrSelectReg\Core\Text;
+use SarrSelectReg\Crosses\RecordMatch;
+use SarrSelectReg\Plants\ClassificationNames;
+use SarrSelectReg\Plants\Generation;
 use SarrSelectReg\Plants\HybridClass;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Plants\TraitMatch;
@@ -152,6 +161,19 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
                         <?php endforeach; ?>
                     </select>
                 </span>
+                <?php // The second species of a hybrid (D228), only while the list is narrowed to one. ?>
+                <?php if ($filter->crossedWith !== null): ?>
+                    <label class="visually-hidden" for="plants-with">Crossed with, and no other species</label>
+                    <select name="with" id="plants-with" class="plant-filters__with">
+                        <option value="">Any other species</option>
+                        <?php if ($filter->crossedWith->variety !== null): ?>
+                            <option value="<?= $filter->crossedWith->id() ?>" selected>× <?= $this->e($filter->crossedWith->name()) ?></option>
+                        <?php endif; ?>
+                        <?php foreach ($speciesList as $option): ?>
+                            <option value="<?= $option->id ?>"<?= $selected($option->id === $filter->crossedWith->id()) ?>>× <?= $this->e($option->name) ?><?= $option->isActive ? '' : ' (retired)' ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
             </div>
             <?php // The trait and how it is held: "Lidless" + "shows" lists the plants that show it. ?>
             <label class="visually-hidden" for="plants-trait">Trait</label>
@@ -169,6 +191,14 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
                     <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->traitMatch) ?>><?= $this->e($option->label()) ?></option>
                 <?php endforeach; ?>
             </select>
+            <?php // A plant from a Growout is of its cross's generation (D230). ?>
+            <label class="visually-hidden" for="plants-generation">Generation</label>
+            <select name="generation" id="plants-generation" class="plant-filters__generation">
+                <option value="">Any generation</option>
+                <?php foreach (Generation::cases() as $option): ?>
+                    <option value="<?= $this->e($option->value) ?>"<?= $selected($option === $filter->generation) ?>><?= $this->e($option->label()) ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
     </details>
     <?php
@@ -179,7 +209,14 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
     <button type="submit" class="btn plant-filters__submit--phone">Search</button>
 </form>
 <script src="<?= $this->e($this->asset('js/plant-filters.js')) ?>" defer></script>
-<?php if ($ancestry !== null): ?>
+<?php if ($namedInSearch !== []): ?>
+    <?php foreach ($namedInSearch as $meaning => $names): ?>
+        <p class="muted small">
+            <?= $this->e(ClassificationNames::inWords($names)) ?> is another name for <?= $this->e($meaning) ?>. For those plants by their makeup:
+            <a href="<?= $this->e($this->url('/plants', $names[0]->toQuery() + array_diff_key($filter->toQuery(), ['q' => true]))) ?>">Find by ancestry<span class="visually-hidden">, <?= $this->e($meaning) ?></span></a>.
+        </p>
+    <?php endforeach; ?>
+<?php elseif ($ancestry !== null): ?>
     <p class="muted small">
         The search box looks in names and parents. For every plant with <?= $this->e($ancestry->name) ?> in its makeup:
         <a href="<?= $this->e($this->url('/plants', $ancestryQuery)) ?>">Find by ancestry</a>.
@@ -260,11 +297,14 @@ $droppedVariety = $filter->droppedVarietyNote($speciesList);
                         // screen. In a phone's block the dash would be a line of its own saying
                         // nothing: .plant-list__empty (the whole cell) and .plant-list__none (the
                         // dash before the pills) are hidden there (site.css, phone block).
-                        $nameEmpty = $plant->name === null && $makeup?->class === null && $pills === [];
+                        $nameEmpty = $plant->name === null && $makeup?->class === null && $pills === [] && !isset($foundBy[$plant->id]);
                         $short = $makeup?->shortLine() ?? '';
                         ?>
                         <td class="plant-list__name<?= $nameEmpty ? ' plant-list__empty' : '' ?>">
                             <?= $plant->name !== null ? $this->e($plant->name) : '<span class="muted plant-list__none">—</span>' ?>
+                            <?php if (isset($foundBy[$plant->id])): ?>
+                                <span class="muted small"><?= $this->e(RecordMatch::foundByWords($foundBy[$plant->id])) ?></span>
+                            <?php endif; ?>
                             <?php if ($makeup?->class !== null || $pills !== []): ?>
                                 <?php // The same pills as the header of the plant's page. ?>
                                 <span class="plant-list__pills">

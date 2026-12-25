@@ -18,6 +18,8 @@
  * @var \SarrSelectReg\Plants\StageChange|null $placedDirectly the change that put it at its present stage without a request, for Cultivar and above (D113)
  * @var list<\SarrSelectReg\Plants\Stage> $stageTargets the stages this viewer may move the plant to by hand, lowest first (Stages\StageRules)
  * @var list<\SarrSelectReg\Plants\Plant> $sameNamed    other plants with the same name
+ * @var list<\SarrSelectReg\Plants\PlantOtherName> $otherNames its other names (D227)
+ * @var list<\SarrSelectReg\Plants\PlantNameClash> $nameClashes other plants that go by one of its names, where one of the two has it as an other name
  * @var list<\SarrSelectReg\Crosses\DirectionalCross> $childCrosses the first crosses with this plant linked as a parent
  * @var list<\SarrSelectReg\Plants\Plant> $childPlants  the first of its offspring: plants with this plant linked as a parent, on their own record or through their cross (D136)
  * @var \SarrSelectReg\Core\ShowMore   $moreCrosses  how many of those crosses are shown, and $morePlants of those plants
@@ -26,6 +28,7 @@
  * @var \SarrSelectReg\Core\ShowMore   $moreReports
  * @var array{path: string, query: array<string, scalar>} $moreLink what the "Show more" links start from (partials/show-more.php)
  * @var \SarrSelectReg\Plants\PlantMakeup $makeup its hybrid class and species shares (D159); may be empty
+ * @var list<\SarrSelectReg\Plants\ClassificationName> $hybridNames what others call a hybrid of its two species (D228)
  * @var \SarrSelectReg\Plants\PlantTraits $traits its traits (D159); may have nothing recorded
  * @var bool                           $canModerate   may remove or merge the record (Moderators, Admins)
  * @var \SarrSelectReg\Plants\Plant|null $podParentPlant    the plant record the pod parent is linked to
@@ -67,15 +70,17 @@ $crumbs = $plant->isFromGrowout()
 
 <?= $this->partial('plants/show/header', [
     'plant' => $plant, 'mainPhoto' => $mainPhoto, 'classification' => ClassificationLine::of($makeup),
-    'traitPills' => $traits->pills(), 'canEdit' => $canEdit,
+    'traitPills' => $traits->pills(), 'canEdit' => $canEdit, 'otherNames' => $otherNames,
 ]) ?>
 
-<?= $this->partial('plants/show/identity', ['plant' => $plant, 'sameNamed' => $sameNamed, 'rows' => $cardRows[PlantCards::IDENTITY]]) ?>
+<?= $this->partial('plants/show/identity', [
+    'plant' => $plant, 'sameNamed' => $sameNamed, 'nameClashes' => $nameClashes, 'rows' => $cardRows[PlantCards::IDENTITY],
+]) ?>
 
 <?php // Makeup and Traits stand side by side on a wide screen; one alone takes the full width (.card-pair). ?>
 <div class="card-pair">
     <?= $this->partial('plants/show/makeup', [
-        'plant' => $plant, 'makeup' => $makeup, 'rows' => $cardRows[PlantCards::MAKEUP], 'canEdit' => $canEdit,
+        'plant' => $plant, 'makeup' => $makeup, 'hybridNames' => $hybridNames, 'rows' => $cardRows[PlantCards::MAKEUP], 'canEdit' => $canEdit,
         'traitsToo' => $traits->isEmpty(),
     ]) ?>
     <?= $this->partial('plants/show/traits', [
@@ -195,14 +200,10 @@ if ($mainPhoto !== null) {
     <h3>Merge into another record</h3>
     <p class="muted">
         For two records of the same plant. This record is hidden and its address forwards to the record you name.
-        Parent links that point here move to that record. This record's name and its parts, makeup (hybrid class and
-        species shares), traits, stage history and custom fields are not copied, so check the other record first. A merge cannot be undone with Restore.
-    </p>
-    <?php // D64: PHASE6_PLAN.md, "Step 1 as built", choice 3. ?>
-    <p>
-        <strong>Collection records are not moved either.</strong> A member who holds this plant no longer finds it under My collection,
-        and their notes, grow reports and photos of it are hidden with this record. If members hold both plants or only this one,
-        copy what matters to the other record first, or merge that record into this one instead.
+        Parent links that point here move to that record, and so do the collection records of the members who hold it, with
+        their notes, grow reports and photos, and its votes. A member who holds both ends up with one collection record.
+        That record takes over this one's name and other names as earlier names.
+        The parts of the name, makeup (hybrid class and species shares), traits, stage history and custom fields are not copied, so check the other record first. A merge cannot be undone with Restore.
     </p>
     <form method="post" action="<?= $this->e($this->url($plant->path() . '/merge')) ?>" class="form-stack">
         <?= $this->csrfField() ?>

@@ -33,6 +33,19 @@ final class PlantVoteRepository
         $this->db->insert('plant_votes', ['plant_id' => $plantId, 'user_id' => $userId, 'created_at' => Clock::now()]);
     }
 
+    /**
+     * Move the votes of a plant merged away to the plant that is kept (D211).
+     * A member who voted for both has one vote there; the other stays where it
+     * was, uncounted. $exceptUserId added the kept plant, so has no vote on it (D88).
+     */
+    public function moveToPlant(int $fromPlantId, int $toPlantId, ?int $exceptUserId): void
+    {
+        $this->db->run(
+            'UPDATE OR IGNORE plant_votes SET plant_id = ? WHERE plant_id = ? AND user_id IS NOT ?',
+            [$toPlantId, $fromPlantId, $exceptUserId]
+        );
+    }
+
     /** A vote taken back is deleted: it is a preference, not a record (migration 0025). */
     public function remove(int $plantId, int $userId): void
     {

@@ -1,7 +1,7 @@
 <?php
 /**
  * The Origin card of a plant's page: its parents with the links to their own
- * records, the Growout it was picked from, the date it was picked out or
+ * records, its generation when recorded (D230), the Growout it was picked from, the date it was picked out or
  * acquired, and the custom fields of the section "Origin". Whoever may edit
  * the plant also gets the forms that link a parent to its plant record.
  *
@@ -55,6 +55,10 @@ $thumbOf = static fn (?Plant $linked): ?Photo => $linked === null ? null : ($par
         <?php else: ?>
             <dt>Parents</dt>
             <dd><span class="muted">Not from a recorded cross</span></dd>
+        <?php endif; ?>
+        <?php if ($plant->generation !== null): ?>
+            <dt>Generation</dt>
+            <dd><?= $this->e($plant->generationLine()) ?></dd>
         <?php endif; ?>
         <dt>From</dt>
         <dd>

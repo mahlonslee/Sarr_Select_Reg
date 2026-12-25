@@ -83,6 +83,7 @@ Split 4c did the same in `Collections`, `Crosses` and `Plants`:
 |---|---|
 | `GrowerCopyService` | The actions on a grower copy: add, change, end, re-open, `endWithLastClone()`, `reasonFrom()`, `guardManageable()`. Its class comment lists every copy rule. |
 | `GrowerCopyReader` | What the pages ask: `canManage()` (who may change a copy), `sourceShownTo()` (the one rule for who reads a source, D159), `holdersOf()`, `collectionOf()`, `possibleSources()`; `SOURCE_NOT_SHOWN`, `PER_PAGE`, `HOLDERS_SHOWN`. |
+| `GrowerCopyMerger` | What a merge of two plants does with their collection records (D211): move each to the kept plant, or make two of one member into one. |
 | `GrowerCopyDetails` | The checks of a copy's form values (`validated()`, `sourceColumns()`, also for later receipts), the "no longer held" boxes of a copy or clone (`endedColumns()`), `toFormInput()`, `tidy()`; `FROM_NAME_MAX`, `ENDED_NOTE_MAX`. |
 | `GrowoutService` | Adding and editing a Growout, with its date and count checks; `canEdit()` / `requireCanEdit()`. |
 | `GrowoutLossService` | Recording a loss and striking one out (`addLoss()`, `strikeLoss()`); `LOSS_NOTE_MAX`. |
@@ -106,7 +107,7 @@ user admin, backups, the settings page, the change-log pages), `CollectionWiring
 (grower copies, clones, later receipts, the Growers pages), `CorrectionWiring`
 (suggested corrections), `CrossWiring`
 (Directional Cross, Seed Cross, Growout), `FieldWiring` (custom fields and dropdown
-lists), `PhotoReportWiring` (photos, notes and grow reports), `PlantWiring`
+lists), `GrowerSheetWiring` (importing a member's own spreadsheet), `PhotoReportWiring` (photos, notes and grow reports), `PlantWiring`
 (plants, their services and search, the Home page) and `StageWiring` (stage
 requests, evidence, votes, ICPS suggestions). Callers do not see the traits: every
 factory is still a method of `App`. `App` and these traits are the only `Core`
@@ -206,6 +207,15 @@ to the trait of its area, rather than creating services inside controllers.
   filter and the integrity check. On the form the variety dropdown follows its species
   (`dependent-select.js`, which hides an element marked `data-hide-when-empty` when the
   species has no varieties).
+- **The generation of a cross or plant** (D230): F1, F2, a backcross. `Plants\Generation` is the
+  fixed list (also in the triggers of migration `0057`; `GenerationGuardTest` compares them) and
+  `Plants\RecordedGeneration` the choice on one record with, for a backcross, the side it goes back
+  to. It holds the form's check, the columns, the words of the change log and `line()` for the
+  pages, for `DirectionalCrossService` and `PlantInput` alike. `Plant::$generation` is the cross's
+  for a plant from a Growout, as its parents are (D23). `Plants\GenerationHints`
+  (`App::generationHints()`) reads what the linked parents and the reciprocal say, for the
+  suggestion on the two edit forms (D231); it changes nothing. The fields are
+  `partials/generation-fields.php` with `generation.js`.
 - **A plant's traits** (D159) follow the makeup's shape. `Plants\TraitState` is the seven
   choices (D164: "Not present (0%)" added in `0046`), fixed in the code, with their words
   carrying the percentage (`label()`: "Homozygous (200%)" … "? (Unsure)") and the words of
@@ -290,6 +300,16 @@ to the trait of its area, rather than creating services inside controllers.
   (`ClassificationGuide::$traits`; `PlantTrait::spelledOut()` is what a short name stands
   for); a trait count's `ClassificationBranch` carries its `PlantTrait`; on `/classification`
   each species' varieties and traits fold into a `<details>` whose summary holds no link (D197).
+- **Other names of a plant** (D227): `Plants\PlantOtherNameService` (`App::plantOtherNameService()`)
+  holds the rules; `PlantService` calls `read()` and `save()` with the plant's edit form
+  (`templates/plants/form-other-names.php`), and `PlantRemovalService` calls `takeOver()` in a merge
+  (D229). The search finds them in `PlantListRepository::filter()`; `foundBy()` gives the words "found
+  by its other name"; `clashesOf()` the other plants that go by one of the names (`PlantNameClash`).
+- **Other names of species, varieties and hybrids** (D228): `Plants\ClassificationNameService`
+  reads them all as `ClassificationNames`, which answers what the pages ask without the database:
+  the names of an item or a pair, of a plant's makeup (`ofMakeup()`), and what a search text means
+  (`named()`). `ClassificationItem` is a species with a variety or none. The Admin's page is
+  `ClassificationNameAdminController` (`/admin/classification-names`).
 - **Varieties from names** (`/admin/variety-matches`, D195): `Plants\VarietyMatcher` reads a
   name (no database); `Plants\CrossedName` reads the cross a name writes and says how much of
   the plant a word in it speaks for, so a variety named for one parent only is not proposed for
@@ -328,7 +348,9 @@ to the trait of its area, rather than creating services inside controllers.
   `PlantListRepository::page()` / `count()` share one WHERE (`filter()`), the species and trait
   parts as `p.id IN (SELECT plant_id …)` on the tables' species and trait indexes. The
   "Find by ancestry" under the filters leads to the species the search text names
-  (`PlantSearch::speciesNamedIn()`), or to `/classification` (D205). The
+  (`PlantSearch::speciesNamedIn()`), to the plants another name in it means
+  (`PlantSearch::otherNamesIn()`, D228), or to `/classification` (D205). `with=` adds a second
+  species or variety: only plants of those two species and no other are listed. The
   page's makeups and traits come from `PlantMakeupService::ofPlants()` and
   `PlantTraitService::ofPlants()`: a few queries for the whole page, never one per row. The
   Makeup column is `PlantMakeup::shortLine()` ("Flava 50, Leuco. 50"); the class and trait
@@ -845,7 +867,7 @@ nothing found; 1: something found; 2: it could not run.
   unknown kind; a photo naming another collection record's clone; a plant's pinned main photo
   that is not its own or was taken down; `photos.vote_count` against `photo_votes`; custom-field
   values of a missing record; hybrid classes that contradict the species shares, and shares over
-  100 in all (D205); photo rows without their two files, files no row names, and
+  100 in all (D205); other names of plants, species and hybrids with a wrong key (D227, D228); photo rows without their two files, files no row names, and
   files of a photo taken down (D50 deletes them). A new check is one more method, added to
   `run()`. The tables of the kinds of record are listed in `IntegrityCheck::TABLES`.
 - **Nothing is repaired.** A problem is looked into and fixed by hand on a copy, or by a
@@ -1090,6 +1112,31 @@ The importer never writes a table itself: it calls `PlantService`, `GrowerCopySe
 same as for a record typed by hand. The one table it writes itself is its own,
 `import_ledger`. A change to the mapping belongs in `SheetRowMapper`; to which rows are one
 plant in `RowJoiner`; to the sheet's columns in `SarraceniaSheet` (any sheet name, `--sheet`).
+
+### Importing a member's spreadsheet: `src/GrowerSheets/` (D233 to D235)
+
+My collection > Import a spreadsheet: a Moderator or Admin brings a sheet with any columns, matches them to
+the site's fields, checks every row, and confirms. Unlike the tool above it is part of the site,
+knows no particular sheet, and writes only in the member's own name. It shares with the tool what
+is not about one sheet: `XlsxReader`, `ZipFile`, `SheetSource` and `ImportLedger` of `src/Import/`.
+
+| Class | Its one job |
+|---|---|
+| `SheetImportController` | The pages, one a step. A step whose earlier one is not done leads back to it. |
+| `ImportAccess` | Who may import: Moderators and Admins. |
+| `SheetImportService` | The steps and their promises: rehearse and undo, all or nothing, only what was confirmed. |
+| `SheetFileReader`, `CsvReader`, `SheetTable`, `UnreadableSheet` | An uploaded file, within limits, as headings and cells of text. |
+| `ColumnTargets`, `ColumnTarget`, `SheetAnswers` | What a column can be, what its heading proposes, and what the member answered. |
+| `RowReader`, `CellReader`, `ReadRow` | What a row says, in the shape the site's forms send it. A cell that is not clear goes in the note; nothing is guessed. |
+| `PlantNameRepository`, `PlantMatcher`, `KnownPlant` | Plants on the site with the name of a row. |
+| `SheetPlan`, `CheckedRow`, `RowChoice` | Every row with its problem, possible duplicates and choice; `SheetPlan::mark()` stands for exactly that. |
+| `RowWriter`, `RowNotImported`, `RehearsalOver` | Writes one row through the services, for the rehearsal and the import alike. |
+| `SheetDraft`, `SheetDraftRepository` | The import in progress between the pages (table `sheet_drafts`). |
+
+The rehearsal writes every row for real inside a transaction and undoes it by throwing
+`RehearsalOver`, so there is no second set of rules to keep in step. **To let a column be something
+new**, add it to `ColumnTargets` and read it in `RowReader`. **A new kind of name a plant can have**
+is one more column in `PlantNameRepository`.
 
 ### Checking in the browser: the test copy
 

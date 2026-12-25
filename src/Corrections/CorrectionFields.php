@@ -47,7 +47,7 @@ final class CorrectionFields
     public const OTHER = 'other';
     public const CUSTOM_PREFIX = 'field:';
 
-    /** The longest value for "Something else", a date, a number or a custom choice. */
+    /** The longest value for "Something else", a generation, a date, a number or a custom choice. */
     public const OTHER_MAX = 500;
     /** The longest value for a built-in date or count, written out as text. */
     public const SHORT_MAX = 100;
@@ -154,11 +154,13 @@ final class CorrectionFields
                 $field('name', 'Name', $record->name, PlantService::NAME_MAX),
                 $field('pod_parent', 'Pod parent', $record->podParent(), ParentName::MAX_LENGTH),
                 $field('pollen_parent', 'Pollen parent', $record->pollenParent(), ParentName::MAX_LENGTH),
+                $field('generation', 'Generation', $record->generationLine(), self::OTHER_MAX),
                 $field('picked_date', 'Date picked out or acquired', $date($record->pickedDate), self::SHORT_MAX),
             ],
             $record instanceof DirectionalCross => [
                 $field('pod_parent', 'Pod parent', $record->podParent, ParentName::MAX_LENGTH),
                 $field('pollen_parent', 'Pollen parent', $record->pollenLabel(), ParentName::MAX_LENGTH),
+                $field('generation', 'Generation', $record->generationLine(), self::OTHER_MAX),
             ],
             $record instanceof SeedCross => [
                 $field('made_by', 'Made by', $record->madeByUserName ?? $record->madeByName, SeedCrossService::MAKER_NAME_MAX),

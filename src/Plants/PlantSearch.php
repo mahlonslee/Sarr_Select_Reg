@@ -12,7 +12,7 @@ use SarrSelectReg\Core\Pagination;
  * which knows every kind of ID; digits and part of an ID are listed here,
  * D171), and its filters (PlantListFilter).
  *
- * The text finds plants whose name or parents contain it, compared the same
+ * The text finds plants whose name, other names (D227) or parents contain it, compared the same
  * way as cross parents (ParentName::key()), so "big RED" finds "Big Red" and
  * "flava x" finds "S. flava × ...". The list can also be narrowed to one
  * stage, one hybrid class, one species and one trait (D159, answer i), all
@@ -27,7 +27,9 @@ final class PlantSearch
     public function __construct(
         private readonly PlantListRepository $plants,
         private readonly PlantMakeupService $makeups,
-        private readonly PlantTraitService $traits
+        private readonly PlantTraitService $traits,
+        private readonly PlantOtherNameService $otherNames,
+        private readonly ClassificationNameService $classificationNames
     ) {
     }
 
@@ -48,8 +50,10 @@ final class PlantSearch
      * 'makeupColumn' says whether any plant of the page has shares recorded:
      * when none has, the list leaves its Makeup column out, so a page of dashes
      * takes no room from the others (D187, as the Collections table, D183).
+     * 'foundBy' holds, for a plant whose own name does not have the search
+     * text, its other names that do, so the list can say why it is there.
      *
-     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>, makeupColumn: bool}
+     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>, makeupColumn: bool, foundBy: array<int, list<string>>}
      */
     public function plantsListed(PlantListFilter $filter, int $page = 1, int $perPage = self::PER_PAGE): array
     {
@@ -64,6 +68,7 @@ final class PlantSearch
             'makeups'      => $makeups,
             'traits'       => $this->traits->ofPlants($ids),
             'makeupColumn' => self::anyShortLine($makeups),
+            'foundBy'      => $this->otherNames->foundBy($rows, $filter->searchKey()),
         ];
     }
 
@@ -88,7 +93,7 @@ final class PlantSearch
      * plant when it is empty), at the given stage when there is one: the
      * search box alone, without the other filters.
      *
-     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>, makeupColumn: bool}
+     * @return array{rows: list<Plant>, pagination: Pagination, makeups: array<int, PlantMakeup>, traits: array<int, PlantTraits>, makeupColumn: bool, foundBy: array<int, list<string>>}
      */
     public function plantsNamed(string $query, ?Stage $stage = null, int $page = 1, int $perPage = self::PER_PAGE): array
     {
@@ -129,6 +134,19 @@ final class PlantSearch
         ));
 
         return count($named) === 1 ? $named[0] : null;
+    }
+
+    /**
+     * The species, varieties or hybrids the search text is another name of
+     * (D228): "S. × moorei" is Flava × Leucophylla. The page says so and links
+     * to the plants with that makeup, few of which have the name in theirs.
+     * Empty when a species is already chosen, or the text is no such name.
+     *
+     * @return array<string, list<ClassificationName>> what it means => the names
+     */
+    public function otherNamesIn(PlantListFilter $filter): array
+    {
+        return $filter->species !== null || $filter->query === '' ? [] : $this->classificationNames->all()->named($filter->query);
     }
 
     /**

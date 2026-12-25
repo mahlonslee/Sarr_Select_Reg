@@ -74,12 +74,15 @@ final class PlantController extends Controller
             'makeups'     => $found['makeups'],
             'makeupColumn' => $found['makeupColumn'],
             'traits'      => $found['traits'],
+            'foundBy'     => $found['foundBy'],
             'pagination'  => $found['pagination'],
             'filter'      => $filter,
             'speciesList' => $search->speciesChoices(),
             'varietyList' => $search->varietyChoices(),
             // "Find by ancestry": straight to the species the search text names, if it names one (D205).
             'ancestry'    => $search->speciesNamedIn($filter),
+            // Or to the plants a botanist's name in it means: "S. × moorei" (D228).
+            'namedInSearch' => $search->otherNamesIn($filter),
             'traitList'   => $search->traitChoices(),
             'missingCode' => $missingCode,
             'canAdd'      => $this->currentUser() !== null,
@@ -139,6 +142,9 @@ final class PlantController extends Controller
         return $this->render('plants/show', [
             'plant'        => $plant,
             'sameNamed'    => $plantService->sameNamed($plant),
+            // "Also known as" under its name, and the other plants that go by one of its names (D227).
+            'otherNames'   => $this->app->plantOtherNameService()->of($plant->id),
+            'nameClashes'  => $this->app->plantOtherNameService()->clashesOf($plant),
             // Where this plant is recorded as a parent: the crosses, and its offspring (their own link or their cross's, D136).
             'childCrosses' => $crosses->withParentPlant($plant->id, $moreCrosses->limit()),
             'childPlants'  => $plants->offspringOf($plant->id, $morePlants->limit()),
@@ -163,7 +169,9 @@ final class PlantController extends Controller
             // Its custom fields, sorted by the card that draws them (D159); private ones only for whoever may edit.
             'cardRows'     => PlantCards::sortRows($fieldValues->displayRows(self::TYPE, $fieldValues->load(self::TYPE, $plant->id), $canEdit)),
             // Its hybrid class and species shares (D159): the Makeup card and the class pill.
-            'makeup'       => $this->app->plantMakeupService()->of($plant->id),
+            'makeup'       => $makeup = $this->app->plantMakeupService()->of($plant->id),
+            // The names others use for a hybrid of its two species (D228), on the Makeup card.
+            'hybridNames'  => $this->app->classificationNameService()->all()->ofMakeup($makeup),
             // Its traits (D159): the Traits card and the trait pills.
             'traits'       => $this->app->plantTraitService()->of($plant->id),
             'canEdit'      => $canEdit,

@@ -28,6 +28,8 @@ use SarrSelectReg\Audit\ChangeLog;
 use SarrSelectReg\Backups\SnapshotDatabase;
 use SarrSelectReg\Core\Database;
 use SarrSelectReg\Core\Migrator;
+use SarrSelectReg\Plants\ClassificationNameRepository;
+use SarrSelectReg\Plants\ClassificationNameService;
 use SarrSelectReg\Plants\PlantMakeupRepository;
 use SarrSelectReg\Plants\PlantMakeupService;
 use SarrSelectReg\Plants\PlantRepository;
@@ -79,11 +81,13 @@ try {
     // Built here rather than through App, because App's database is the real
     // one and this reads only the copy.
     $changeLog = new ChangeLog($copy);
+    $makeups = new PlantMakeupService($copy, new PlantMakeupRepository($copy), $changeLog);
     $service = new VarietyMatchService(
         $copy,
         new VarietyMatchRepository($copy),
-        new PlantMakeupService($copy, new PlantMakeupRepository($copy), $changeLog),
+        $makeups,
         new PlantRepository($copy),
+        new ClassificationNameService($copy, new ClassificationNameRepository($copy), $makeups, $changeLog),
         $changeLog
     );
     ['proposals' => $proposals, 'unclear' => $unclear] = $service->rows();
@@ -91,7 +95,7 @@ try {
     fwrite(STDERR, 'The list could not be made: ' . $error->getMessage() . PHP_EOL);
     exit(2);
 } finally {
-    unset($copy, $service, $changeLog);
+    unset($copy, $service, $makeups, $changeLog);
     foreach ([$copyPath, $copyPath . '-wal', $copyPath . '-shm'] as $file) {
         if (is_file($file)) {
             unlink($file);

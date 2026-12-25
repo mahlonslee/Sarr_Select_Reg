@@ -10,6 +10,7 @@ use SarrSelectReg\Core\Request;
 use SarrSelectReg\Core\Response;
 use SarrSelectReg\Core\ShowMore;
 use SarrSelectReg\Crosses\Growout;
+use SarrSelectReg\GrowerSheets\SheetDraftRepository;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Settings\Setting;
 use SarrSelectReg\Stages\ApprovalRule;
@@ -96,6 +97,8 @@ final class PageController extends Controller
             'accountsWait'   => $settings->bool(Setting::ApproveNewAccounts),
             // The species, their varieties and their traits, read from the lists an Admin keeps (D196).
             'classification' => $this->app->classificationGuide(),
+            // What others call them, and who says so (D228).
+            'otherNames'     => $this->app->classificationNameService()->all(),
         ], 'About', 200, PageMeta::open(
             'What the registry is for, how its records fit together, how a plant moves up through the stages,'
             . ' how plants are classified, how to join, and what is public and what stays private.'
@@ -109,6 +112,7 @@ final class PageController extends Controller
             // The periods the page quotes are the code's own, so the page cannot drift from them.
             'declinedKept' => AccountRetention::DECLINED_KEPT,
             'waitingKept'  => AccountRetention::WAITING_KEPT,
+            'sheetKept'    => SheetDraftRepository::KEPT_DAYS,
             'backupsKept'  => $this->app->backupService()->keep(),
             'closedName'   => UserAdminService::CLOSED_NAME,
             'adminContact' => $this->app->settings()->string(Setting::AdminContact),

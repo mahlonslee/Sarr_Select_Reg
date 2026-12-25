@@ -161,7 +161,8 @@ final class ClassificationTest extends ControllerTestCase
             . ' <span class="classification__count">2</span>'
         ));
         $this->assertTrue(str_contains($body, '<span class="classification__name">No variety recorded</span> <span class="classification__count">1</span>'));
-        $this->assertTrue(str_contains($body, '<span class="classification__name">Flava × Leucophylla</span> <span class="classification__count">2</span>'));
+        $this->assertTrue(str_contains($body, '<a class="classification__name" href="/plants?class=simple_hybrid&amp;species=' . $this->species('Flava')
+            . '&amp;with=' . $this->species('Leucophylla') . '">Flava × Leucophylla</a> <span class="classification__count">2</span>'));
         $this->assertTrue(str_contains($body, '<h3>By species</h3>'));
         $this->assertTrue(str_contains($body, '<h3>By species in the makeup</h3>'));
         $this->assertTrue(str_contains($body, '<h3>By their two species</h3>'));

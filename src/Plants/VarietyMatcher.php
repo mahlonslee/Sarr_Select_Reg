@@ -13,8 +13,9 @@ namespace SarrSelectReg\Plants;
  * How a name is read:
  *
  * - The name is cut into words (letters only; capitals do not matter). A
- *   variety is found where its name, or one of its ALIASES, stands as whole
- *   words.
+ *   variety is found where its name, one of its ALIASES, or a word others
+ *   use for it ("Burkii" for Rosea, ClassificationNames::varietyWords(),
+ *   D228) stands as whole words.
  * - Strongest is the species right before it, with "var.", "ssp." and the
  *   like (MARKERS) allowed between: "Flava Rubricorpora", "S. flava var.
  *   rubricorpora" (VarietyMatchStrength::WithSpecies). Next is a marker
@@ -71,9 +72,12 @@ final class VarietyMatcher
     /**
      * @param list<Variety> $varieties the variety list; retired ones are left out here
      * @param list<Species> $species   the species list, to know another species' name; retired ones are left out here
+     * @param array<int, list<string>> $otherWords variety id => words others use for it; one that is a species' name
+     *                                 or a variety's own is left out, because it says something else already
      */
-    public function __construct(array $varieties, array $species)
+    public function __construct(array $varieties, array $species, array $otherWords = [])
     {
+        $taken = array_map(static fn (Species|Variety $one): string => mb_strtolower($one->name), [...$varieties, ...$species]);
         foreach ($species as $one) {
             if ($one->isActive) {
                 $this->speciesWords[$one->id] = self::words($one->name);
@@ -83,7 +87,8 @@ final class VarietyMatcher
             if (!$variety->isActive) {
                 continue;
             }
-            $names = array_merge([$variety->name], self::ALIASES[$variety->key ?? ''] ?? []);
+            $aliases = self::ALIASES[$variety->key ?? ''] ?? [];
+            $names = [$variety->name, ...$aliases, ...array_diff($otherWords[$variety->id] ?? [], $aliases, $taken)];
             foreach ($names as $name) {
                 $this->forms[$variety->speciesId][] = ['variety' => $variety, 'words' => self::words($name)];
             }

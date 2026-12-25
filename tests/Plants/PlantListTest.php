@@ -53,6 +53,19 @@ final class PlantListTest extends ControllerTestCase
         $this->assertSame(['Gamma'], $this->listed(['class' => 'pure_species']));
     }
 
+    public function testTheGenerationFilterReadsThePlantsOwnAndItsCrosss(): void
+    {
+        $this->app()->directionalCrossService()->update($this->grower, $this->cross->id, ['pod_parent' => 'S. flava', 'pollen_parent' => 'S. purpurea', 'generation' => 'f2'], []);
+        $this->app()->plantService()->pickOut($this->grower, $this->growout->id, ['name' => 'Seedling'], []);
+        $this->app()->plantService()->createDirect($this->grower, ['name' => 'Direct', 'no_cross' => '1', 'generation' => 'f2'], []);
+
+        $this->assertSame(['Direct', 'Seedling'], $this->listed(['generation' => 'f2']));
+        $this->assertSame([], $this->listed(['generation' => 'f1']));
+        $body = $this->list(['generation' => 'f2']);
+        $this->assertTrue(str_contains($body, 'of the generation F2'));
+        $this->assertTrue(str_contains($body, '<option value="f2" selected>F2</option>'));
+    }
+
     public function testTheSpeciesFilterListsEveryPlantWithAShareOfIt(): void
     {
         $this->assertSame(['Beta', 'Alpha'], $this->listed(['species' => $this->species('Flava')]));
@@ -305,7 +318,7 @@ final class PlantListTest extends ControllerTestCase
         }
         $this->assertTrue(str_contains($first, '<button type="submit" class="btn plant-filters__submit">Search</button>'));
         $second = substr($lines[2], 0, (int) strpos($lines[2], '</form>'));
-        foreach (['plants-species', 'plants-trait', 'plants-trait-is'] as $id) {
+        foreach (['plants-species', 'plants-trait', 'plants-trait-is', 'plants-generation'] as $id) {
             $this->assertTrue(str_contains($second, 'id="' . $id . '"'), $id);
         }
 
@@ -322,8 +335,8 @@ final class PlantListTest extends ControllerTestCase
         $this->assertTrue(str_contains($body, '<summary>More filters</summary>'));
         $this->assertTrue(str_contains($body, 'src="/assets/js/plant-filters.js'));
 
-        // A species or trait in use keeps it open on a phone too.
-        foreach ([['species' => $this->species('Flava')], ['trait' => $this->trait('Lidless')]] as $values) {
+        // A species, trait or generation in use keeps it open on a phone too.
+        foreach ([['species' => $this->species('Flava')], ['trait' => $this->trait('Lidless')], ['generation' => 'f1']] as $values) {
             $this->assertTrue(str_contains($this->list($values), '<details class="plant-filters__more" open>'), implode(',', array_keys($values)));
         }
         // A filter of the first line does not.

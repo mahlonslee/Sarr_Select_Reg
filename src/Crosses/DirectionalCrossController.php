@@ -21,6 +21,7 @@ use SarrSelectReg\Corrections\CorrectionTarget;
 use SarrSelectReg\Fields\FieldValueService;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Plants\Plant;
+use SarrSelectReg\Plants\RecordedGeneration;
 
 /**
  * Directional Cross pages.
@@ -160,7 +161,7 @@ final class DirectionalCrossController extends Controller
     {
         $this->requireUser($request);
 
-        return $this->formPage(null, ['pod_parent' => '', 'pollen_parent' => '', 'is_self' => false], [], []);
+        return $this->formPage(null, ['pod_parent' => '', 'pollen_parent' => '', 'is_self' => false] + RecordedGeneration::toFormInput(null), [], []);
     }
 
     /** @param array<string, string> $params */
@@ -200,7 +201,11 @@ final class DirectionalCrossController extends Controller
         return $this->formPage(
             $cross,
             // A self has no pollen parent: unticking the box brings back an empty one (D98).
-            self::withSuggestedReason(['pod_parent' => $cross->podParent, 'pollen_parent' => $cross->isSelf ? '' : $cross->pollenParent, 'is_self' => $cross->isSelf], $correction),
+            self::withSuggestedReason([
+                'pod_parent'    => $cross->podParent,
+                'pollen_parent' => $cross->isSelf ? '' : $cross->pollenParent,
+                'is_self'       => $cross->isSelf,
+            ] + RecordedGeneration::toFormInput($cross->generation), $correction),
             FieldValueService::toFormInput($fieldValues->formFields(self::TYPE), $current),
             [],
             $current,
@@ -226,7 +231,14 @@ final class DirectionalCrossController extends Controller
             return $this->formPage($cross, $input, $customRaw, [], $current, $duplicate->existing, $correction);
         }
 
-        return $this->afterSave($cross->code(), $cross->path(), $changed, $correction);
+        $response = $this->afterSave($cross->code(), $cross->path(), $changed, $correction);
+        $saved = $this->crossFrom($params);
+        $checkGeneration = RecordedGeneration::noteAfterParentChange($cross->generation, $saved->generation, $cross->title(), $saved->title());
+        if ($checkGeneration !== null) {
+            $this->flash()->warning($checkGeneration);
+        }
+
+        return $response;
     }
 
     /** @param array<string, string> $params */
@@ -285,7 +297,7 @@ final class DirectionalCrossController extends Controller
     /**
      * The add/edit form.
      *
-     * @param array<string, mixed>                              $old       parent values to show: pod_parent, pollen_parent, is_self
+     * @param array<string, mixed>                              $old       built-in values to show: pod_parent, pollen_parent, is_self, generation, backcross_to
      * @param array<string, mixed>                              $custom    custom values in form shape
      * @param array<string, string>                             $errors
      * @param array<string, mixed>                              $current   the record's saved custom values (keeps retired choices on offer)
@@ -316,10 +328,12 @@ final class DirectionalCrossController extends Controller
             // A Moderator or Admin editing someone else's cross gives a reason (D61).
             'needsReason' => ModeratorReason::isNeeded($this->currentUser(), $cross?->createdBy),
             'correction'  => $correction,
+            // What the linked parents and the reciprocal say about its generation (D230).
+            'generationHints' => $cross === null ? [] : $this->app->generationHints()->forCross($cross),
         ], $cross === null ? 'Record a Directional Cross' : 'Edit ' . $cross->code(), $hasProblem ? 422 : 200);
     }
 
-    /** @return array{pod_parent: string, pollen_parent: string, is_self: bool, reason: string} */
+    /** @return array{pod_parent: string, pollen_parent: string, is_self: bool, generation: string, backcross_to: string, reason: string} */
     private static function parentInput(Request $request): array
     {
         $isSelf = $request->post('is_self') === '1';
@@ -329,6 +343,8 @@ final class DirectionalCrossController extends Controller
             // The pollen box is hidden while "Self-pollinated" is ticked; whatever it still holds is dropped (D98).
             'pollen_parent' => $isSelf ? '' : $request->post('pollen_parent'),
             'is_self'       => $isSelf,
+            'generation'    => $request->post('generation'),
+            'backcross_to'  => $request->post('backcross_to'),
             'reason'        => $request->post('reason'),
         ];
     }
