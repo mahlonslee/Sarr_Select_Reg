@@ -20,7 +20,8 @@ number or a date instead of reading them whole.
 - **Database:** migrations up to **`0052`** are applied to the real database. **`0053`** (D210) is
   written and must be run on the PC, after a backup; so are wave 4's `0054` and `0055` (other names,
   D227, D228), `0057` (generation, D230) and `0059` (spreadsheet import, D233). `0056` and `0058` were
-  not needed. The next new one is `0060`.
+  not needed. Wave 5's `0065` (cultivar records, D246) moves the ICPS names: run
+  `tools\check-cultivar-move.php` before it. `0060` to `0064` were not needed. The next new one is `0066`.
   The 495 plants of the owner's sheet were imported on 2026-12-10 (D168).
 - **GitHub** is back after a suspension from 2026-12-13 to 2026-12-16. The repository is public,
   and the automatic test run is on again (`README.md`, "The code on GitHub"). Secret scanning,
@@ -28,9 +29,9 @@ number or a date instead of reading them whole.
 - **Built and finished:** the phases up to the import, round 1 of the owner's walk-through
   (D171 to D176), the fixes from three browser reviews (waves 4 to 6), the classification
   (D193 to D196), the Privacy page (D186) and the security choices before launch (D202).
-- **The holiday work of 2026-12-21 and 22** (D204 to D211, D220, D225 to D235,
-  `CHANGELOG.md`) comes in three pull requests: the first without a migration, the second with `0053`,
-  the third with `0054`, `0055`, `0057` and `0059`.
+- **The holiday work of 2026-12-21 and 22** (D204 to D211, D220, D225 to D236,
+  D246 to D250, `CHANGELOG.md`) comes in four pull requests: the first without a migration, the
+  second with `0053`, the third with `0054`, `0055`, `0057` and `0059`, and the fourth (wave 5) with `0065`.
   `config\config.local.php` on the PC stays as it is.
 
 ## Waiting for the owner
@@ -39,13 +40,14 @@ number or a date instead of reading them whole.
   parts B and C of the sheet, and the rest of About.
 - **Before a launch** (`HOSTING_CHECKLIST.md`, a draft to review): the host and the domain; which
   data goes live; a second Admin; the words of "How to reach an Admin" (Admin > Settings).
-- **The approval wait:** the register page and the page after it say "sign in after [TBD]"
-  (`templates/partials/approval-wait.php`). It needs a real time or other words before launch.
+- **The approval wait:** new growers are told to try to sign in "after a few days" (D250). The wording is
+  Claude's; the owner may change it in `templates/partials/approval-wait.php`.
 - **The off-site backups** are written and not installed: `OFFSITE_BACKUPS.md`. Part A (from C: to
   D: on the PC) can be done now, Part B needs a host.
 - **Registered Cultivars keep their old double marks** until each is saved once (D207);
   `tools\check-integrity.php` lists them.
-- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220 and D225 to D234.
+- **To confirm, built on 2026-12-22:** D204, D205, D206, D208, D210, D220, D225 to D234,
+  D236 and D246 to D249 (D247 point 6 is confirmed).
 - **The proposals on Admin > Varieties from names:** the owner decides them himself.
 - **To confirm or reword:** D172 points (3) and (4); D179; the first paragraph of "Who runs the
   registry" (`templates/pages/about-who-runs.php`, a draft); and from D189 and D190 the place of
@@ -58,11 +60,11 @@ number or a date instead of reading them whole.
 ## Open in the code
 
 The holiday reviews' findings that are not mended are listed in
-`plans/holiday/combined-wave4/report.md` in the project's shared folder. The browser
+`plans/holiday/combined-wave5/report.md` in the project's shared folder. The browser
 tests' own list is `tests/Browser/support/known-problems.js`.
 
-The designs of D209 are accepted. Other names (D227 to D229) and F1 and backcross (D230 to D232) are
-built. The pedigree view and the cultivar records are wave 5 and wait for the owner's go.
+The four designs of D209 are built: other names (D227 to D229), F1 and backcross (D230 to D232), the
+pedigree view (D236) and cultivar records (D246 to D249).
 
 Larger work not built: email of any kind and the other launch items
 (`HOSTING_CHECKLIST.md` section 3; `REMAINING_WORK_ESTIMATES.md` section 6).
@@ -91,7 +93,7 @@ Larger work not built: email of any kind and the other launch items
 - **Two older test pages**, `tests/Browser/photo-selection.html` and `search-suggestions.html`, are
   run by hand in a browser, from a local web server that serves the whole project folder;
   `tests/run.php` does not run them.
-- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 18
+- **The integrity check:** `tools\check-integrity.php` (`--all`, `--help`), exit 0 when clean, 20
   checks. On a test copy it reports the photo files as missing.
 - **The test site:** `tools\test-env.php beside`, then `serve`; switch it `off` afterwards
   (`config\test-site.local.php` must be gone). It needs `app.debug` on. To seed it, set

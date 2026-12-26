@@ -6,7 +6,6 @@ namespace SarrSelectReg\Tests\Stages;
 
 use SarrSelectReg\Core\HttpException;
 use SarrSelectReg\Core\ValidationException;
-use SarrSelectReg\Plants\CultivarNameRule;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\Stage;
 use SarrSelectReg\Stages\ApprovalRule;
@@ -245,10 +244,10 @@ final class RegisteredCultivarRequestTest extends ControllerTestCase
             $app->plantRepository(),
             new StageRequestRepository($this->db),
             $app->evidenceService(),
-            new CultivarNameRule($app->plantRepository()),
+            $app->cultivarNameRule(),
             $app->plantStageService(),
             $app->changeLog(),
-            new StageRequestReader(new StageRequestRepository($this->db), new CultivarNameRule($app->plantRepository()), new ApprovalRule(2, false)),
+            new StageRequestReader(new StageRequestRepository($this->db), $app->cultivarNameRule(), new ApprovalRule(2, false)),
             $app->icpsService()
         );
 

@@ -55,10 +55,24 @@ export const PAGES = [
     ['/plants?q=Donaudampf', ['visitor']],
     ['/plants/{registeredPlant}', ['visitor', 'admin']],
     ['/plants/{cultivar}', ['visitor', 'growerA']],
+    ['/plants/{descendant}/pedigree?generations=6', ['visitor', 'growerA']],
+    ['/plants/{barePlant}/pedigree', ['visitor', 'growerA']],
+    ['/plants/{labelledPlant}', ['visitor']],
+    ['/plants/{labelledPlant}/edit', ['growerA'], ['visitor', 'growerB']],
+    ['/plants?q=browser+test+lantern', ['visitor']],
     ['/plants/new', ['growerA'], ['visitor']],
     ['/plants/{plant}/edit', ['growerA', 'moderator'], ['visitor', 'growerB']],
     ['/plants/{plant}/icps', ['admin', 'moderator'], ['visitor', 'growerA']],
     ['/plants/{declinedPlant}/requests/new', ['growerB'], ['visitor']],
+
+    // Cultivars
+    ['/cultivars', ['visitor', 'admin']],
+    ['/cultivars?q=no-such-cultivar', ['visitor']],
+    ['/cultivars/{icpsCultivar}', ['visitor', 'moderator']],
+    ['/cultivars/{confirmedCultivar}', ['visitor']],
+    ['/cultivars/new', ['admin'], ['visitor', 'growerA', 'moderator']],
+    ['/cultivars/{icpsCultivar}/edit', ['admin', 'moderator'], ['visitor', 'growerA']],
+    ['/cultivars/{confirmedCultivar}/edit', ['admin'], ['visitor']],
 
     // Collection records, notes and grow reports, photos
     ['/copies/{copy}', ['visitor', 'growerA', 'moderator']],

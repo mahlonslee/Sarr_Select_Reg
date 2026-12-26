@@ -11,7 +11,7 @@ use SarrSelectReg\Core\Response;
 /**
  * The suggestions under the search boxes (D171).
  *
- *   /search/suggest?q=…&in=records|plants|crosses   JSON, anyone may ask
+ *   /search/suggest?q=…&in=records|plants|crosses|cultivars   JSON, anyone may ask
  *
  * Answers {"suggestions": [{code, kind, label, url}, …]}, at most
  * SearchSuggestions::MAX, read by public/assets/js/search-suggest.js.

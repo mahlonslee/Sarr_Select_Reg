@@ -59,6 +59,17 @@ final class PlantOtherNameService
     }
 
     /**
+     * The other names of several plants at once, in one query.
+     *
+     * @param list<int> $plantIds
+     * @return array<int, list<PlantOtherName>> plant id => names; a plant without one is left out
+     */
+    public function ofPlants(array $plantIds): array
+    {
+        return $this->names->ofPlants($plantIds);
+    }
+
+    /**
      * The other names the plant will have after its edit form is saved.
      *
      * @param array<string, mixed> $input  other_names[n][name|kind|note], or none for "leave them as they are";

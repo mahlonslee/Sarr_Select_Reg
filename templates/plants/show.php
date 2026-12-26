@@ -53,6 +53,7 @@
  * @var list<array<string, mixed>>     $photos       the first photos of its copies and their reports (PhotoSectionReader::topOfPlant())
  */
 use SarrSelectReg\Core\Text;
+use SarrSelectReg\Cultivars\Cultivar;
 use SarrSelectReg\Plants\ClassificationLine;
 use SarrSelectReg\Plants\PlantCards;
 use SarrSelectReg\Plants\PlantRemovalService;
@@ -202,9 +203,17 @@ if ($mainPhoto !== null) {
         For two records of the same plant. This record is hidden and its address forwards to the record you name.
         Parent links that point here move to that record, and so do the collection records of the members who hold it, with
         their notes, grow reports and photos, and its votes. A member who holds both ends up with one collection record.
-        That record takes over this one's name and other names as earlier names.
+        That record takes over this one's name and other names as earlier names,
+        and the cultivar it is labelled as when it has none.
         The parts of the name, makeup (hybrid class and species shares), traits, stage history and custom fields are not copied, so check the other record first. A merge cannot be undone with Restore.
     </p>
+    <?php if ($plant->isConfirmed()): ?>
+        <p>
+            <?= $this->e($plant->code()) ?> is the plant of the cultivar
+            <a href="<?= $this->e($this->url((string) $plant->cultivarPath())) ?>"><?= $this->e(Cultivar::quoted((string) $plant->cultivarName)) ?></a>,
+            so it cannot be merged away. Keep this record: open the other one and merge it into <?= $this->e($plant->code()) ?>.
+        </p>
+    <?php else: ?>
     <form method="post" action="<?= $this->e($this->url($plant->path() . '/merge')) ?>" class="form-stack">
         <?= $this->csrfField() ?>
         <?= $this->partial('partials/form-field', [
@@ -217,6 +226,7 @@ if ($mainPhoto !== null) {
         ]) ?>
         <button type="submit" class="btn btn--outline">Merge into that record</button>
     </form>
+    <?php endif; ?>
 
     <h3>Remove this record</h3>
     <p class="muted">

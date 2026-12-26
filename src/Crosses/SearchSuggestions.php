@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\Crosses;
 
 use SarrSelectReg\Core\RecordIdSearch;
+use SarrSelectReg\Cultivars\CultivarReader;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantListFilter;
 use SarrSelectReg\Plants\PlantListRepository;
@@ -16,11 +17,12 @@ use SarrSelectReg\Plants\PlantOtherNameService;
  * They are found exactly as the box itself finds them, so a suggestion is
  * never something the search would not list: plants as on /plants
  * (PlantListRepository, removed plants never), Directional Crosses as on
- * /crosses (CrossSearch::crossesNamed()), and for an ID search the Seed
+ * /crosses (CrossSearch::crossesNamed()), cultivars as on /cultivars
+ * (CultivarReader::listed()), and for an ID search the Seed
  * Crosses and Growouts whose ID contains the digits.
  *
  * Only what every visitor may see is offered: the code, the kind, a plant's
- * name (with the other name it was found by, D227) or parents, a cross's parents (RecordMatch). Nothing depends on who
+ * name (with the other name it was found by, D227) or parents, a cross's parents, a cultivar's name (RecordMatch). Nothing depends on who
  * is signed in, so the answer is the same for everyone.
  *
  * Order: the records whose number an ID search names come first, then each
@@ -38,7 +40,8 @@ final class SearchSuggestions
     public function __construct(
         private readonly CrossSearch $crossSearch,
         private readonly PlantListRepository $plants,
-        private readonly PlantOtherNameService $otherNames
+        private readonly PlantOtherNameService $otherNames,
+        private readonly CultivarReader $cultivars
     ) {
     }
 
@@ -59,6 +62,12 @@ final class SearchSuggestions
             $groups[] = array_map(
                 static fn (Plant $plant): RecordMatch => RecordMatch::ofPlant($plant, $foundBy[$plant->id] ?? []),
                 $plants
+            );
+        }
+        if ($scope->includesCultivars()) {
+            $groups[] = array_map(
+                static fn (array $row): RecordMatch => RecordMatch::ofCultivar($row['cultivar']),
+                $this->cultivars->listed($query, 1, self::MAX)['rows']
             );
         }
         if ($scope->includesCrosses()) {

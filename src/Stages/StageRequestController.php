@@ -83,9 +83,11 @@ final class StageRequestController extends Controller
         } catch (ValidationException $error) {
             return $this->requestPage($stageRequest, $input, $error->errors(), 422);
         }
+        // Its stage may be higher than asked for: the plant of an ICPS cultivar is a Registered Cultivar (D247).
+        $stage = ($this->app->plantRepository()->find($decided->plantId)->stage ?? $decided->to)->label();
         $this->flash()->success(match (true) {
             $decided->status === RequestStatus::Approved && $decided->isIcps() => "Request {$decided->id} is approved and the ICPS designation is changed.",
-            $decided->status === RequestStatus::Approved => "Request {$decided->id} is approved. {$decided->plantCode()} is now: {$decided->to->label()}.",
+            $decided->status === RequestStatus::Approved => "Request {$decided->id} is approved. {$decided->plantCode()} is now: {$stage}.",
             // The first of two approvals (D86): nothing is decided yet.
             $decided->awaitsSecondApproval() => "Your approval of request {$decided->id} is recorded. "
                 . 'It now needs another Moderator or an Admin to confirm it.',
@@ -195,6 +197,8 @@ final class StageRequestController extends Controller
             // Other plants with one of its names, while the name still matters to the decision (D227).
             'sameNamed'    => $stageRequest->isOpen() && !$plant->isRemoved() ? $this->app->plantService()->sameNamed($plant) : [],
             'nameClashes'  => $stageRequest->isOpen() && !$plant->isRemoved() ? $this->app->plantOtherNameService()->clashesOf($plant) : [],
+            // The record its clone name has already, and another label of the plant (D247, D248).
+            'cultivarNote' => $stageRequest->isOpen() && !$plant->isRemoved() ? $this->app->cultivarReader()->aboutProposal($plant) : null,
             // The plant's other requests, so an earlier decision can be read beside this one (D108).
             'others'       => array_values(array_filter(
                 $reader->forPlant($plant),
@@ -244,6 +248,7 @@ final class StageRequestController extends Controller
             'openRequest' => $reader->open($plant),
             'nameFix'     => $nameFix,
             'nameTaken'   => $nameTaken,
+            'cultivarNote' => $this->app->cultivarReader()->aboutProposal($plant),
             'declined'    => $reader->declineToAnswer($plant),
             'evidence'    => $this->app->evidenceService()->summary($plant),
             'old'         => $input,

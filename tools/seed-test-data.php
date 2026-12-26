@@ -936,6 +936,14 @@ function largePlants(\SarrSelectReg\Core\Database $db, array $users, array $grow
                     'pollen_parent' => $pollen, 'pollen_parent_key' => ParentName::key($pollen),
                 ];
             }
+            if ($cloneName !== null) {
+                // Every plant from Cultivar upward is the confirmed plant of its cultivar (D247).
+                $row['cultivar_id'] = $db->insert('cultivars', [
+                    'name' => $cloneName, 'name_key' => PlantName::key($cloneName),
+                    'created_by' => $row['created_by'], 'created_at' => $row['created_at'],
+                ]);
+                $row['cultivar_link'] = 'confirmed';
+            }
             $id = $db->insert('plants', $row);
             $ids[] = $id;
             for ($step = 1; $step <= $level; $step++) {

@@ -189,6 +189,19 @@ final class SheetImportServiceTest extends SheetImportTestCase
         ));
     }
 
+    /** The ICPS name is the confirmed plant's; one only labelled as the cultivar is not that plant (D248). */
+    public function testAnIcpsNameFindsThePlantOfTheCultivarNotOneLabelledAsIt(): void
+    {
+        $admin = $this->admin;
+        $cultivar = $this->app()->cultivarService()->add($admin, ['name' => 'Marsh Star', 'icps_registered' => true, 'icps_name' => 'Bog Star']);
+        $this->app()->cultivarLinkService()->label($admin, $this->app()->plantRepository()->find($this->addPlant($this->otherGrower, 'Tray 4')), $cultivar);
+        $this->assertSame([], $this->matched($this->moderator)->toDecide());
+
+        $plant = $this->app()->plantService()->createDirect($this->otherGrower, ['no_cross' => true, 'clone_name' => 'Marsh Star'], []);
+        $this->app()->cultivarService()->confirm($admin, $cultivar->id, $plant->code(), 'The breeder says so.');
+        $this->assertSame(['skip', "plant:{$plant->id}", 'new'], array_keys($this->matched($this->moderator)->toDecide()[0]->options()));
+    }
+
     public function testAPlantInTheMembersOwnCollectionIsNotOfferedAgain(): void
     {
         $this->addPlant($this->moderator, 'Bog Star');

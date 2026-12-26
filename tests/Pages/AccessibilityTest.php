@@ -33,7 +33,7 @@ final class AccessibilityTest extends ControllerTestCase
     /** Pages everyone may open. */
     private const PUBLIC_PAGES = [
         '/', '/about', '/privacy', '/sign-in', '/register', '/growers', '/growers/2', '/crosses', '/crosses/DC-000001',
-        '/seed-crosses/SC-000001', '/growouts/GO-000001', '/plants', '/plants/SARR-000001', '/copies/1',
+        '/seed-crosses/SC-000001', '/growouts/GO-000001', '/plants', '/plants/SARR-000001', '/plants/SARR-000001/pedigree', '/copies/1',
         '/photos/1/view', '/classification',
     ];
 

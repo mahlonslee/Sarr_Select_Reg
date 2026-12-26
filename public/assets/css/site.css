@@ -912,6 +912,11 @@ select.input--short {
     margin: 0;
 }
 
+/* A list's card under its search box. */
+.inline-form + .card {
+    margin-top: 14px;
+}
+
 /* "Show all" beside a search box stays on one line, and so does the button's
    text ("Strike out" beside its reason box). */
 .inline-form a,
@@ -1289,6 +1294,18 @@ select.input--short {
 
 /* The foot line of a plant's page: "Added by ..., last changed by ..." with
    the history link beside it; the two wrap onto separate lines when narrow. */
+/* One plant on a cultivar's page: its photo beside its ID, name and stage. */
+.cultivar-plant {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 12px;
+}
+
+.cultivar-plant__stage {
+    display: inline-block;
+}
+
 .record-foot {
     display: flex;
     flex-wrap: wrap;
@@ -1814,6 +1831,42 @@ select.input--short {
     margin-top: 16px;
 }
 
+/* The Pedigree page (D236): each generation is a list inside the entry of the
+   plant whose parents it holds, set in behind a line. On a phone the steps are
+   smaller (section 6). */
+.pedigree,
+.pedigree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pedigree {
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+}
+
+.pedigree li {
+    margin-top: 8px;
+}
+
+.pedigree ul {
+    margin-left: 4px;
+    padding-left: 22px;
+    border-left: 2px solid var(--color-border);
+}
+
+/* An ID stays on one line. */
+.pedigree__line a {
+    white-space: nowrap;
+}
+
+/* The entry "shown above" leads to. */
+.pedigree li:target > .pedigree__line {
+    outline: 2px solid var(--color-link);
+    outline-offset: 3px;
+}
+
 /* A plant's form - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
 /* The dropdowns of the plant form's Traits group: as many beside each other
@@ -2178,6 +2231,16 @@ select.input--short {
     .suggestion-list .suggestion-list__note {
         min-width: 10em;
     }
+
+    /* The main menu: an Admin's nine items stay on one line from 768 px. */
+    .main-nav {
+        gap: 2px;
+    }
+
+    .main-nav__link {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
 }
 
 /* Phones, and small windows. */
@@ -2316,6 +2379,12 @@ select.input--short {
     .plant-filters__submit--phone {
         display: inline-block;
         align-self: flex-start;
+    }
+
+    /* The Pedigree page (D236): six generations fit side by side. */
+    .pedigree ul {
+        margin-left: 2px;
+        padding-left: 10px;
     }
 
     /* The plant form's share rows (D198): the species and the share on one

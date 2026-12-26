@@ -223,6 +223,27 @@ final class IntegrityCheckTest extends ControllerTestCase
         ], $this->check()['Plant names and name keys by stage (Plants\PlantName, D166, D207)']);
     }
 
+    public function testAPlantOutOfStepWithItsCultivarIsFound(): void
+    {
+        $this->db->run("UPDATE plants SET clone_name = name, stage = 'select'");
+        $this->app()->plantStageService()->change($this->admin, 1, 'cultivar', 'Set up for the test');
+        $this->assertSame([], $this->check()['Plants and their cultivar']);
+
+        $this->db->run("UPDATE plants SET clone_name = 'Other Red' WHERE id = 1");
+        $this->db->run("UPDATE plants SET stage = 'cultivar' WHERE id = 2");
+        $this->db->run("UPDATE cultivars SET name_key = 'Big Red'");
+
+        $found = $this->check();
+        $this->assertSame([
+            "SARR-000001 (Cultivar): its clone name is 'Other Red', but its cultivar CV-000001 is 'Big Red'",
+            'SARR-000002 (Cultivar) is not the confirmed plant of a cultivar',
+        ], $found['Plants and their cultivar']);
+        $this->assertSame(["CV-000001 'Big Red': its name_key is 'Big Red', not 'big red'"], $found['Cultivar records and their name keys']);
+
+        $this->db->run("UPDATE plants SET stage = 'select' WHERE id = 1");
+        $this->assertSame('SARR-000001 (Select) is confirmed as a cultivar, but is below Cultivar', $this->check()['Plants and their cultivar'][0]);
+    }
+
     public function testAPhotoOfAMissingRecordOrAnUnknownKindIsFound(): void
     {
         $this->photo('growout', 55, 'cccc');

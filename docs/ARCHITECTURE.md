@@ -106,7 +106,7 @@ How each feature area's repositories and services are made is in the traits of
 user admin, backups, the settings page, the change-log pages), `CollectionWiring`
 (grower copies, clones, later receipts, the Growers pages), `CorrectionWiring`
 (suggested corrections), `CrossWiring`
-(Directional Cross, Seed Cross, Growout), `FieldWiring` (custom fields and dropdown
+(Directional Cross, Seed Cross, Growout), `CultivarWiring` (cultivar records), `FieldWiring` (custom fields and dropdown
 lists), `GrowerSheetWiring` (importing a member's own spreadsheet), `PhotoReportWiring` (photos, notes and grow reports), `PlantWiring`
 (plants, their services and search, the Home page) and `StageWiring` (stage
 requests, evidence, votes, ICPS suggestions). Callers do not see the traits: every
@@ -167,6 +167,12 @@ to the trait of its area, rather than creating services inside controllers.
 - **Who counts as a plant's relative, and in what order,** is `Plants\PlantFamily`
   (`App::plantFamily()`), which builds the "Family" strip of a plant's page (D47, D130). It
   reads only ids for the whole family and loads the plants and photos it shows.
+- **A plant's ancestors** are read by `Plants\PedigreeReader` (`App::pedigreeReader()`) for the
+  Pedigree page (`/plants/{code}/pedigree`, `PedigreeController`, D236): one query a generation, three
+  generations or up to six. It returns a `Pedigree` of `PedigreeEntry` lines, each with its
+  `PedigreeSide` and `PedigreeState` (linked, shown above or below, removed, name only, no one plant).
+  `templates/plants/pedigree-entries.php` draws them and calls itself for each generation.
+  `ParentLinkService::lineage()` is another walk up, for refusing circles: it wants a flat set.
 - **A plant's page is a run of cards** (D159): `templates/plants/show.php` calls one partial
   a card from `templates/plants/show/` (header, identity, makeup, traits, origin, more-details,
   collections, foot) and keeps the later sections. **Which card draws a custom field** is
@@ -473,12 +479,23 @@ to the trait of its area, rather than creating services inside controllers.
 - **The ICPS designation** (D100–D103, D115) is `Plants\IcpsService`: set, change, clear, and
   carrying out an approved suggestion. Who may is `StageRules::canSetIcps()` (an Admin) and
   `canSuggestIcps()` (a Moderator); that an ICPS plant stays a Registered Cultivar is in
-  `StageRules::allows()` and in a CHECK on `plants`. A Moderator's suggestion is a request of
+  `StageRules::allows()` and in triggers of migration `0065`. It is stored on the plant's cultivar (next point);
+  `Plant::$icpsRegistered`, `$icpsName` and `$icpsNote` read it from there, for a confirmed plant only. A Moderator's suggestion is a request of
   kind `icps` (`Stages\RequestKind`), made by `Stages\IcpsSuggestionService` and withdrawn,
   decided and closed like any request. The stage pill with the "Registered here" badge
   (at Registered Cultivar, D207) and the "ICPS" label after it is one partial,
   `templates/partials/stage-pill.php`.
-- **The name rule from Cultivar upward** (a name, used once, D105) is `Plants\CultivarNameRule`,
+- **Cultivar records** (D246 to D249) are `src/Cultivars/`. A `Cultivar` is a name; the plants point to it
+  (`plants.cultivar_id` and `cultivar_link`, `CultivarLink`: confirmed or labelled).
+  `CultivarLinkService` is the only code that writes that link. The link of a confirmed plant follows its
+  stage: every move ends in `PlantStageService::settleCultivar()`, and so does restoring a record.
+  `CultivarLabelService` is "Labelled as cultivar" on the plant form: `PlantService` calls its `read()`
+  and `save()` as it does those of the makeup and the other names. `CultivarService` is what is done
+  by hand on `/cultivars` (add, change the details, confirm the plant of an ICPS cultivar).
+  `CultivarReader` is what the pages show: the list and its search (`CultivarListRepository`), which
+  cultivar a text names (`called()`), a cultivar's plants, and `aboutProposal()`, what a
+  reviewer is told when a name has a record already.
+- **The name rule from Cultivar upward** (a name, and a clone name, used once, D105, D247) is `Plants\CultivarNameRule`,
   and nowhere else. It is asked when a request is made and approved, when a plant is placed
   by hand, and when one is renamed (D117). A suggestion to give a plant the ICPS designation asks it too
   (`Stages\IcpsSuggestionService::blocker()`).
@@ -867,7 +884,8 @@ nothing found; 1: something found; 2: it could not run.
   unknown kind; a photo naming another collection record's clone; a plant's pinned main photo
   that is not its own or was taken down; `photos.vote_count` against `photo_votes`; custom-field
   values of a missing record; hybrid classes that contradict the species shares, and shares over
-  100 in all (D205); other names of plants, species and hybrids with a wrong key (D227, D228); photo rows without their two files, files no row names, and
+  100 in all (D205); other names of plants, species and hybrids with a wrong key (D227, D228); cultivars with a wrong key,
+  and plants out of step with their cultivar (D246, D247); photo rows without their two files, files no row names, and
   files of a photo taken down (D50 deletes them). A new check is one more method, added to
   `run()`. The tables of the kinds of record are listed in `IntegrityCheck::TABLES`.
 - **Nothing is repaired.** A problem is looked into and fixed by hand on a copy, or by a

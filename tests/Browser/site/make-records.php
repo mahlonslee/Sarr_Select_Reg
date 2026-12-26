@@ -50,6 +50,8 @@ if ($refusal !== null) {
 const LONG_PARENT = "Sarracenia leucophylla var. alba 'Hurricane Creek White' clone F of the old Alabama population, selfed twice and then backcrossed, tall upright form";
 const LONG_NAME = 'Sarracenia × mitchelliana var. atropurpurea, the very tall one from the back corner of the old bog 7';
 const UNBROKEN_NAME = 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzenrot2026';
+/** A parent of that kind: another word, so a search for the plant above does not find its child too. */
+const UNBROKEN_PARENT = 'Rhabarberbarbarabarbarbarenbartbarbierbierbarbaerbel2026';
 
 $app = new App($config);
 $users = [];
@@ -62,6 +64,7 @@ $seedGrowers = array_map(static fn (int $n): User => member($app, "seed-user-$n@
 $records = ['growerNumber' => $growerA->id];
 $records += makeCustomFields($app, $admin);
 $records += makeCrosses($app, $growerA, $growerB, $moderator);
+$records += makePedigree($app, $users);
 $records += makeSeedlings($app, $growerA, $growerB, (int) $records['growoutId']);
 $records += makeFullPlant($app, $records, $users, $seedGrowers);
 $records += makeOtherPlants($app, $records, $users);
@@ -322,7 +325,17 @@ function makeOtherPlants(App $app, array $records, array $users): array
     // Another plant with one of the other names of the plant with everything (D227), and a named hybrid (D228).
     $hybrid = $direct($growerB, ['clone_name' => 'Tray 4 Best Red', 'no_cross' => '1', 'makeup' => mooreiMakeup($app)]);
 
-    foreach ([$registered, $cultivar, $declined, $long] as $plant) {
+    // An ICPS cultivar nobody here has, with every detail, and two plants received under its name (D248, D249).
+    $icpsCultivar = $app->cultivarService()->add($admin, [
+        'name' => 'Browser Test Lantern', 'icps_registered' => true, 'icps_name' => 'Browser Test Lantern of the North',
+        'icps_note' => 'Made up for the browser tests, in a journal with a rather long name, volume 29, number 4.',
+        'originator' => 'Someone who raised it', 'published_in' => 'Carnivorous Plant Newsletter 29(4)',
+        'published_date' => ['year' => '2000', 'month' => '12'], 'note' => "Raised from open-pollinated seed.\nSold widely.",
+    ]);
+    $labelled = $direct($growerA, ['name' => 'Lantern from a nursery', 'no_cross' => '1', 'grows_it' => '1', 'cultivar_label' => $icpsCultivar->code()]);
+    $direct($growerB, ['no_cross' => '1', 'cultivar_label' => $icpsCultivar->code()]);
+
+    foreach ([$registered, $cultivar, $declined, $long, $labelled] as $plant) {
         addPhotoOfPlant($app, $plant === $registered ? $growerB : $growerA, $plant);
     }
 
@@ -336,8 +349,58 @@ function makeOtherPlants(App $app, array $records, array $users): array
         'barePlant' => $bare->code(), 'longPlant' => $long->code(),
         'registeredPlant' => $registered->code(), 'cultivar' => $cultivar->code(), 'declinedPlant' => $declined->code(),
         'decidedRequest' => $decided[1], 'removedPlant' => $removed->code(), 'mergedPlant' => $merged->code(),
-        'namedHybrid' => $hybrid->code(),
+        'namedHybrid' => $hybrid->code(), 'labelledPlant' => $labelled->code(),
+        'icpsCultivar' => $icpsCultivar->code(), 'confirmedCultivar' => (string) $app->plantRepository()->find($cultivar->id)?->cultivarCode(),
     ];
+}
+
+/**
+ * A plant with six generations behind it, and a seventh, for the Pedigree page
+ * (D236): on the way a long name, an ancestor of both sides, one merged, one
+ * removed, one with no record, and parents that are no one plant. Made before
+ * the seedlings, which keep these too off the first page of the lists.
+ *
+ * @param array<string, User> $users
+ * @return array<string, string>
+ */
+function makePedigree(App $app, array $users): array
+{
+    ['moderator' => $moderator, 'growerA' => $growerA, 'growerB' => $growerB] = $users;
+    // A parent given as a plant is typed by its name and linked to its record.
+    $child = static function (string $name, Plant|string $pod, Plant|string $pollen, array $input = []) use ($app, $growerA): Plant {
+        $typed = static fn (Plant|string $parent): string => $parent instanceof Plant ? (string) $parent->name : $parent;
+        $plant = $app->plantService()->createDirect($growerA, $input + [
+            'name' => $name, 'pod_parent' => $typed($pod), 'pollen_parent' => $typed($pollen), 'makeup' => [], 'traits' => [],
+        ], []);
+        foreach (['pod' => $pod, 'pollen' => $pollen] as $side => $parent) {
+            if ($parent instanceof Plant) {
+                $app->parentLinkService()->setPlantParent($growerA, $plant->id, $side, $parent->code());
+            }
+        }
+
+        return $plant;
+    };
+
+    $founder = $app->plantService()->createDirect($growerB, ['name' => 'Pedigree Founder', 'no_cross' => '1', 'makeup' => ['class' => 'pure_species'], 'traits' => []], []);
+    $app->plantService()->update($growerB, $founder->id, [
+        'name' => 'Pedigree Founder', 'no_cross' => '1', 'makeup' => ['class' => 'pure_species'], 'traits' => [],
+        'other_names' => [['name' => 'Old Bog No. 1', 'kind' => 'label', 'note' => '']],
+    ], []);
+    $twice = $app->plantService()->createDirect($growerA, ['name' => 'Pedigree Founder, entered twice', 'no_cross' => '1', 'makeup' => [], 'traits' => []], []);
+    $mistake = $app->plantService()->createDirect($growerA, ['name' => 'Pedigree Mistake', 'no_cross' => '1', 'makeup' => [], 'traits' => []], []);
+
+    $line = $child('Pedigree 1', $twice, 'unknown');
+    $line = $child('Pedigree 2', $line, $mistake);
+    $line = $child(LONG_NAME, $line, LONG_PARENT, ['generation' => 'bc1', 'backcross_to' => 'pollen']);
+    $line = $child('Pedigree 4', $line, UNBROKEN_PARENT);
+    $line = $child('Pedigree 5', $line, 'OP');
+    $line = $child('Pedigree 6', $line, $founder, ['generation' => 'f1', 'makeup' => mooreiMakeup($app)]);
+    $descendant = $child('Pedigree Descendant', $line, 'S. flava clone 7');
+
+    $app->plantRemovalService()->merge($moderator, $twice->id, $founder->code(), 'The same plant, entered twice.');
+    $app->plantRemovalService()->remove($moderator, $mistake->id, 'Entered by mistake.');
+
+    return ['descendant' => $descendant->code()];
 }
 
 /**

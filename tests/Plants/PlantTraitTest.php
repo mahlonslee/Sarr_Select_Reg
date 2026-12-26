@@ -290,7 +290,7 @@ final class PlantTraitTest extends ControllerTestCase
         $this->assertTrue(strpos($page, '<h2>Makeup</h2>') < strpos($page, '<h2>Traits</h2>'));
         $this->assertTrue(strpos($page, '<h2>Traits</h2>') < strpos($page, '<h2>Origin</h2>'));
         // Both cards are inside the pair: it closes after the second card and before Origin.
-        $this->assertTrue(str_contains($page, '</section> </div> <section class="card"> <h2>Origin</h2>'));
+        $this->assertTrue(str_contains($page, '</section> </div> <section class="card" id="origin"> <h2>Origin</h2>'));
     }
 
     // ---- The trait pills -----------------------------------------------------

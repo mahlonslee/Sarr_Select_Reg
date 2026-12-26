@@ -9,15 +9,17 @@ use SarrSelectReg\Core\Pagination;
 use SarrSelectReg\Core\RecordCode;
 use SarrSelectReg\Core\RecordIdSearch;
 use SarrSelectReg\Core\SortOrder;
+use SarrSelectReg\Cultivars\Cultivar;
+use SarrSelectReg\Cultivars\CultivarRepository;
 use SarrSelectReg\Plants\Plant;
 use SarrSelectReg\Plants\PlantRepository;
 
 /**
  * The search box on /crosses.
  *
- * - A record ID (DC-4, sc 12, GO000003, SARR-7, any case, with or without the
+ * - A record ID (DC-4, sc 12, GO000003, SARR-7, CV-2, any case, with or without the
  *   hyphen and leading zeros) goes straight to that Directional Cross, Seed
- *   Cross, Growout or plant. The /plants search box uses the same lookup.
+ *   Cross, Growout, plant or cultivar. The /plants search box uses the same lookup.
  * - Digits alone ("001"), or an ID that does not exist, list the records whose
  *   ID contains the digits (D171, RecordIdSearch): Directional Crosses in the
  *   list, with the Seed Crosses and Growouts linked above it (idMatchesOf()).
@@ -43,13 +45,14 @@ final class CrossSearch
         private readonly DirectionalCrossRepository $crosses,
         private readonly SeedCrossRepository $seedCrosses,
         private readonly GrowoutRepository $growouts,
-        private readonly PlantRepository $plants
+        private readonly PlantRepository $plants,
+        private readonly CultivarRepository $cultivars
     ) {
     }
 
     /**
      * The ID the search text names, as a standard code such as 'SC-000012',
-     * or null when the text is not a DC, SC, GO or SARR ID. Digits alone are
+     * or null when the text is not a DC, SC, GO, SARR or CV ID. Digits alone are
      * not a code: they are a search (RecordIdSearch).
      */
     public static function codeIn(string $query): ?string
@@ -71,6 +74,9 @@ final class CrossSearch
         }
         if (($id = RecordCode::parse(Plant::CODE_PREFIX, $code)) !== null) {
             return $this->plants->find($id)?->path();
+        }
+        if (($id = RecordCode::parse(Cultivar::CODE_PREFIX, $code)) !== null) {
+            return $this->cultivars->find($id)?->path();
         }
 
         return null;

@@ -189,7 +189,7 @@ final class PlantListRepository
                 // A name it is also known by (D227).
                 "p.id IN (SELECT plant_id FROM plant_other_names WHERE name_key LIKE ? ESCAPE '\\')",
                 // The name it is registered under with the ICPS, which may differ from its name here (D112).
-                "p.icps_name_key LIKE ? ESCAPE '\\'",
+                '(' . PlantRepository::IS_CONFIRMED . " AND cv.icps_name_key LIKE ? ESCAPE '\\')",
                 // The breeder's code, which is not part of the name (D159).
                 "p.breeder_code_key LIKE ? ESCAPE '\\'",
                 "($pod || ' × ' || $pollen) LIKE ? ESCAPE '\\'",

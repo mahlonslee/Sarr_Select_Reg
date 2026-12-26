@@ -19,6 +19,8 @@ final class FieldWords
     /** Columns whose words cannot be made from their name alone. */
     private const WORDS = [
         'hybrid_class'  => 'Hybrid class',
+        'icps_name'     => 'ICPS name',
+        'icps_note'     => 'ICPS publication',
         'backcross_to'  => 'Crossed back to',
         'acquired_date' => 'Received',
         'show_holder'   => 'Show holder\'s name',

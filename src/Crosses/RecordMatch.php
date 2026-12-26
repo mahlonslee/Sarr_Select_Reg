@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace SarrSelectReg\Crosses;
 
+use SarrSelectReg\Cultivars\Cultivar;
 use SarrSelectReg\Plants\Plant;
 
 /**
  * One record a search found, as a line of text: its code, what kind of
- * record it is, a short label (a plant's name, a cross's parents) and its
+ * record it is, a short label (a plant's name, a cross's parents, a cultivar's name) and its
  * address. The search suggestions send a list of these to the browser,
  * and /crosses links the Seed Crosses and Growouts an ID search finds.
  *
@@ -49,6 +50,14 @@ final class RecordMatch
     public static function foundByWords(array $names): string
     {
         return '(found by its other ' . (count($names) === 1 ? 'name' : 'names') . " \u{201C}" . implode("\u{201D}, \u{201C}", $names) . "\u{201D})";
+    }
+
+    /** A cultivar: its name, with the name the ICPS has when that is another. */
+    public static function ofCultivar(Cultivar $cultivar): self
+    {
+        $label = $cultivar->quotedName() . ($cultivar->icpsNameDiffers() ? " (ICPS: {$cultivar->icpsName})" : '');
+
+        return new self($cultivar->code(), 'Cultivar', $label, $cultivar->path());
     }
 
     public static function ofDirectionalCross(DirectionalCross $cross): self

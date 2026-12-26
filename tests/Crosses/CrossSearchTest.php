@@ -13,6 +13,7 @@ use SarrSelectReg\Crosses\GrowoutRepository;
 use SarrSelectReg\Crosses\GrowoutService;
 use SarrSelectReg\Crosses\SeedCrossRepository;
 use SarrSelectReg\Crosses\SeedCrossService;
+use SarrSelectReg\Cultivars\CultivarRepository;
 use SarrSelectReg\Plants\PlantRepository;
 use SarrSelectReg\Tests\Fields\FieldsTestCase;
 
@@ -43,7 +44,7 @@ final class CrossSearchTest extends FieldsTestCase
         $seedCrosses->create($this->grower, $flava, $seedInput, []);
         $growouts->create($this->grower, $seedCross, ['grower' => GrowoutService::GROWER_MEMBER, 'sown_date' => ['year' => '2026']], []);
 
-        $this->search = new CrossSearch($crossRepo, $seedRepo, $growoutRepo, new PlantRepository($this->db));
+        $this->search = new CrossSearch($crossRepo, $seedRepo, $growoutRepo, new PlantRepository($this->db), new CultivarRepository($this->db));
     }
 
     public function testRecognisesRecordIdsWrittenLoosely(): void

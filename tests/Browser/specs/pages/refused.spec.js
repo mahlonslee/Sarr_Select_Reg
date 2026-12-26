@@ -30,10 +30,10 @@ for (const role of ROLES) {
 }
 
 const MENUS = {
-    visitor: ['Home', 'Crosses', 'Plants', 'Classification', 'Growers', 'About'],
-    growerA: ['Home', 'Crosses', 'Plants', 'Classification', 'Growers', 'About'],
-    moderator: ['Home', 'Crosses', 'Plants', 'Classification', 'Growers', 'Reviews', 'About'],
-    admin: ['Home', 'Crosses', 'Plants', 'Classification', 'Growers', 'Reviews', 'About', 'Admin'],
+    visitor: ['Home', 'Crosses', 'Plants', 'Cultivars', 'Classification', 'Growers', 'About'],
+    growerA: ['Home', 'Crosses', 'Plants', 'Cultivars', 'Classification', 'Growers', 'About'],
+    moderator: ['Home', 'Crosses', 'Plants', 'Cultivars', 'Classification', 'Growers', 'Reviews', 'About'],
+    admin: ['Home', 'Crosses', 'Plants', 'Cultivars', 'Classification', 'Growers', 'Reviews', 'About', 'Admin'],
 };
 
 for (const [role, items] of Object.entries(MENUS)) {

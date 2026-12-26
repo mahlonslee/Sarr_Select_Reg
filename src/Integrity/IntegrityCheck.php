@@ -8,6 +8,9 @@ use PDO;
 use Pdo\Sqlite;
 use SarrSelectReg\Backups\SnapshotDatabase;
 use SarrSelectReg\Core\RecordCode;
+use SarrSelectReg\Crosses\ParentName;
+use SarrSelectReg\Cultivars\Cultivar;
+use SarrSelectReg\Cultivars\CultivarLink;
 use SarrSelectReg\Fields\RecordType;
 use SarrSelectReg\Photos\PhotoSubject;
 use SarrSelectReg\Plants\ClassificationName;
@@ -99,6 +102,8 @@ final class IntegrityCheck
             $this->plantNames(),
             $this->otherNames(),
             $this->classificationNames(),
+            $this->cultivars(),
+            $this->cultivarPlants(),
             $this->photoSubjects(),
             $this->photoClones(),
             $this->mainPhotos(),
@@ -202,6 +207,67 @@ final class IntegrityCheck
                 if (!in_array($itemId, $listed, true)) {
                     $problems[] = "$where: choice $itemId is no species or variety";
                 }
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
+    }
+
+    /** Cultivar records whose compared names are not those of their names (D246). */
+    private function cultivars(): IntegrityFinding
+    {
+        $title = 'Cultivar records and their name keys';
+        if (!$this->tableExists('cultivars')) {
+            return new IntegrityFinding($title, ['migration 0065 is not applied yet: run tools\\check-cultivar-move.php first']);
+        }
+        $problems = [];
+        foreach ($this->rows('SELECT id, name, name_key, icps_name, icps_name_key FROM cultivars ORDER BY id') as $row) {
+            $where = RecordCode::format(Cultivar::CODE_PREFIX, (int) $row['id']) . " '{$row['name']}'";
+            if (PlantName::plain($row['name']) !== $row['name']) {
+                $problems[] = "$where: its name has quotation marks or loose spaces";
+            }
+            foreach (['name' => PlantName::key($row['name']), 'icps_name' => $row['icps_name'] === null ? null : ParentName::key($row['icps_name'])] as $column => $key) {
+                if ($row[$column . '_key'] !== $key) {
+                    $problems[] = "$where: its {$column}_key is '" . $row[$column . '_key'] . "', not '$key'";
+                }
+            }
+        }
+
+        return new IntegrityFinding($title, $problems);
+    }
+
+    /**
+     * Plants that are not in step with their cultivar (D247): from Cultivar
+     * upward a plant is the confirmed plant of the cultivar with its clone
+     * name, below it no plant is. Removed plants may differ.
+     */
+    private function cultivarPlants(): IntegrityFinding
+    {
+        $title = 'Plants and their cultivar';
+        if (!$this->tableExists('cultivars')) {
+            return new IntegrityFinding($title, ['migration 0065 is not applied yet: run tools\\check-cultivar-move.php first']);
+        }
+        $rows = $this->rows(
+            'SELECT p.id, p.stage, p.clone_name, p.cultivar_link, c.id AS cultivar_id, c.name, c.name_key
+               FROM plants p
+               LEFT JOIN cultivars c ON c.id = p.cultivar_id
+              WHERE p.deleted_at IS NULL
+              ORDER BY p.id'
+        );
+        $problems = [];
+        foreach ($rows as $row) {
+            $stage = Stage::tryFrom((string) $row['stage']);
+            if ($stage === null) {
+                continue; // the stage check reports it
+            }
+            $where = RecordCode::format(Plant::CODE_PREFIX, (int) $row['id']) . " ({$stage->label()})";
+            $isConfirmed = $row['cultivar_link'] === CultivarLink::Confirmed->value;
+            $needsCultivar = $stage->rank() >= Stage::Cultivar->rank();
+            if ($needsCultivar !== $isConfirmed) {
+                $problems[] = $where . ($isConfirmed ? ' is confirmed as a cultivar, but is below Cultivar' : ' is not the confirmed plant of a cultivar');
+            } elseif ($isConfirmed && PlantName::key($row['clone_name']) !== $row['name_key']) {
+                $problems[] = "$where: its clone name is '{$row['clone_name']}', but its cultivar "
+                    . RecordCode::format(Cultivar::CODE_PREFIX, (int) $row['cultivar_id']) . " is '{$row['name']}'";
             }
         }
 

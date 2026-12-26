@@ -27,6 +27,27 @@ final class PlantOtherNameRepository
     }
 
     /**
+     * The other names of several plants at once, in the order they were added.
+     *
+     * @param list<int> $plantIds
+     * @return array<int, list<PlantOtherName>> plant id => names; a plant without one is left out
+     */
+    public function ofPlants(array $plantIds): array
+    {
+        if ($plantIds === []) {
+            return [];
+        }
+
+        $names = [];
+        $sql = 'SELECT plant_id, name, kind, note FROM plant_other_names WHERE plant_id IN (' . self::marks($plantIds) . ') ORDER BY id';
+        foreach ($this->db->fetchAll($sql, $plantIds) as $row) {
+            $names[(int) $row['plant_id']][] = PlantOtherName::fromRow($row);
+        }
+
+        return $names;
+    }
+
+    /**
      * The other names of these plants that contain the text, compared as the
      * Plants list compares names (PlantListRepository::filter()).
      *

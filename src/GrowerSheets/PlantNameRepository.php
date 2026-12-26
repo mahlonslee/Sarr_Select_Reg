@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SarrSelectReg\GrowerSheets;
 
 use SarrSelectReg\Core\Database;
+use SarrSelectReg\Plants\PlantRepository;
 
 /**
  * SQL for finding possible duplicates: every name every plant goes by.
@@ -30,10 +31,11 @@ final class PlantNameRepository
         }
 
         $rows = $this->db->fetchAll(
-            'SELECT p.id, p.name, p.icps_name, p.clone_name, gc.id AS copy_id
+            'SELECT p.id, p.name, cv.icps_name, p.clone_name, gc.id AS copy_id
                FROM plants p
+               LEFT JOIN cultivars cv ON cv.id = p.cultivar_id AND ' . PlantRepository::IS_CONFIRMED . '
                LEFT JOIN grower_copies gc ON gc.plant_id = p.id AND gc.user_id = ?
-              WHERE p.deleted_at IS NULL AND (p.name IS NOT NULL OR p.icps_name IS NOT NULL
+              WHERE p.deleted_at IS NULL AND (p.name IS NOT NULL OR cv.icps_name IS NOT NULL
                     OR EXISTS (SELECT 1 FROM plant_other_names n WHERE n.plant_id = p.id))
               ORDER BY p.id',
             [$memberId]

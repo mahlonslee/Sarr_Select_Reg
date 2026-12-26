@@ -21,10 +21,17 @@ final class ParentName
     public const MAX_LENGTH = 150;
 
     /**
-     * Keys of the names that stand for no plant in particular, which the
-     * forms suggest typing when a parent is not known (key() form).
+     * The names that stand for no plant in particular, which the forms suggest
+     * typing when a parent is not known: key() form => in plain words.
      */
-    private const NO_PLANT = ['unknown', '?', 'op', 'o.p.', 'open pollinated', 'open-pollinated'];
+    private const NO_PLANT = [
+        'unknown'         => 'Unknown',
+        '?'               => 'Unknown',
+        'op'              => 'Open pollinated',
+        'o.p.'            => 'Open pollinated',
+        'open pollinated' => 'Open pollinated',
+        'open-pollinated' => 'Open pollinated',
+    ];
 
     /** Trim, and turn runs of spaces, tabs or line breaks into one space. */
     public static function clean(string $name): string
@@ -50,6 +57,12 @@ final class ParentName
     /** True for "unknown", "OP", "open pollinated" and the like: a parent that is no one plant. */
     public static function namesNoPlant(string $name): bool
     {
-        return in_array(self::key($name), self::NO_PLANT, true);
+        return isset(self::NO_PLANT[self::key($name)]);
+    }
+
+    /** "OP" → "Open pollinated", "?" → "Unknown"; any other name as it is. */
+    public static function inPlainWords(string $name): string
+    {
+        return self::NO_PLANT[self::key($name)] ?? $name;
     }
 }

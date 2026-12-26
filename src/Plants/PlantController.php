@@ -83,6 +83,8 @@ final class PlantController extends Controller
             'ancestry'    => $search->speciesNamedIn($filter),
             // Or to the plants a botanist's name in it means: "S. × moorei" (D228).
             'namedInSearch' => $search->otherNamesIn($filter),
+            // The cultivar the search text names, whose record is another page (D249).
+            'cultivar'    => $query === '' ? null : $this->app->cultivarReader()->called($query),
             'traitList'   => $search->traitChoices(),
             'missingCode' => $missingCode,
             'canAdd'      => $this->currentUser() !== null,

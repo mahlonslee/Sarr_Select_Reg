@@ -46,7 +46,7 @@ final class NameMarksStageTest extends ControllerTestCase
 
         $fields = $this->db->fetchColumn("SELECT field FROM change_log WHERE entity_type = 'plant' AND entity_id = ? AND action = 'stage'", [$plant->id]);
         $this->assertSame(['stage'], $fields);
-        $this->assertSame(0, (int) $this->db->fetchValue("SELECT COUNT(*) FROM change_log WHERE entity_id = ? AND field = 'name'", [$plant->id]));
+        $this->assertSame(0, (int) $this->db->fetchValue("SELECT COUNT(*) FROM change_log WHERE entity_type = 'plant' AND entity_id = ? AND field = 'name'", [$plant->id]));
     }
 
     public function testAnApprovedRequestMarksTheName(): void

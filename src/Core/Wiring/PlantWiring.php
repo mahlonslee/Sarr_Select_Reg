@@ -15,6 +15,7 @@ use SarrSelectReg\Plants\CultivarNameRule;
 use SarrSelectReg\Plants\GenerationHints;
 use SarrSelectReg\Plants\IcpsService;
 use SarrSelectReg\Plants\ParentLinkService;
+use SarrSelectReg\Plants\PedigreeReader;
 use SarrSelectReg\Plants\PlantFamily;
 use SarrSelectReg\Plants\PlantListRepository;
 use SarrSelectReg\Plants\PlantMakeupRepository;
@@ -106,6 +107,12 @@ trait PlantWiring
         return new PlantFamily($this->plantRepository(), $this->photoListRepository(), $this->photoReader());
     }
 
+    /** A plant's recorded ancestors, for its Pedigree page (D236). */
+    public function pedigreeReader(): PedigreeReader
+    {
+        return new PedigreeReader($this->plantRepository());
+    }
+
     public function plantService(): PlantService
     {
         return new PlantService(
@@ -117,9 +124,17 @@ trait PlantWiring
             $this->plantMakeupService(),
             $this->plantTraitService(),
             $this->plantOtherNameService(),
-            new CultivarNameRule($this->plantRepository()),
+            $this->cultivarNameRule(),
+            $this->cultivarLinkService(),
+            $this->cultivarLabelService(),
             $this->changeLog()
         );
+    }
+
+    /** The name rule from Cultivar upward (D105, D247). */
+    public function cultivarNameRule(): CultivarNameRule
+    {
+        return new CultivarNameRule($this->plantRepository(), $this->cultivarRepository());
     }
 
     /** The other names of plants, "Also known as" (D227). */
@@ -158,8 +173,9 @@ trait PlantWiring
             $this->plantRepository(),
             new StageHistoryRepository($this->db()),
             $this->plantService(),
-            new CultivarNameRule($this->plantRepository()),
+            $this->cultivarNameRule(),
             $this->requestCloser(),
+            $this->cultivarLinkService(),
             $this->changeLog()
         );
     }
@@ -183,8 +199,9 @@ trait PlantWiring
             $this->db(),
             $this->plantRepository(),
             $this->plantStageService(),
-            new CultivarNameRule($this->plantRepository()),
+            $this->cultivarNameRule(),
             $this->requestCloser(),
+            $this->cultivarRepository(),
             $this->changeLog()
         );
     }
@@ -199,8 +216,10 @@ trait PlantWiring
             $this->plantService(),
             $this->parentLinkService(),
             $this->plantOtherNameService(),
+            $this->plantStageService(),
+            $this->cultivarLinkService(),
             $this->requestCloser(),
-            new CultivarNameRule($this->plantRepository()),
+            $this->cultivarNameRule(),
             $this->growerCopyMerger(),
             $this->plantVoteRepository(),
             $this->changeLog()

@@ -167,6 +167,7 @@ final class RoutePermissionsTest extends PermissionsTestCase
         $plant = ['{code}' => 'SARR-000001'];
         $select = ['{code}' => 'SARR-000003'];
         $direct = ['{code}' => 'SARR-000006'];
+        $cultivar = ['{code}' => 'CV-000002'];
         $first = ['{id}' => '1'];
         $endedCopy = ['{id}' => '3'];
         $clone = ['{id}' => '1', '{clone_id}' => '1'];
@@ -189,6 +190,9 @@ final class RoutePermissionsTest extends PermissionsTestCase
             'GET /plants'         => [self::EVERYONE],
             'GET /classification' => [self::EVERYONE],
             'GET /plants/{code}'  => [self::EVERYONE, $plant],
+            'GET /plants/{code}/pedigree' => [self::EVERYONE, $plant],
+            'GET /cultivars'        => [self::EVERYONE],
+            'GET /cultivars/{code}' => [self::EVERYONE, $cultivar],
             'GET /requests/{id}'  => [self::EVERYONE, $first],
             'GET /copies/{id}'    => [self::EVERYONE, $first],
             'GET /photos/{id}'       => [self::EVERYONE, $first],
@@ -282,6 +286,13 @@ final class RoutePermissionsTest extends PermissionsTestCase
             'GET /plants/{code}/icps'  => [self::MODERATORS, $select],
             'POST /plants/{code}/icps' => [[self::ADMIN], $select, ['action' => 'set', 'icps_name' => 'Third']],
             'POST /plants/{code}/icps/suggest' => [[self::MODERATOR], $select, ['action' => 'set', 'icps_name' => 'Third'] + $reason],
+
+            // Cultivar records (D249): an Admin adds one, Moderators keep its details and confirm its plant.
+            'GET /cultivars/new'  => [[self::ADMIN]],
+            'POST /cultivars/new' => [[self::ADMIN], [], ['name' => 'Adrian Slack']],
+            'GET /cultivars/{code}/edit'     => [self::MODERATORS, $cultivar],
+            'POST /cultivars/{code}/edit'    => [self::MODERATORS, $cultivar, ['name' => 'Third', 'icps_registered' => '1', 'icps_name' => 'Third', 'originator' => 'A. Grower']],
+            'POST /cultivars/{code}/confirm' => [self::MODERATORS, $cultivar, ['plant_code' => 'SARR-000003'] + $reason],
 
             // Votes: any member, but not for their own (D49, D88).
             'POST /plants/{code}/vote' => [self::NOT_THE_OWNER, $plant, ['vote' => '1']],

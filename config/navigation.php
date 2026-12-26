@@ -34,6 +34,7 @@ return [
     ['path' => '/',        'label' => 'Home',    'show' => 'everyone'],
     ['path' => '/crosses', 'label' => 'Crosses', 'show' => 'everyone', 'also' => ['/seed-crosses', '/growouts']],
     ['path' => '/plants',  'label' => 'Plants',  'show' => 'everyone'],
+    ['path' => '/cultivars', 'label' => 'Cultivars', 'show' => 'everyone'],
     // Browse by classification (D194): class > species > variety > traits, with counts.
     ['path' => '/classification', 'label' => 'Classification', 'show' => 'everyone'],
     ['path' => '/growers', 'label' => 'Growers', 'show' => 'everyone'],
