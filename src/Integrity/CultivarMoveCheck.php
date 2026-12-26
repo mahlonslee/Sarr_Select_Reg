@@ -82,7 +82,7 @@ final class CultivarMoveCheck
         foreach ($rows as $row) {
             $who = RecordCode::format(Plant::CODE_PREFIX, (int) $row['id']) . ' (' . Stage::from((string) $row['stage'])->label() . ')';
             $clone = (string) $row['clone_name'];
-            $holder = $holders[$row['name_key']] ?? null;
+            $holder = $holders[(string) $row['name_key']] ?? null;
             if ($row['is_removed']) {
                 $isMoved = !$row['is_merged'] && $clone !== '' && !$row['is_unclear'];
                 if ($isMoved && $holder === null) {
