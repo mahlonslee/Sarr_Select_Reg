@@ -171,7 +171,7 @@ final class FieldValueService
             $keys[$field->id] = $field->key;
         }
         foreach ($this->formFields($type) as $field) {
-            $parent = $keys[$field->dependsOnFieldId] ?? null;
+            $parent = $field->dependsOnFieldId === null ? null : ($keys[$field->dependsOnFieldId] ?? null);
             if ($parent !== null && !isset($values[$field->key]) && ($filled[$parent] ?? null) !== ($from[$parent] ?? null)) {
                 unset($filled[$field->key]);
             }
